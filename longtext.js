@@ -174,10 +174,13 @@ function capText(p, style) { // (d) for the standard / TOS / UOS layouts
   const ordered = [scc, lcc].filter(Boolean);
   return { names, ordered };
 }
-function budget(P, total, e, sst, cdpBV, cdpSeek, { na = true, exempt = false } = {}) {
+/** taxable items' tax code: X1 for State / Federal Government (BDA, JKR Sarawak, JKR Federal); X2 for non-domestic with an SST relief letter
+ *  (Section 34 exemption); otherwise S1 (non-domestic). Domestic is S0, decided where it is written. */
+export const taxCode = f => f && f.layout === 'ntk' && ['bda', 'jkrs', 'jkrf'].includes(f.ntkType) ? 'X1' : f && f.sstExempt ? 'X2' : 'S1';
+function budget(P, total, e, sst, cdpBV, cdpSeek, { na = true, exempt = false, code = 'S1' } = {}) {
   const taxable = r2(total - e), sstAmt = r2(taxable * sst / 100), withTax = r2(taxable + sstAmt), grand = r2(withTax + e);
   P(`a) TOTAL CCG W/O SST = ${RM(total)}`, `b) TOTAL NON-TAXABLE ITEM-TAX CODE S0 = ${RM(e)} (METER FEE)`,
-    sst || exempt ? `c) TOTAL TAXABLE ITEM-TAX CODE S1 : (a - b) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`
+    sst || exempt ? `c) TOTAL TAXABLE ITEM-TAX CODE ${code} : (a - b) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`
         : `c) TOTAL TAXABLE ITEM-TAX CODE S0 (DOMESTIC) : (a - b) + 0% = ${RM(taxable)} + 0% = ${RM(withTax)}`,
     ...(exempt && !sst ? ['   *(Less : Tax exempted under Section 34 of Service Tax Act 2018)*'] : []),
     `d) TOTAL CCG INCLUSIVE OF SERVICE TAX ${kv(sst)}% (c + b) = ${RM(grand)}`, `e) BV CDP ${cdpBV || ''} = ${cdpSeek ? RM(cdpSeek) : na ? 'N/A' : RM(0)}`);
@@ -213,7 +216,7 @@ function standardText(f, res, tos = false) {
   P('', p.met.length ? `(e) METER FEE : ${p.met.map(l => l.qty === 1 ? `${RM(l.rate)} (${meterShort(l)})` : `${RM(l.rate)} x ${kv(l.qty)} (${meterShort(l)}) = ${RM(l.amount)}`).join(' + ')}` : '(e) METER FEE : RM 0.00', '');
   const total = r2(p.c + p.d + p.e), cdp = b == null ? 0 : r2(b - p.c - p.d), cdpSeek = Math.max(0, cdp);
   P(`(f) TOTAL CUSTOMER CONNECTION CHARGE : (c) + (d) + (e) = ${RM(total)}`, `(g) CAPACITY DEVELOPMENT BV (CDP) : (b) - (c) - (d) = ${RM(cdp)}`, `To seek from ${RM(cdpSeek)} Capacity Development BV ${f.cdpBV || ''}.`, '', '(h) BUDGET ALLOCATION SUMMARY:');
-  const bt = budget(P, total, p.e, sst, f.cdpBV, cdpSeek, { exempt: !!f.sstExempt });
+  const bt = budget(P, total, p.e, sst, f.cdpBV, cdpSeek, { exempt: !!f.sstExempt, code: taxCode(f) });
   P('', `10 ) SUPPLY TAKEN FROM THE EXISTING : ${up(f.source)}`);
   if (f.scada) P('', `SCADA LOADING ${up(f.scada)}`); // the user's commercial NTK example: SCADA LOADING <station> : <date>, then the feeders
   if (f.noRyb) { if (feederName(f)) P(`FEEDER : ${feederName(f)}`); }
@@ -306,7 +309,7 @@ function ntkText(f, res) {
   const taxable = r2(total - p.e), sstAmt = r2(taxable * sst / 100), withTax = r2(taxable + sstAmt), grand = r2(withTax + p.e);
   const domestic = /domestic/i.test(f.appType || '');
   P(`i) TOTAL CCG W/O SST = ${RM(total)}`, `ii) TOTAL NON-TAXABLE ITEM-TAX CODE S0 = ${p.e ? RM(p.e) + ' (METER FEE)' : 'N/A'}`,
-    `iii) TOTAL TAXABLE ITEM-TAX CODE ${domestic ? 'S0' : 'S1'} : (i - ii) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`,
+    `iii) TOTAL TAXABLE ITEM-TAX CODE ${domestic ? 'S0' : taxCode(f)} : (i - ii) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`,
     ...(!sst && !domestic && f.sstExempt ? ['   *(Less : Tax exempted under Section 34 of Service Tax Act 2018)*'] : []),
     ...(!sst && !domestic && !f.sstExempt ? (W.push('SST is 0% but this is not Residential: tick "SST relief letter attached" if the client has one, otherwise SST is 6%.'), []) : []),
     `iv) TOTAL CCG INCLUSIVE OF SERVICE TAX ${kv(sst)}% (ii + iii) = ${RM(grand)}`, `v) CDP BV ${f.cdpBV || ''} = ${cdpSeek ? RM(cdpSeek) : 'N/A'}`, '');
@@ -347,7 +350,7 @@ function uosText(f, res) {
   P('', p.met.length ? `(e) METER FEE: ${p.met.map(l => l.qty === 1 ? RM(l.rate) : `${RM(l.rate)} x ${kv(l.qty)} = ${RM(l.amount)}`).join(' + ')}` : '(e) METER FEE: RM 0.00', '');
   const total = r2(p.c + p.d + p.e), cdp = b == null ? 0 : r2(b - p.c - p.d), cdpSeek = Math.max(0, cdp);
   P(`(f) TOTAL CUSTOMER CONNECTION CHARGE: (c) + (d) + (e) = ${RM(total)}`, `(g) CAPACITY DEVELOPMENT BV (CDP): (b) - (c) - (d) = ${RM(cdp)}`, `     To seek ${RM(cdpSeek)} from Capacity Development BV.`, '', '(h) BUDGET ALLOCATION SUMMARY:');
-  const bt = budget(P, total, p.e, sst, f.cdpBV, cdpSeek, { na: false, exempt: !!f.sstExempt });
+  const bt = budget(P, total, p.e, sst, f.cdpBV, cdpSeek, { na: false, exempt: !!f.sstExempt, code: taxCode(f) });
   P('', `14) SUPPLY TAKEN FROM EXISTING: ${up(f.source)}`);
   if (f.scada) P('', `SCADA LOADING ${up(f.scada)}`); // the user's commercial NTK example: SCADA LOADING <station> : <date>, then the feeders
   if (f.noRyb) { if (feederName(f)) P(`FEEDER : ${feederName(f)}`); }
