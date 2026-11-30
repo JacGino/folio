@@ -176,6 +176,7 @@ function capText(p, style) { // (d) for the standard / TOS / UOS layouts
 }
 /** taxable items' tax code: X1 for State / Federal Government (BDA, JKR Sarawak, JKR Federal); X2 for non-domestic with an SST relief letter
  *  (Section 34 exemption); otherwise S1 (non-domestic). Domestic is S0, decided where it is written. */
+export const isGov = f => !!f && f.layout === 'ntk' && ['bda', 'jkrs', 'jkrf'].includes(f.ntkType); // State / Federal Government
 export const taxCode = f => f && f.layout === 'ntk' && ['bda', 'jkrs', 'jkrf'].includes(f.ntkType) ? 'X1' : f && f.sstExempt ? 'X2' : 'S1';
 function budget(P, total, e, sst, cdpBV, cdpSeek, { na = true, exempt = false, code = 'S1' } = {}) {
   const taxable = r2(total - e), sstAmt = r2(taxable * sst / 100), withTax = r2(taxable + sstAmt), grand = r2(withTax + e);
@@ -309,9 +310,9 @@ function ntkText(f, res) {
   const taxable = r2(total - p.e), sstAmt = r2(taxable * sst / 100), withTax = r2(taxable + sstAmt), grand = r2(withTax + p.e);
   const domestic = /domestic/i.test(f.appType || '');
   P(`i) TOTAL CCG W/O SST = ${RM(total)}`, `ii) TOTAL NON-TAXABLE ITEM-TAX CODE S0 = ${p.e ? RM(p.e) + ' (METER FEE)' : 'N/A'}`,
-    `iii) TOTAL TAXABLE ITEM-TAX CODE ${domestic ? 'S0' : taxCode(f)} : (i - ii) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`,
-    ...(!sst && !domestic && f.sstExempt ? ['   *(Less : Tax exempted under Section 34 of Service Tax Act 2018)*'] : []),
-    ...(!sst && !domestic && !f.sstExempt ? (W.push('SST is 0% but this is not Residential: tick "SST relief letter attached" if the client has one, otherwise SST is 6%.'), []) : []),
+    `iii) TOTAL TAXABLE ITEM-TAX CODE ${isGov(f) || !domestic ? taxCode(f) : 'S0'} : (i - ii) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`,
+    ...(!sst && (!domestic || isGov(f)) && f.sstExempt ? ['   *(Less : Tax exempted under Section 34 of Service Tax Act 2018)*'] : []),
+    ...(!sst && (!domestic || isGov(f)) && !f.sstExempt ? (W.push('SST is 0% but this is not Residential: tick "SST relief letter attached" if the client has one, otherwise SST is 6%.'), []) : []),
     `iv) TOTAL CCG INCLUSIVE OF SERVICE TAX ${kv(sst)}% (ii + iii) = ${RM(grand)}`, `v) CDP BV ${f.cdpBV || ''} = ${cdpSeek ? RM(cdpSeek) : 'N/A'}`, '');
   P(`8) SUPPLY IS TAKEN FROM EXISTING : ${up(f.source)}`);
   if (f.scada) P('', `SCADA LOADING ${up(f.scada)}`); // the user's commercial NTK example: SCADA LOADING <station> : <date>, then the feeders

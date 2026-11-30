@@ -107,7 +107,7 @@ function rowDrag(e, dbr, row, id) {
 export const isRefCol = p => !!p && p.name.toLowerCase() === E.REF_ECX.toLowerCase();
 export function refCards(row, { big = false } = {}) {
   const dbr = DB.kpiDb(), rec = D.getRec(row.id) || row, pe = dbr && DB.propByName(dbr, E.REF_ECX), pp = dbr && DB.propByName(dbr, E.REF_ECPAR);
-  const cats = [].concat((dbr && DB.propByName(dbr, 'Project Category') && DB.value(rec, DB.propByName(dbr, 'Project Category'))) || []), rep = E.reportOnly(cats);
+  const cats = [].concat((dbr && DB.propByName(dbr, 'Project Category') && DB.value(rec, DB.propByName(dbr, 'Project Category'))) || []), rep = E.noEcparRef(cats);
   const val = p => p ? String(D.val(rec, 'p:' + p.id) || '').trim() : '';
   const card = (p, label, ph, top) => {
     const v = val(p);

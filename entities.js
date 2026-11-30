@@ -120,6 +120,8 @@ function ensure(k, id, fields) {
 
 // ---------------- categories ----------------
 export const reportOnly = cats => cats.length > 0 && cats.every(c => DB.REPORT_ONLY.includes(c));
+/** Project Reference No (ECPAR) is 'Not applicable' for report-only categories, except Turnkey Stage 1, which has an ECPAR number */
+export const noEcparRef = cats => reportOnly(cats) && !cats.includes('Turnkey Stage 1');
 export const categories = row => [].concat(rowVal(row, 'Project Category') || []);
 
 // ---------------- customers ----------------

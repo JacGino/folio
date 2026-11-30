@@ -490,7 +490,7 @@ function overview(row, info, n) {
   const projInfo = () => h('section', { class: 'hcard pcard' },
     h('h3', { class: 'ph' }, icon('info', 17), 'Project Information'),
     h('div', { class: 'kvs' }, kv('layers', 'Project Category', propVal(row, 'Project Category')), ...subType,
-      kv('text', 'Reference No (ECX)', propVal(row, DB.REF_ECX)), kv('text', 'Project Reference No (ECPAR)', E.reportOnly(info.category) ? h('span', { class: 'muted' }, 'Not applicable') : propVal(row, DB.REF_ECPAR)), kv('pin', 'Station', propVal(row, 'Station')),
+      kv('text', 'Reference No (ECX)', propVal(row, DB.REF_ECX)), kv('text', 'Project Reference No (ECPAR)', E.noEcparRef(info.category) ? h('span', { class: 'muted' }, 'Not applicable') : propVal(row, DB.REF_ECPAR)), kv('pin', 'Station', propVal(row, 'Station')),
       kv('date', 'Date Assigned', propVal(row, 'Date Assigned')), kv('date', 'Due Date', propVal(row, 'Due Date'))));
   // NEM Solar: Applications Detail, Metering Scheme (panels, inverters, kWac / kWp), Project Information, Project Progress
   if (cats.includes('NEM Solar')) {
@@ -578,7 +578,7 @@ function overview(row, info, n) {
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('info', 17), 'Project Information'),
           h('div', { class: 'kvs' }, kv('layers', 'Project Category', propVal(row, 'Project Category')), ...subType,
-            kv('text', 'Reference No (ECX)', propVal(row, DB.REF_ECX)), kv('text', 'Project Reference No (ECPAR)', E.reportOnly(info.category) ? h('span', { class: 'muted' }, 'Not applicable') : propVal(row, DB.REF_ECPAR)), kv('pin', 'Station', propVal(row, 'Station')),
+            kv('text', 'Reference No (ECX)', propVal(row, DB.REF_ECX)), kv('text', 'Project Reference No (ECPAR)', E.noEcparRef(info.category) ? h('span', { class: 'muted' }, 'Not applicable') : propVal(row, DB.REF_ECPAR)), kv('pin', 'Station', propVal(row, 'Station')),
             kv('date', 'Date Assigned', propVal(row, 'Date Assigned')), kv('date', 'Due Date', propVal(row, 'Due Date'))))),
       progress());
   }
@@ -597,7 +597,7 @@ function overview(row, info, n) {
         cf('building', 'Premise Type', 'premise', { type: 'select', options: E.PREMISE_TYPES }),
         cf('home', 'Type of Use', 'use', { ph: 'e.g. DWELLING' })), // the Long Text's Type of use (linked both ways)
       h('h3', { class: 'ph' }, icon('info', 17), 'Project Information'),
-      h('div', { class: 'kvs' }, kv('layers', 'Category', propVal(row, 'Project Category')), ...subType, kv('text', 'Reference No (ECX No)', propVal(row, DB.REF_ECX)), kv('text', 'Project Reference (ECPAR No)', E.reportOnly(info.category) ? h('span', { class: 'muted' }, 'Not applicable') : propVal(row, DB.REF_ECPAR)), kv('pin', 'Station', propVal(row, 'Station')),
+      h('div', { class: 'kvs' }, kv('layers', 'Category', propVal(row, 'Project Category')), ...subType, kv('text', 'Reference No (ECX No)', propVal(row, DB.REF_ECX)), kv('text', 'Project Reference (ECPAR No)', E.noEcparRef(info.category) ? h('span', { class: 'muted' }, 'Not applicable') : propVal(row, DB.REF_ECPAR)), kv('pin', 'Station', propVal(row, 'Station')),
         kv('date', 'Date Assigned', propVal(row, 'Date Assigned')), kv('date', 'Due Date', propVal(row, 'Due Date')))),
     progress());
 }
