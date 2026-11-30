@@ -484,7 +484,21 @@ function ltUnits(info, row) {
   return u > 1 ? u : applicantsOf(info.title).length;
 }
 /** the Project title Folio writes: front title + work code + TO + full name + AT + the project's full Address */
+/** Substation Site Enquiry, Turnkey Stage 1 / 2 and Non Turnkey have an Application Title on the Overview: the Long Text Project title follows it */
+const APP_TITLE_CATS = ['Substation Site Enquiry', 'Turnkey Stage 1', 'Turnkey Stage 2', 'Non Turnkey'];
+function hasAppTitle(row) { const P = DB.propByName(DB.kpiDb(), 'Project Category'), v = P ? DB.value(row, P) : null; const cats = Array.isArray(v) ? v : v ? [v] : []; return APP_TITLE_CATS.some(k => cats.includes(k)); }
+function appTitleOf(row) { const c = E.customerOf(row); return hasAppTitle(row) && c ? String(g(c, 'appTitle') || '').trim() : ''; }
+/** a Project title typed in Long Text goes back to the Overview's Application Title (without the front title and work code) */
+function appTitleFromLt(f, row, res, text) {
+  if (!hasAppTitle(row)) return; const c = E.customerOf(row); if (!c) return;
+  let rest = String(text || '').replace(PREFIX_RE, '').trim(); const code = ltCode(f, res);
+  if (code && rest.toUpperCase().startsWith(code.toUpperCase() + ' ')) rest = rest.slice(code.length + 1).trim();
+  if (rest && rest !== String(g(c, 'appTitle') || '')) E.setCustomer(c, 'appTitle', rest);
+}
 function ltAutoTitle(f, row, info, res, totals) {
+  const at = appTitleOf(row);
+  if (at) { const pre = ltPrefix(f, row, totals), code = ltCode(f, res).replace('ST LIGHT', 'PUBLIC LIGHTING'), head = pre + (code ? (/-S[7F]$/.test(pre) ? ' ' : '') + code : ''); // BTU-C-LT BINA BARU DEWAN …
+    return (head + (/-$/.test(head) ? '' : ' ') + at.toUpperCase()).trim(); }
   const P = DB.propByName(DB.kpiDb(), 'Address'), address = P ? String(DB.value(row, P) || '') : '';
   return autoProjectTitle({ prefix: ltPrefix(f, row, totals), code: ltCode(f, res).replace('ST LIGHT', 'PUBLIC LIGHTING') /* the Project title spells it out */, name: E.isMultiApplicant(info.title) ? info.title : (E.splitNameIc(f.client || info.title).name || info.title), address, units: ltUnits(info, row) });
 }
@@ -574,7 +588,8 @@ function longTextSheet(row, info, w) {
       if (cur === '' || cur == null || Math.abs(+cur - t.cdpSeek) > 0.004) D.update(ep.id, { 'p:budget': t.cdpSeek });
     }
   };
-  const set = (k, v) => { f[k] = v; if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); // empty it to let Folio write it again
+  let atT = 0; // typing a Project title: written back to the Application Title once typing pauses
+  const set = (k, v) => { f[k] = v; if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
     if (['subsidyBV', 'cdpBV', 'submittedBy'].includes(k)) ltKeep(k, v); if (k === 'ic' && single && ltCust) E.setCustomerIc(ltCust, v); if (k === 'use' && ltCust) E.setCustomer(ltCust, 'use', v); if (k === 'scheme') D.update(E.work(row).id, { 'p:findings': v }); if (k === 'source' || k === 'feeder') D.update(E.work(row).id, { ['p:' + (k === 'source' ? 'tfSub' : 'tfFeeder')]: v }); touch(w); edited = false; draw(); };
   const inp = (k, label, o = {}) => h('label', { class: 'ltf' + (o.wide ? ' wide' : ''), 'data-k': k }, h('span', {}, label),
     o.area ? h('textarea', { class: 'field ltgrow ltarea', rows: o.rows || 3, value: f[k] ?? '', oninput: e => { set(k, e.target.value); ltGrow(e.target); } }, f[k] ?? '')
