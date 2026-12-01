@@ -133,6 +133,14 @@ export const projectsOf = custId => projects().filter(r => D.val(r, 'cust') === 
 /** projects with the same customer name (each has its own customer details) */
 export const projectsNamed = name => { const k = custKey(name || ''); return k ? projects().filter(r => custKey(DB.title(r)) === k) : []; };
 let custCount = null; // customer id → number of projects linked, built once per ensureModel
+/** a project whose Reference No (ECX) / Project Reference No (ECPAR) is empty or N/A takes the number typed in its saved Long Text */
+function refsFromLongText(dbr) {
+  const PX = DB.propByName(dbr, DB.REF_ECX), PP = DB.propByName(dbr, DB.REF_ECPAR); if (!PX && !PP) return;
+  const real = v => { v = String(v ?? '').trim(); return v && !/^n\.?\/?a\.?$/i.test(v) ? v : ''; };
+  const latest = new Map(); for (const c of D.all('ccalc')) { const pid = D.val(c, 'project'), lt = ((D.val(c, 'snap') || {}).inputs || {}).lt; if (!pid || !lt) continue; const v = D.val(c, 'version', 0), cur = latest.get(pid); if (!cur || v >= cur.v) latest.set(pid, { v, lt }); }
+  for (const [pid, { lt }] of latest) { const r = D.live(pid); if (!r) continue;
+    for (const [P, k] of [[PX, 'ref'], [PP, 'projectRef']]) if (P && !real(D.val(r, 'p:' + P.id)) && real(lt[k])) D.update(r.id, { ['p:' + P.id]: real(lt[k]) }); }
+}
 /** Station names in capitals (Bintulu → BINTULU), like the other stations: the option list and every project that uses it */
 function stationsUpper(dbr) {
   const P = DB.propByName(dbr, 'Station'); if (!P || !Array.isArray(P.options)) return;
@@ -554,6 +562,7 @@ export function kpiDays(info, now = Date.now()) {
 export function ensureModel() {
   const dbr = DB.kpiDb(); if (!dbr) return;
   stationsUpper(dbr);
+  refsFromLongText(dbr);
   for (const k of ['ecpar', 'ecx']) for (const r of D.all(k)) { const s = g(r, 'status'), to = OLD_STATUS[k][s]; if (to) D.update(r.id, { 'p:status': to }); }
   // ECX Draft / Approved are gone: Draft → Submitted when it has a Completed Date (else no status); Approved → Resubmitted / Submitted (never Closed: that would close the project)
   for (const x of D.all('ecx', x => ['Draft', 'Approved'].includes(g(x, 'status')))) D.update(x.id, { 'p:status': g(x, 'status') === 'Approved' ? (g(x, 'resubmitted') ? 'Resubmitted' : 'Submitted') : g(x, 'submitted') ? 'Submitted' : null });

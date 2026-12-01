@@ -2602,7 +2602,7 @@ body[data-layout="split"][data-orient="landscape"] .home { padding-right: max(16
 @media (max-width: 699px) { .sheet.ltfull { width: 100%; height: calc(100dvh - max(10px, env(safe-area-inset-top))); } }
 html.kbup .sheet.ltfull { height: calc(var(--vvh, 100vh) * .96 / var(--zoom, 1)); }
 .sheet.ltfull .sheet-body { flex: 1 1 auto; }
-.sheet.ltfull .ltpre { min-height: 360px; overflow: hidden; resize: none; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.sheet.ltfull .ltpre { min-height: 360px; overflow-y: auto; overflow-x: hidden; resize: none; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 /* Long Text, side by side (wide screens): two columns that scroll on their own — the form (ends at Remarks) and, on the right,
    the totals, the three boxes and the whole preview (it grows to fit, so its text is selected and copied like a page) */
 .sheet.ltfull { padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }

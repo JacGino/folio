@@ -555,6 +555,9 @@ function longTextSheet(row, info, w) {
     const fitPre = () => requestAnimationFrame(() => { if (!pre.isConnected) return; const sb = pre.closest('.sheet-body'); if (sb) sb.style.setProperty('--ltvis', sb.clientHeight + 'px');
  const y = pre.closest('.sheet-body')?.scrollTop, y2 = pre.closest('.ltout')?.scrollTop; pre.style.height = 'auto'; pre.style.height = (pre.scrollHeight + 4) + 'px'; const b = pre.closest('.sheet-body'); if (b && y != null) b.scrollTop = y; const o = pre.closest('.ltout'); if (o && y2 != null) o.scrollTop = y2; });
   pre.addEventListener('input', fitPre);
+  // re-measure when the box gets narrower or wider (a scrollbar appears, the window is resized, fonts load): otherwise the last lines are cut off
+  try { let lw = 0; const ro = new ResizeObserver(() => { if (!pre.isConnected) return ro.disconnect(); const w = pre.clientWidth; if (Math.abs(w - lw) > 1) { lw = w; fitPre(); } }); ro.observe(pre); } catch {}
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPre());
   const warn = h('div', { class: 'ltwarn' }), sums = h('div', { class: 'ltsum' }), sof = h('div', { class: 'ltsof', role: 'status' }), route = h('div', { class: 'ltsof ltroute', role: 'status' });
   let edited = false;
   pre.addEventListener('input', () => { edited = true; });
