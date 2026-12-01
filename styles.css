@@ -2639,3 +2639,9 @@ html.kbup .sheet.ltfull { height: calc(var(--vvh, 100vh) * .96 / var(--zoom, 1))
 .tclear:hover { background: var(--bg4, rgba(0,0,0,.14)); color: var(--ink, #222); }
 .tclear[hidden] { display: none; }
 .searchbox + .tclear, .dbsearch + .tclear { margin-left: -34px; margin-right: 10px; align-self: center; position: relative; z-index: 1; }
+/* Undo / Redo beside the bell */
+.hbtn.hundo[disabled] { opacity: .35; pointer-events: none; }
+/* filter: Date Start / Date End */
+.cfrange { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cfrange .glabel { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 480px) { .cfrange { grid-template-columns: 1fr; } }

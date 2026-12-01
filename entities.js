@@ -696,7 +696,9 @@ function syncRejectedStatus() {
   } }
   finally { statusSync = false; }
 }
-export function ensureAll() {
+/** Folio's own housekeeping: not something you did, so it is not an undo step */
+export function ensureAll() { return D.quiet(ensureAll0); }
+function ensureAll0() {
   DB.upgradeAlert(); DB.mergeProjectRef(); try { DB.ensureHomeFields(); ensureModel(); } catch (e) { console.error(e); }
   try { syncRejectedStatus(); } catch (e) { console.error(e); }
   try { migrateEcparStatus(); } catch (e) { console.error(e); }

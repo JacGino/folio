@@ -45,15 +45,15 @@ export const all = (k, pred) => ofKind(k).filter(pred ? r => M.alive(r) && pred(
 export const val = M.get;
 export const deleted = k => [...recs.values()].filter(r => r.k === k && !M.alive(r));
 
-export function create(k, sh, fields) { const r = M.newRecord(k, sh, fields); recs.set(r.id, r); schedule(r); emit({ type: 'create', id: r.id }); return r; }
+export function create(k, sh, fields) { const r = M.newRecord(k, sh, fields); recs.set(r.id, r); journal({ op: 'create', id: r.id }); schedule(r); emit({ type: 'create', id: r.id }); return r; }
 export function update(id, fields) {
-  const r = recs.get(id); if (!r) return false; const ts = M.now(); let ch = false;
-  for (const [n, v] of Object.entries(fields)) ch = M.set(r, n, v, ts) || ch;
-  if (ch) { schedule(r); emit({ type: 'update', id, fields: Object.keys(fields) }); }
+  const r = recs.get(id); if (!r) return false; const ts = M.now(); let ch = false; const before = {}, after = {};
+  for (const [n, v] of Object.entries(fields)) { const old = M.get(r, n); if (M.set(r, n, v, ts)) { ch = true; before[n] = old === undefined ? null : old; after[n] = v; } }
+  if (ch) { journal({ op: 'update', id, before, after }); schedule(r); emit({ type: 'update', id, fields: Object.keys(fields) }); }
   return ch;
 }
-export function trash(id) { const r = recs.get(id); if (!r) return; M.remove(r); schedule(r); emit({ type: 'delete', id }); }
-export function restore(id) { const r = recs.get(id); if (!r) return; r.del = null; M.set(r, '_restored', Date.now()); schedule(r); emit({ type: 'update', id }); }
+export function trash(id) { const r = recs.get(id); if (!r) return; const was = M.alive(r); M.remove(r); if (was) journal({ op: 'trash', id }); schedule(r); emit({ type: 'delete', id }); }
+export function restore(id) { const r = recs.get(id); if (!r) return; if (!M.alive(r)) journal({ op: 'restore', id }); r.del = null; M.set(r, '_restored', Date.now()); schedule(r); emit({ type: 'update', id }); }
 
 // --- used by sync ---
 export const shards = () => { const s = new Set(['ws']); for (const r of recs.values()) s.add(r.sh); return [...s]; };
@@ -74,3 +74,49 @@ export async function resetRecords() {
   emit({ type: 'wipe' });
 }
 export async function wipe() { recs.clear(); dirty.clear(); await S.clearAll(); emit({ type: 'wipe' }); }
+
+// ---------- undo / redo ----------
+// Every change you make (a field, a new card, a deleted card or tab…) is written down; changes made together (within a moment,
+// including what Folio does on its own as a result) form one step. Undo puts the step back, Redo does it again.
+// Changes that come from another device (sync) and Folio's own housekeeping (quiet) are not steps.
+const undoStack = [], redoStack = []; let group = null, groupT = 0, quietN = 0, replaying = false;
+const histListeners = new Set();
+const histEmit = () => { for (const fn of histListeners) try { fn(); } catch {} };
+function journal(e) {
+  if (quietN || replaying) return;
+  if (!group) { group = { at: Date.now(), ops: [] }; undoStack.push(group); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; }
+  group.ops.push(e); clearTimeout(groupT); groupT = setTimeout(() => { group = null; histEmit(); }, 250); histEmit();
+}
+/** run fn without recording its changes (sync, start-up housekeeping) */
+export function quiet(fn) { quietN++; try { return fn(); } finally { quietN--; } }
+export async function quietAsync(fn) { quietN++; try { return await fn(); } finally { quietN--; } }
+/** forget the steps (after start-up / loading) */
+export function clearHistory() { undoStack.length = 0; redoStack.length = 0; group = null; histEmit(); }
+export const historyOps = () => undoStack.map(g => g.ops.map(o => o.op + ':' + o.id + (o.after ? ':' + Object.keys(o.after).join(',') : '')));
+export const canUndo = () => undoStack.some(g => g.ops.length);
+export const canRedo = () => redoStack.length > 0;
+export const onHistory = fn => { histListeners.add(fn); return () => histListeners.delete(fn); };
+function applyOps(ops, back) {
+  replaying = true;
+  try {
+    for (const e of back ? [...ops].reverse() : ops) {
+      const r = recs.get(e.id); if (!r) continue;
+      if (e.op === 'update') update(e.id, back ? e.before : e.after);
+      else if (e.op === 'create') back ? trash(e.id) : restore(e.id);
+      else if (e.op === 'trash') back ? restore(e.id) : trash(e.id);
+      else if (e.op === 'restore') back ? trash(e.id) : restore(e.id);
+    }
+  } finally { replaying = false; }
+}
+/** undo the last step; returns the number of changes put back (0 when there is nothing to undo) */
+export function undo() {
+  clearTimeout(groupT); group = null;
+  while (undoStack.length && !undoStack[undoStack.length - 1].ops.length) undoStack.pop();
+  const g = undoStack.pop(); if (!g) return 0;
+  applyOps(g.ops, true); redoStack.push(g); histEmit(); return g.ops.length;
+}
+export function redo() {
+  clearTimeout(groupT); group = null;
+  const g = redoStack.pop(); if (!g) return 0;
+  applyOps(g.ops, false); undoStack.push(g); histEmit(); return g.ops.length;
+}

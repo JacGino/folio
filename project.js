@@ -25,6 +25,15 @@ const TONES = { gray: ['#EFEEEC', '#6F6E69'], blue: ['#E3EEF7', '#2F6FA3'], gree
 const STATE_TONE = { 'Not Started': 'gray', Pending: 'gray', 'In Progress': 'blue', Completed: 'green', 'On Hold': 'orange', High: 'red', Medium: 'orange', Low: 'blue',
   Draft: 'gray', Submitted: 'blue', 'In Revision': 'purple', Rejected: 'red', Resubmitted: 'purple', Approved: 'green', 'Pending Revision': 'red', 'Ready to Resubmit': 'green', 'Pending Action': 'blue', 'In Review': 'yellow', Closed: 'gray',
   'To Schedule': 'blue', Scheduled: 'green', Overdue: 'red', 'Not categorised': 'gray' };
+/** Undo / Redo (beside the bell): put back the last change — a field, a deleted card, an ECX, a task, a tab — or do it again */
+export function doUndo() { const n = D.undo(); toast(n ? 'Undone' : 'Nothing to undo'); if (n) render(); }
+export function doRedo() { const n = D.redo(); toast(n ? 'Redone' : 'Nothing to redo'); if (n) render(); }
+function undoButtons() {
+  const u = h('button', { class: 'hbtn glass hundo', type: 'button', 'aria-label': 'Undo', title: 'Undo (Ctrl / ⌘ Z)', disabled: !D.canUndo() || null, onclick: doUndo }, icon('undo', 19));
+  const r = h('button', { class: 'hbtn glass hundo', type: 'button', 'aria-label': 'Redo', title: 'Redo (Ctrl / ⌘ Shift Z)', disabled: !D.canRedo() || null, onclick: doRedo }, icon('redo', 19));
+  const off = D.onHistory(() => { if (!u.isConnected && !r.isConnected) { if (u._seen) off(); return; } u._seen = true; u.disabled = !D.canUndo(); r.disabled = !D.canRedo(); });
+  return [u, r];
+}
 export function badge(text, tone = STATE_TONE[text] || 'gray', dot = true) {
   const [bg, fg] = TONES[tone] || TONES.gray;
   return h('span', { class: 'hp' + (dot ? ' dot' : ''), style: { background: bg, color: fg } }, dot ? h('i', { style: { background: fg } }) : null, text);
@@ -360,7 +369,7 @@ export function projectScreen(id, tab = 'overview') {
   const n0 = NOW(), alerts = DB.kpiDb() ? DB.kpiTasks(n0).filter(t => t.days != null && t.days <= 0).length + E.dueTasks(n0).length : 0;
   const wrap = h('div', { class: 'wrap home pdetail' },
     // same round buttons as every other page (menu ← → left, bell ⋯ right), without a cover photo
-    h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' },
+    h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' }, ...undoButtons(),
       h('button', { class: 'hbtn glass', 'aria-label': alerts ? `Notifications, ${alerts} due or overdue` : 'Notifications', onclick: () => go('#/inbox') }, icon('bell', 19), alerts ? h('i', { class: 'hdot' }) : null),
       h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19)))),
     h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/projects' }, icon('folder', 16), 'Projects'), icon('chevr', 14), h('span', {}, 'Project Details')),

@@ -696,7 +696,7 @@ function trashScreen() {
 export async function boot() {
   try { if (localStorage.getItem('folio-side') === 'closed') document.body.classList.add('side-closed'); } catch {}
   document.body.append(h('div', { id: 'app' }, h('div', { id: 'scrim', onclick: () => toggleSide(false) }), h('nav', { id: 'side', 'aria-label': 'Workspace' }), h('main', { id: 'main' }), h('div', { id: 'divider', role: 'separator', 'aria-label': 'Drag to resize. Drag to the edge to open full.', onpointerdown: dragDivider }), h('section', { id: 'pane', 'aria-label': 'Selected task' })), h('div', { id: 'fnav' }));
-  window.__folioStep = 'storage'; await D.load(); S.persist(); await loadFont(); E.ensureAll();
+  window.__folioStep = 'storage'; await D.load(); S.persist(); await loadFont(); E.ensureAll(); D.clearHistory();
   // changes arriving from another device wait while you are typing or have an editor open, so nothing closes under your finger
   const editing = () => { const a = document.activeElement; return !!(a && a !== document.body && (a.matches('input, textarea, select, [contenteditable="true"]'))) || !!document.querySelector('.cellpop, .sheet, .menu, .gmodal'); };
   let syncPending = false;
@@ -726,6 +726,15 @@ export async function boot() {
     if (info.type === 'sync' || info.type === 'create' || info.type === 'delete' || info.type === 'wipe') render(); if (info.type !== 'sync') Sync.soon(); });
   Sync.onStatus(() => { renderSide(); loadFont(); });
   addEventListener('hashchange', () => { state.pane = null; render(); });
+  // Ctrl / ⌘ Z = Undo, Ctrl / ⌘ Shift Z (or Ctrl Y) = Redo — only when you are not typing in a box (boxes keep their own undo)
+  addEventListener('keydown', e => {
+    const mod = e.metaKey || e.ctrlKey; if (!mod) return; const k = e.key.toLowerCase(); if (k !== 'z' && k !== 'y') return;
+    if (e.defaultPrevented) return; // the page editor already undid its own text
+    if (!/^#\/project\//.test(location.hash)) return; // only on project pages (page editors keep their own undo)
+    const t = e.target, a = document.activeElement; if ([t, a].some(x => x && x.closest && (x.isContentEditable || /^(input|textarea|select)$/i.test(x.tagName) || x.closest('.doc, [contenteditable="true"], .sheet')))) return;
+    e.preventDefault(); const redo = k === 'y' || e.shiftKey; const n = redo ? D.redo() : D.undo();
+    toast(n ? (redo ? 'Redone' : 'Undone') : (redo ? 'Nothing to redo' : 'Nothing to undo')); if (n) render();
+  });
   addEventListener('resize', layout); layout();
   addEventListener('orientationchange', () => settleViewport('rotate')); let lastOrient = innerWidth > innerHeight; addEventListener('resize', () => setTimeout(() => { const o = innerWidth > innerHeight; settleViewport(o !== lastOrient ? 'rotate' : undefined); lastOrient = o; }, 50));
   addEventListener('pageshow', () => settleViewport('resume')); addEventListener('focus', () => settleViewport());
@@ -735,7 +744,7 @@ export async function boot() {
   initKeyboardBar();
   window.__folioStep = 'lock'; await initLock();
   // ECPAR rejection emails dropped in inbox/ by the iPhone shortcut are recorded after each sync
-  await Inbox.loadUnmatched().catch(() => {}); Sync.setInboxHook(async () => { await Inbox.checkInbox(); await Push.writeDigest().catch(e => console.warn('digest', e)); });
+  await Inbox.loadUnmatched().catch(() => {}); Sync.setInboxHook(async () => { await D.quietAsync(() => Inbox.checkInbox()); await Push.writeDigest().catch(e => console.warn('digest', e)); });
   Inbox.onInbox(({ done }) => { if (done.length) toast((done.length === 1 ? 'ECPAR rejected (from email): ' : `${done.length} ECPAR rejections (from email): `) + done.join(', '), 5000); if (/^#\/ecpar\b/.test(location.hash) && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) render(); });
   window.__folioStep = 'sync'; await startupSync(); window.__folioStep = 'ready';
   startNotifier();

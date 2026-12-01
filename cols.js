@@ -189,7 +189,7 @@ const OPS = {
   number: [['eq', '='], ['gt', '>'], ['lt', '<'], ['empty', 'is empty'], ['filled', 'is not empty']],
   select: [['is', 'is'], ['isnot', 'is not'], ['empty', 'is empty'], ['filled', 'is not empty']],
   multi: [['has', 'has'], ['hasnot', 'does not have'], ['empty', 'is empty'], ['filled', 'is not empty']],
-  date: [['on', 'is on'], ['before', 'is before'], ['after', 'is after'], ['empty', 'is empty'], ['filled', 'is not empty']],
+  date: [['between', 'is between'], ['on', 'is on'], ['before', 'is before'], ['after', 'is after'], ['empty', 'is empty'], ['filled', 'is not empty']],
   checkbox: [['yes', 'is ticked'], ['no', 'is not ticked']] };
 const kindOf = p => ({ title: 'text', text: 'text', url: 'text', formula: 'text', files: 'text', number: 'number', select: 'select', status: 'select', multi: 'multi', date: 'date', created: 'date', checkbox: 'checkbox' })[p.type] || 'text';
 const noValue = op => ['empty', 'filled', 'yes', 'no'].includes(op);
@@ -208,6 +208,10 @@ export function matches(dbr, row, f, n = NOW()) {
     case 'is': return txt === v; case 'isnot': return txt !== v;
     case 'eq': return !empty && +raw === +v; case 'gt': return !empty && +raw > +v; case 'lt': return !empty && +raw < +v;
   }
+  if (f.op === 'between') { // Date Start … Date End, both days included; either end may be left open
+    const d = p.type === 'created' ? new Date(D.val(row, 'created', 0)) : parseDate(raw); if (!d) return false;
+    const [a, b] = v.split('|'), t = +startOfDay(d), lo = a && parseDate(a), hi = b && parseDate(b);
+    return (!lo || t >= +startOfDay(lo)) && (!hi || t <= +startOfDay(hi)); }
   const d = p.type === 'created' ? new Date(D.val(row, 'created', 0)) : parseDate(raw), w = parseDate(v); if (!d || !w) return false;
   const a = +startOfDay(d), b = +startOfDay(w);
   return f.op === 'on' ? a === b : f.op === 'before' ? a < b : a > b;
@@ -216,6 +220,7 @@ export const applyFilters = (dbr, list, fs, rowOf = r => r.row, n = NOW()) => fs
 export function filterText(dbr, f) {
   const p = DB.props(dbr).find(q => q.id === f.p); if (!p) return '';
   const name = label(dbr, 'p:' + p.id), op = (OPS[kindOf(p)].find(o => o[0] === f.op) || [, f.op])[1];
+  if (f.op === 'between') { const [a, b] = String(f.v || '').split('|'), fd = x => x ? formatDate(parseDate(x), 'DD/MM/YYYY') : '…'; return name + ' ' + fd(a) + ' – ' + fd(b); }
   return name + ' ' + op + (noValue(f.op) ? '' : ' ' + (kindOf(p) === 'date' ? formatDate(parseDate(f.v), 'DD/MM/YYYY') : f.v));
 }
 /** "Add a filter" for any tracker property; calls back with the new filter */
@@ -231,6 +236,10 @@ export function addFilterSheet(dbr, onAdd, preset = null) {
   const paintVal = () => {
     const p = ps.find(q => q.id === pSel.value), k = kindOf(p);
     if (noValue(opSel.value)) return valBox.replaceChildren();
+    if (opSel.value === 'between') { const today = toISODate(new Date(NOW())), m1 = today.slice(0, 8) + '01';
+      return valBox.replaceChildren(h('div', { class: 'cfrange' },
+        h('label', { class: 'glabel' }, 'Date Start', h('input', { class: 'field', type: 'date', 'aria-label': 'Date Start', value: m1, 'data-r': 'a' })),
+        h('label', { class: 'glabel' }, 'Date End', h('input', { class: 'field', type: 'date', 'aria-label': 'Date End', value: today, 'data-r': 'b' })))); }
     const opts = k === 'select' || k === 'multi' ? (p.options || []).map(o => o.name) : null;
     valBox.replaceChildren(opts ? h('select', { class: 'field', 'aria-label': 'Value' }, opts.map(o => h('option', { value: o }, o)))
       : h('input', { class: 'field', 'aria-label': 'Value', type: k === 'date' ? 'date' : k === 'number' ? 'number' : 'text', value: k === 'date' ? toISODate(new Date(NOW())) : '', placeholder: 'Value' }));
@@ -239,6 +248,10 @@ export function addFilterSheet(dbr, onAdd, preset = null) {
   const s = sheet('Add a filter', h('div', { class: 'cfsheet' },
     h('label', { class: 'glabel' }, 'Property'), pSel, h('label', { class: 'glabel' }, 'Condition'), opSel, valBox,
     h('button', { class: 'btn block primary', onclick: () => {
+      if (opSel.value === 'between') { const a = valBox.querySelector('[data-r=a]').value, b = valBox.querySelector('[data-r=b]').value;
+        if (!a && !b) { toast('Choose a Date Start or a Date End.'); return; }
+        if (a && b && a > b) { toast('Date End is before Date Start.'); return; }
+        s.close(); onAdd({ p: pSel.value, op: 'between', v: a + '|' + b }); return; }
       const vEl = valBox.querySelector('input,select'), v = vEl ? vEl.value.trim() : '';
       if (vEl && !v) { vEl.focus(); toast('Please enter a value.'); return; }
       s.close(); onAdd({ p: pSel.value, op: opSel.value, v });
