@@ -537,7 +537,7 @@ function longTextSheet(row, info, w) {
   if (w.inputs.applied && !f.load) f.load = w.inputs.applied;
   { const u = upgradeLT(w.inputs); if (u.existing !== '') { f.existing = u.existing; f.existingLabel = u.existingLabel; } }
   if (!f.layout) f.layout = layoutFor(info.category || []);
-  { const rp = DB.refParts(row), src = rp.ecx + '|' + rp.wbs; if (f.refSrc !== src) { f.ref = rp.ecx || f.ref; f.projectRef = rp.wbs || f.projectRef; f.refSrc = src; } } // Reference No / Project Reference follow the project
+  { const rp = DB.refParts(row), src = rp.ecx + '|' + rp.wbs; if (f.refSrc !== src) { const na = v => /^n\.?\/?a\.?$/i.test(String(v || '').trim()); f.ref = (!na(rp.ecx) && rp.ecx) || f.ref || rp.ecx; f.projectRef = (!na(rp.wbs) && rp.wbs) || f.projectRef || rp.wbs; f.refSrc = src; } } // Reference No / Project Reference follow the project
   if (f.clientSrc !== info.title) { f.client = info.title; f.clientSrc = info.title; } // the customer list changed: Long Text follows it
   // one customer: Developer / client is the name alone, IC / company no. is the Overview's Applicant ID (linked both ways)
   const ltCust = E.customerOf(row), single = !E.isMultiApplicant(info.title);
@@ -589,7 +589,7 @@ function longTextSheet(row, info, w) {
     }
   };
   let atT = 0; // typing a Project title: written back to the Application Title once typing pauses
-  const set = (k, v) => { f[k] = v; if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
+  const set = (k, v) => { f[k] = v; if (refProp[k]) { clearTimeout(refT); refT = setTimeout(() => { const P = refProp[k]; if (P && String(DB.value(D.live(row.id) || row, P) ?? '').trim() !== String(f[k] ?? '').trim()) D.update(row.id, { ['p:' + P.id]: String(f[k] ?? '').trim() || null }); }, 400); } if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
     if (['subsidyBV', 'cdpBV', 'submittedBy'].includes(k)) ltKeep(k, v); if (k === 'ic' && single && ltCust) E.setCustomerIc(ltCust, v); if (k === 'use' && ltCust) E.setCustomer(ltCust, 'use', v); if (k === 'scheme') D.update(E.work(row).id, { 'p:findings': v }); if (k === 'source' || k === 'feeder') D.update(E.work(row).id, { ['p:' + (k === 'source' ? 'tfSub' : 'tfFeeder')]: v }); touch(w); edited = false; draw(); };
   const inp = (k, label, o = {}) => h('label', { class: 'ltf' + (o.wide ? ' wide' : ''), 'data-k': k }, h('span', {}, label),
     o.area ? h('textarea', { class: 'field ltgrow ltarea', rows: o.rows || 3, value: f[k] ?? '', oninput: e => { set(k, e.target.value); ltGrow(e.target); } }, f[k] ?? '')
@@ -608,6 +608,13 @@ function longTextSheet(row, info, w) {
   const syncPrefixInputs = () => { for (const k of ['shortTitle', 'title']) { let el = null; try { el = body.querySelector(`[data-k="${k}"] .field`); } catch { return; } if (!el || el.value === (f[k] ?? '')) continue;
     const focused = document.activeElement === el, pos = focused ? el.selectionStart : 0, delta = String(f[k] ?? '').length - el.value.length;
     el.value = f[k] ?? ''; ltGrow(el); if (focused) { const q = Math.max(0, pos + delta); try { el.setSelectionRange(q, q); } catch {} } } try { body.querySelector('[data-k="shortTitle"]')?._upd?.(); } catch {} };
+  // REF. NO (ECX) and Project ref are the project's own Reference No (ECX) / Project Reference No (ECPAR): one value everywhere
+  const refProp = { ref: DB.propByName(DB.kpiDb(), E.REF_ECX), projectRef: DB.propByName(DB.kpiDb(), E.REF_ECPAR) };
+  const realRef = v => { v = String(v ?? '').trim(); return v && !/^n\.?\/?a\.?$/i.test(v) ? v : ''; }; // N/A counts as empty
+  for (const [k, P] of Object.entries(refProp)) { if (!P) continue;
+    const raw = String(DB.value(row, P) ?? '').trim(), rv = realRef(raw), fv = realRef(f[k]);
+    if (rv) f[k] = rv; else if (fv) D.update(row.id, { ['p:' + P.id]: fv }); else if (raw) f[k] = raw; }
+  let refT = 0;
   if (f.autoV !== 2) { f.titleAuto = true; f.shortAuto = true; f.autoV = 2; } // every project (titles typed before the auto titles too) gets Folio's titles once; a title you type after that stays yours
   if (f.titleAuto == null) f.titleAuto = !String(f.title || '').replace(PREFIX_RE, '').trim();
   const titleBox = () => { const el = inp('title', 'Project title', { wide: true, area: true, rows: 2 });
