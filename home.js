@@ -291,15 +291,22 @@ function categoryCard(all) {
 }
 
 // ---------- Quick Actions ----------
-export function pickProject(title, { fullOnly = false } = {}) {
+export function pickProject(title, { fullOnly = false, all = false } = {}) {
   return new Promise(res => {
     const dbr = DB.kpiDb(); let chosen = null;
-    const list = DB.rows(dbr.id).map(r => DB.kpiInfo(r, dbr, NOW())).filter(t => (!t.archived || D.val(t.row, 'rejarch')) && !(fullOnly && E.reportOnly(t.category))) // a rejected project (archived) can still get a new ECX / ECPAR.sort((a, b) => a.title.localeCompare(b.title));
-    const q = h('input', { class: 'field', placeholder: 'Search customer', 'aria-label': 'Search customer', oninput: () => draw() });
+    const PE = DB.propByName(dbr, E.REF_ECPAR), PX = DB.propByName(dbr, E.REF_ECX);
+    const ecparNo = r => { const v = PE ? String(DB.value(r, PE) || '').trim() : ''; const ep = v ? null : E.ecparOf(r); return v || (ep ? String(E.g(ep, 'ref') || '').trim() : ''); };
+    const ecxNo = r => PX ? String(DB.value(r, PX) || '').trim() : '';
+    // all: every project, archived and done included (recording a rejection email); otherwise the ones still in progress (and rejected ones that can start again)
+    const list = DB.rows(dbr.id).map(r => DB.kpiInfo(r, dbr, NOW())).filter(t => (all || !t.archived || D.val(t.row, 'rejarch')) && !(fullOnly && E.reportOnly(t.category)))
+      .map(t => ({ ...t, ecparNo: ecparNo(t.row), ecxNo: ecxNo(t.row) })).sort((a, b) => (a.archived - b.archived) || a.title.localeCompare(b.title));
+    const q = h('input', { class: 'field', placeholder: 'Search customer, ECPAR or ECX no.', 'aria-label': 'Search customer, ECPAR or ECX no.', oninput: () => draw() });
     const ul = h('ul', { class: 'plpick' });
-    const draw = () => { const s = q.value.trim().toLowerCase(); ul.replaceChildren(...list.filter(t => !s || t.title.toLowerCase().includes(s) || String(t.ecx).toLowerCase().includes(s)).slice(0, 60)
-      .map(t => h('li', {}, h('button', { onclick: () => { chosen = t.row; sh.close(); } }, h('b', {}, t.title), h('small', {}, [t.category.join(', '), t.status].filter(Boolean).join(' · ') || '—'))))); };
-    const sh = sheet(title, h('div', {}, q, h('p', { class: 'muted small' }, fullOnly ? 'Report-only projects (NEM Solar, Substation, Turnkey Stage 1) are not listed.' : 'Choose the project.'), ul), { done: 'Cancel', float: 'lg', onDone: () => res(chosen) });
+    const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const draw = () => { const s = q.value.trim().toLowerCase(), n = norm(s); ul.replaceChildren(...list.filter(t => !s || t.title.toLowerCase().includes(s) || (n && (norm(t.ecparNo).includes(n) || norm(t.ecxNo).includes(n) || norm(t.ecx).includes(n)))).slice(0, 80)
+      .map(t => h('li', {}, h('button', { onclick: () => { chosen = t.row; sh.close(); } }, h('b', {}, t.title),
+        h('small', {}, [t.ecparNo || 'No ECPAR no.', t.ecxNo, t.category.join(', '), t.status, t.archived ? 'Archived' : ''].filter(Boolean).join(' · ') || '—'))))); };
+    const sh = sheet(title, h('div', {}, q, h('p', { class: 'muted small' }, fullOnly ? 'Report-only projects (NEM Solar, Substation, Turnkey Stage 1) are not listed.' : all ? 'Choose the project (all projects, archived ones too).' : 'Choose the project.'), ul), { done: 'Cancel', float: 'lg', onDone: () => res(chosen) });
     draw();
   });
 }

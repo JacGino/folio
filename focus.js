@@ -482,7 +482,7 @@ function unmatchedCard() {
     h('p', { class: 'muted' }, 'No project has this Project Reference (ECPAR No). Choose the project, or dismiss the email.'),
     items.map(it => h('div', { class: 'ewrow' }, h('span', { class: 'ewtx' }, emailLine(it)),
       h('span', { class: 'ewact' },
-        h('button', { class: 'gbtn primary', onclick: async () => { const row = await pickProject('Record ' + it.ref + ' rejection on…'); if (!row) return; await Inbox.resolveUnmatched(it, row); toast('ECPAR rejected: ' + DB.title(row)); render(); } }, 'Choose project'),
+        h('button', { class: 'gbtn primary', onclick: async () => { const row = await pickProject('Record ' + it.ref + ' rejection on…', { all: true }); if (!row) return; await Inbox.resolveUnmatched(it, row); toast('ECPAR rejected: ' + DB.title(row)); render(); } }, 'Choose project'),
         h('button', { class: 'gbtn', onclick: async () => { await Inbox.resolveUnmatched(it, null); toast('Email dismissed.'); render(); } }, 'Dismiss')))));
 }
 /** paste one or more SAP_WFRT rejection emails (ones that came before the shortcut, or without it) */
@@ -503,7 +503,7 @@ export function pasteEmailFlow() {
       if (!found.length) { toast('Paste the rejection email first.'); return; }
       const done = [], already = [];
       for (const { p, row } of found) {
-        let r = row; if (!r) { r = await pickProject('Record ' + p.ref + ' rejection on…'); if (!r) continue; }
+        let r = row; if (!r) { r = await pickProject('Record ' + p.ref + ' rejection on…', { all: true }); if (!r) continue; }
         (Inbox.recordRejection(r, p) === 'already' ? already : done).push(p.ref + ' ' + DB.title(r));
       }
       s.close(); render();
