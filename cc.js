@@ -426,6 +426,10 @@ function exportPdf(row, info, w) {
 const ltRemember = k => { try { return localStorage.getItem('folio-lt-' + k) || ''; } catch { return ''; } };
 const ltKeep = (k, v) => { try { localStorage.setItem('folio-lt-' + k, v); } catch {} };
 /** a residential customer: Domestic tariff, or no tariff and a residential premise type */
+/** Proposed Tariff for a type of application: Domestic or Commercial (anything commercial, industrial or mixed); null when unknown */
+function tariffOfType(t) { const x = sstForType(t); return x === '6' ? 'Commercial' : x === '0' ? 'Domestic' : null; }
+/** SST % for a type of application: '0' for domestic / residential only, '6' for anything commercial or industrial; null when unknown */
+function sstForType(t) { t = String(t || '').trim(); if (!t) return null; if (/commerc|industr|shop|office|factory|warehouse|government|business/i.test(t)) return '6'; if (/domestic|residen|housing|house/i.test(t)) return '0'; return null; }
 function isResidential(row) {
   const c = E.customerOf(row), t = c ? String(g(c, 'tariff') || '') : '';
   if (t) return /domestic|residential/i.test(t);
@@ -455,7 +459,8 @@ function ltApplyPrefix(f, row, totals) {
 function ltAutoShort(f, row, info, res, totals) {
   const P = n => DB.propByName(DB.kpiDb(), n), at = String(f.title || '').toUpperCase().match(/\sAT\s+(.+)$/s);
   const address = (at && at[1]) || (P('Address') ? String(DB.value(row, P('Address')) || '') : '');
-  return autoShortTitle({ prefix: ltPrefix(f, row, totals), code: ltCode(f, res), name: E.splitNameIc(f.client || info.title).name || info.title, address, units: ltUnits(info, row), station: P('Station') ? String(DB.value(row, P('Station')) || '') : '' }); // a longhouse: '8 EA LONGHOUSE … BTU'
+  const code = ltCode(f, res);
+  return autoShortTitle({ plain: /ST LIGHT/.test(code), prefix: ltPrefix(f, row, totals), code, name: E.splitNameIc(f.client || info.title).name || info.title, address, units: ltUnits(info, row), station: P('Station') ? String(DB.value(row, P('Station')) || '') : '' }); // a longhouse: '8 EA LONGHOUSE … BTU'
 }
 /** a Long Text box grows to show all of its text */
 const ltGrow = el => { if (!el || !el.isConnected) return;
@@ -476,7 +481,9 @@ function ltMeasure(el, text) {
 }
 const ltGrowAll = root => requestAnimationFrame(() => root.querySelectorAll('textarea.ltgrow').forEach(ltGrow));
 /** work code for the titles; Upgrading of Supply / Temporary Supply go in front: UOS/SL, TOS/LTSC (UOS / TOS alone when there are no items yet) */
-function ltCode(f, res) { const c = workCode(res.lines), k = { uos: 'UOS', tos: 'TOS' }[f.layout]; return k ? k + (c ? '/' + c : '') : c; }
+/** public lighting is known from the Type of use (PUBLIC LIGHTING / STREET LIGHTING), whatever Connection Charge items it has */
+const isPubLight = f => /PUBLIC\s*LIGHT|STREET\s*LIGHT/i.test(String(f.use || ''));
+function ltCode(f, res) { const c = isPubLight(f) ? 'ST LIGHT' : workCode(res.lines), k = { uos: 'UOS', tos: 'TOS' }[f.layout]; return k ? k + (c ? '/' + c : '') : c; }
 /** a longhouse (several customers on one ECX): the total units from the calculator, else the number of applicants; 0 for one customer */
 function ltUnits(info, row) {
   if (!E.isMultiApplicant(info.title)) return 0;
@@ -497,10 +504,11 @@ function appTitleFromLt(f, row, res, text) {
 }
 function ltAutoTitle(f, row, info, res, totals) {
   const at = appTitleOf(row);
-  if (at) { const pre = ltPrefix(f, row, totals), code = ltCode(f, res).replace('ST LIGHT', 'PUBLIC LIGHTING'), head = pre + (code ? (/-S[7F]$/.test(pre) ? ' ' : '') + code : ''); // BTU-C-LT BINA BARU DEWAN …
+  if (at && /ST LIGHT/.test(ltCode(f, res))) { const pre = ltPrefix(f, row, totals); return (pre + (/-$/.test(pre) ? '' : ' ') + at.toUpperCase()).trim(); } // public lighting: BTU-C-<APPLICATION TITLE>
+  if (at) { const pre = ltPrefix(f, row, totals), code = ltCode(f, res), head = pre + (code ? (/-S[7F]$/.test(pre) ? ' ' : '') + code : ''); // BTU-C-LT BINA BARU DEWAN …
     return (head + (/-$/.test(head) ? '' : ' ') + at.toUpperCase()).trim(); }
   const P = DB.propByName(DB.kpiDb(), 'Address'), address = P ? String(DB.value(row, P) || '') : '';
-  return autoProjectTitle({ prefix: ltPrefix(f, row, totals), code: ltCode(f, res).replace('ST LIGHT', 'PUBLIC LIGHTING') /* the Project title spells it out */, name: E.isMultiApplicant(info.title) ? info.title : (E.splitNameIc(f.client || info.title).name || info.title), address, units: ltUnits(info, row) });
+  return autoProjectTitle({ prefix: ltPrefix(f, row, totals), code: ltCode(f, res), name: E.isMultiApplicant(info.title) ? info.title : (E.splitNameIc(f.client || info.title).name || info.title), address, units: ltUnits(info, row) });
 }
 function ltDefaults(row, info, w, res) {
   const c = E.customerOf(row), P = n => DB.propByName(DB.kpiDb(), n), pv = n => P(n) ? DB.value(row, P(n)) : '';
@@ -592,7 +600,7 @@ function longTextSheet(row, info, w) {
     }
   };
   let atT = 0; // typing a Project title: written back to the Application Title once typing pauses
-  const set = (k, v) => { f[k] = v; if (refProp[k]) { clearTimeout(refT); refT = setTimeout(() => { const P = refProp[k]; if (P && String(DB.value(D.live(row.id) || row, P) ?? '').trim() !== String(f[k] ?? '').trim()) D.update(row.id, { ['p:' + P.id]: String(f[k] ?? '').trim() || null }); }, 400); } if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
+  const set = (k, v) => { f[k] = v; if (k === 'appType') { clearTimeout(tarT); tarT = setTimeout(() => { const cu = E.customerOf(row), want = tariffOfType(f.appType); if (cu && want && String(g(cu, 'tariff') || '') !== want) E.setCustomer(cu, 'tariff', want); }, 400); } if (k === 'appType' && !f.sstExempt && f.layout !== 'ntk') { const want = sstForType(v); if (want != null && String(f.sst ?? '') !== want) { f.sst = want; setTimeout(syncPrefixInputs, 0); } } if (refProp[k]) { clearTimeout(refT); refT = setTimeout(() => { const P = refProp[k]; if (P && String(DB.value(D.live(row.id) || row, P) ?? '').trim() !== String(f[k] ?? '').trim()) D.update(row.id, { ['p:' + P.id]: String(f[k] ?? '').trim() || null }); }, 400); } if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
     if (['subsidyBV', 'cdpBV', 'submittedBy'].includes(k)) ltKeep(k, v); if (k === 'ic' && single && ltCust) E.setCustomerIc(ltCust, v); if (k === 'use' && ltCust) E.setCustomer(ltCust, 'use', v); if (k === 'scheme') D.update(E.work(row).id, { 'p:findings': v }); if (k === 'source' || k === 'feeder') D.update(E.work(row).id, { ['p:' + (k === 'source' ? 'tfSub' : 'tfFeeder')]: v }); touch(w); edited = false; draw(); };
   const inp = (k, label, o = {}) => h('label', { class: 'ltf' + (o.wide ? ' wide' : ''), 'data-k': k }, h('span', {}, label),
     o.area ? h('textarea', { class: 'field ltgrow ltarea', rows: o.rows || 3, value: f[k] ?? '', oninput: e => { set(k, e.target.value); ltGrow(e.target); } }, f[k] ?? '')
@@ -608,7 +616,7 @@ function longTextSheet(row, info, w) {
   const vis = () => { body.querySelectorAll('[data-only]').forEach(el => { el.hidden = !el.dataset.only.split(' ').includes(f.layout); }); ltGrowAll(body); };
   const txt = () => pre.value.replace(/\r?\n/g, '\r\n');
   // the BTU-… front title was set from the project type / subsidy: show it in the Short title and Project title boxes
-  const syncPrefixInputs = () => { for (const k of ['shortTitle', 'title']) { let el = null; try { el = body.querySelector(`[data-k="${k}"] .field`); } catch { return; } if (!el || el.value === (f[k] ?? '')) continue;
+  const syncPrefixInputs = () => { for (const k of ['shortTitle', 'title', 'sst']) { let el = null; try { el = body.querySelector(`[data-k="${k}"] .field`); } catch { return; } if (!el || el.value === (f[k] ?? '')) continue;
     const focused = document.activeElement === el, pos = focused ? el.selectionStart : 0, delta = String(f[k] ?? '').length - el.value.length;
     el.value = f[k] ?? ''; ltGrow(el); if (focused) { const q = Math.max(0, pos + delta); try { el.setSelectionRange(q, q); } catch {} } } try { body.querySelector('[data-k="shortTitle"]')?._upd?.(); } catch {} };
   // REF. NO (ECX) and Project ref are the project's own Reference No (ECX) / Project Reference No (ECPAR): one value everywhere
@@ -618,6 +626,13 @@ function longTextSheet(row, info, w) {
     const raw = String(DB.value(row, P) ?? '').trim(), rv = realRef(raw), fv = realRef(f[k]);
     if (rv) f[k] = rv; else if (fv) D.update(row.id, { ['p:' + P.id]: fv }); else if (raw) f[k] = raw; }
   let refT = 0;
+  // Type of application ⇄ the Overview's Proposed Tariff (Domestic / Commercial), for every category
+  { const cu = E.customerOf(row), t = cu ? String(g(cu, 'tariff') || '') : '', at = tariffOfType(f.appType);
+    if (t && at !== t) f.appType = t; // the Overview wins when they disagree (Industrial stays as typed: it is Commercial already)
+    else if (!t && at && cu) E.setCustomer(cu, 'tariff', at); }
+  let tarT = 0;
+  // SST follows the type of application: Commercial / Industrial = 6%, Domestic = 0% (unless an SST relief letter is ticked)
+  if (!f.sstExempt && f.layout !== 'ntk') { const want = sstForType(f.appType); if (want != null && String(f.sst ?? '') !== want) f.sst = want; }
   if (f.autoV !== 2) { f.titleAuto = true; f.shortAuto = true; f.autoV = 2; } // every project (titles typed before the auto titles too) gets Folio's titles once; a title you type after that stays yours
   if (f.titleAuto == null) f.titleAuto = !String(f.title || '').replace(PREFIX_RE, '').trim();
   const titleBox = () => { const el = inp('title', 'Project title', { wide: true, area: true, rows: 2 });

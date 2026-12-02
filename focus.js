@@ -216,7 +216,7 @@ function tableCard(kind, def, S, base, rows, n) {
     ...(c.lock ? [] : [{ label: 'Hide on this page', icon: 'eye', run: () => { const k = C.cfg(dbr); k.page = { ...k.page, [kind]: [...new Set([...(k.page[kind] || []), c.id])] }; C.save(dbr, k); render(); } }])], { width: 220 }); } }, h('span', {}, c.label)));
   const allChk = h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select all', checked: shown.length && shown.every(r => S.sel.has(r.id)) ? true : null, onchange: e => { shown.forEach(r => e.target.checked ? S.sel.add(r.id) : S.sel.delete(r.id)); render(); } });
   list.append(...[h('div', { class: 'frow fhd', role: 'row' }, h('span', { class: 'fc-chk' }, allChk), lay.lead.map(pageHead),
-      lay.shared.map(c => h('span', { class: 'cc', role: 'columnheader' }, C.headCell(dbr, c, { sort: S.col, onSort: c.p ? v => { S.col = v; render(); } : null, onFilter: addFilter }))), lay.tail.map(pageHead), h('span', { class: 'fc-act' })),
+      lay.shared.map(c => h('span', { class: 'cc', role: 'columnheader' }, C.headCell(dbr, c, { scope: 'focus:' + kind, sort: S.col, onSort: c.p ? v => { S.col = v; render(); } : null, onFilter: addFilter }))), lay.tail.map(pageHead), h('span', { class: 'fc-act' })),
     ...shown.map(r => recordRow(kind, r, S, n, lay)),
     rows.length ? null : h('p', { class: 'hempty' }, active.length ? 'Nothing matches these filters. Clear them to see everything.' : { today: 'Nothing due today. Nice.', survey: 'No site survey is pending.', ecpar: 'No rejected ECPAR needs action.', ecx: 'No rejected ECX application here.' }[kind])].filter(Boolean));
   C.attachResizers(list, dbr);
@@ -224,7 +224,7 @@ function tableCard(kind, def, S, base, rows, n) {
     h('div', { class: 'fbar' }, h('div', { class: 'dchips' }, tabEls),
       h('div', { class: 'ftools' }, h('label', { class: 'hsearch glass fsearch' }, icon('search', 16), search),
         h('button', { class: 'hbtn sm glass' + (S.cat || S.pri || S.status || S.date || S.pf.length ? ' on' : ''), 'aria-label': 'Filters and sorting', onclick: e => filterMenu(e.currentTarget) }, icon('filter', 17)),
-        h('button', { class: 'hbtn sm glass', 'aria-label': 'Properties', title: 'Properties: show, hide and arrange columns', onclick: () => C.visibilitySheet(dbr, { page: kind, pageTitle: def.title, pageCols: [...lay.allLead, ...lay.allTail], skip: lay.skip }) }, icon('sliders', 17)))),
+        h('button', { class: 'hbtn sm glass', 'aria-label': 'Properties', title: 'Properties: show, hide and arrange columns', onclick: () => C.visibilitySheet(dbr, { page: kind, pageTitle: def.title, pageCols: [...lay.allLead, ...lay.allTail], skip: lay.skip, scope: 'focus:' + kind, scopeName: def.title }) }, icon('sliders', 17)))),
     active.length ? h('div', { class: 'hchips' }, active.map(([l, c]) => h('button', { class: 'hchip', onclick: () => { c(); render(); } }, l, icon('close', 13))), h('button', { class: 'link sm', onclick: () => clearFilters(S) }, 'Clear filters')) : null,
     S.sel.size ? bulkBar(kind, S, rows, n) : null,
     list,
@@ -289,7 +289,7 @@ function layout(kind, dbr) {
     // already has under the same name (its own Status / Due Date / Priority) is left out, so it is not there twice
     // Rejected ECX is never due or overdue: no Due Date / Days Left there
     skip: [...SKIP_SHARED.filter(n => [...pc.lead, ...pc.tail].some(c => c.def === n)), ...(kind === 'ecx' ? ['Due Date', 'x:days'] : [])],
-    get shared() { return C.columns(dbr, { computed: true, skip: this.skip }); } };
+    get shared() { return C.columns(dbr, { computed: true, skip: this.skip, scope: 'focus:' + kind }); } };
 }
 
 // the columns Folio works out (Site Survey, ECPAR, ECX, Days Left), drawn as in the Projects table

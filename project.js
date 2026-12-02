@@ -229,7 +229,7 @@ export function projectsScreen() {
     const by = (pcol && (pcol.id === 'x:days' ? (a, b) => ((a.dueDays ?? 99999) - (b.dueDays ?? 99999)) * (pcol.dir === 'desc' ? -1 : 1) : C.comparer(dbr, pcol, t => t.row, n)))
       || { due: (a, b) => (a.dueDays ?? 99999) - (b.dueDays ?? 99999), name: (a, b) => a.title.localeCompare(b.title), assigned: (a, b) => (b.assigned || 0) - (a.assigned || 0) }[psort];
     rows.sort((a, b) => by(a, b) || a.title.localeCompare(b.title));
-    cols = C.columns(dbr); C.gridOf(list, [30], cols, [32]);
+    cols = C.columns(dbr, { scope: 'projects:' + ptab }); C.gridOf(list, [30], cols, [32]); // each tab keeps its own shown / hidden columns
     const shown = rows.slice(0, pshow);
     list.replaceChildren(...[head(), ...shown.map(t => projectRow(t, n)), rows.length ? null : h('p', { class: 'hempty' }, pq || pcat || pstat || pdue || pfil.length ? 'No project matches. Clear the search or filters.' : ptab === 'archived' ? 'No archived projects.' : 'No projects here.')].filter(Boolean));
     C.attachResizers(list, dbr);
@@ -243,7 +243,7 @@ export function projectsScreen() {
   let cols = [];
   const addFilter = pid => C.addFilterSheet(dbr, f => { pfil = [...pfil, f]; pshow = 50; render(); }, pid);
   const head = () => h('div', { class: 'hrow hhd prow', role: 'row' }, h('span', { class: 'c-chk' }),
-    cols.map(c => h('span', { class: 'cc', role: 'columnheader' }, C.headCell(dbr, c, { sort: pcol, onSort: c.p || c.id === 'x:days' ? v => { pcol = v; keepSort(); render(); } : null, onFilter: addFilter }))), h('span', { class: 'c-act' }));
+    cols.map(c => h('span', { class: 'cc', role: 'columnheader' }, C.headCell(dbr, c, { scope: 'projects:' + ptab, sort: pcol, onSort: c.p || c.id === 'x:days' ? v => { pcol = v; keepSort(); render(); } : null, onFilter: addFilter }))), h('span', { class: 'c-act' }));
   function projectRow(t, n) {
     const row = t.row, rep = E.reportOnly(t.category), ss = E.surveyState(row, t), ep = rep ? '' : E.ecparStatus(row, t), xs = E.ecxOf(t.id); // ECX for every category (applications come in through ECX)
     const chk = h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select ' + t.title, checked: sel.has(t.id) ? true : null, onclick: e => e.stopPropagation(), onchange: e => { e.target.checked ? sel.add(t.id) : sel.delete(t.id); draw(); } });
@@ -282,7 +282,7 @@ export function projectsScreen() {
       tools: [
         h('label', { class: 'hsearch glass' }, icon('search', 17), search),
         h('button', { class: 'hbtn glass' + (pcat || pstat || pdue || pfil.length ? ' on' : ''), 'aria-label': 'Filter projects', onclick: e => filterMenu(e.currentTarget) }, icon('filter', 18)),
-        h('button', { class: 'hbtn glass', 'aria-label': 'Properties', title: 'Properties: show, hide and arrange columns', onclick: () => C.visibilitySheet(dbr) }, icon('sliders', 18)),
+        h('button', { class: 'hbtn glass', 'aria-label': 'Properties', title: 'Properties: show, hide and arrange columns', onclick: () => C.visibilitySheet(dbr, { scope: 'projects:' + ptab, scopeName: 'Projects · ' + ((PTABS.find(t => t[0] === ptab) || [, 'All'])[1]) }) }, icon('sliders', 18)),
         h('button', { class: 'hbtn glass yearbtn' + (pyear !== 'all' ? ' on' : ''), 'aria-label': 'Year', title: 'Show one year (by Date Assigned)', onclick: e => menu(e.currentTarget, [{ label: 'All years', checked: pyear === 'all', run: () => { pyear = 'all'; keepSort(); render(); } },
           ...years.map(y => ({ label: `${y}  (${every.filter(t => t.year === y).length})`, checked: String(pyear) === String(y), run: () => { pyear = String(y); keepSort(); render(); } }))]) }, pyear !== 'all' ? h('span', { class: 'ybadge' }, String(pyear)) : icon('cal', 18)),
         h('button', { class: 'hbtn glass', 'aria-label': 'Sort projects', onclick: e => menu(e.currentTarget, [['due', 'Due date'], ['name', 'Customer name'], ['assigned', 'Date assigned (newest)']].map(([k, l]) => ({ label: 'Sort by ' + l, checked: psort === k, run: () => { psort = k; pcol = null; keepSort(); render(); } }))) }, icon('sort', 18)),

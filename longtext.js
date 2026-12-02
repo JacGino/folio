@@ -176,12 +176,14 @@ function capText(p, style) { // (d) for the standard / TOS / UOS layouts
 }
 /** taxable items' tax code: X1 for State / Federal Government (BDA, JKR Sarawak, JKR Federal); X2 for non-domestic with an SST relief letter
  *  (Section 34 exemption); otherwise S1 (non-domestic). Domestic is S0, decided where it is written. */
-export const isGov = f => !!f && f.layout === 'ntk' && ['bda', 'jkrs', 'jkrf'].includes(f.ntkType); // State / Federal Government
-export const taxCode = f => f && f.layout === 'ntk' && ['bda', 'jkrs', 'jkrf'].includes(f.ntkType) ? 'X1' : f && f.sstExempt ? 'X2' : 'S1';
+/** State / Federal Government: a Non Turnkey BDA / JKR project, or a client named BDA / JKR on any project (e.g. public lighting) */
+const govClient = f => { const n = String(f.client || '').toUpperCase(); return /\b(BDA|JKR)\b/.test(n) || ['BDA', 'JKR'].includes(govShort(n)); };
+export const isGov = f => !!f && ((f.layout === 'ntk' && ['bda', 'jkrs', 'jkrf'].includes(f.ntkType)) || govClient(f));
+export const taxCode = f => isGov(f) ? 'X1' : f && f.sstExempt ? 'X2' : 'S1';
 function budget(P, total, e, sst, cdpBV, cdpSeek, { na = true, exempt = false, code = 'S1' } = {}) {
   const taxable = r2(total - e), sstAmt = r2(taxable * sst / 100), withTax = r2(taxable + sstAmt), grand = r2(withTax + e);
   P(`a) TOTAL CCG W/O SST = ${RM(total)}`, `b) TOTAL NON-TAXABLE ITEM-TAX CODE S0 = ${RM(e)} (METER FEE)`,
-    sst || exempt ? `c) TOTAL TAXABLE ITEM-TAX CODE ${code} : (a - b) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`
+    sst || exempt || code === 'X1' ? `c) TOTAL TAXABLE ITEM-TAX CODE ${code} : (a - b) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)}) = ${RM(withTax)}`
         : `c) TOTAL TAXABLE ITEM-TAX CODE S0 (DOMESTIC) : (a - b) + 0% = ${RM(taxable)} + 0% = ${RM(withTax)}`,
     ...(exempt && !sst ? ['   *(Less : Tax exempted under Section 34 of Service Tax Act 2018)*'] : []),
     `d) TOTAL CCG INCLUSIVE OF SERVICE TAX ${kv(sst)}% (c + b) = ${RM(grand)}`, `e) BV CDP ${cdpBV || ''} = ${cdpSeek ? RM(cdpSeek) : na ? 'N/A' : RM(0)}`);
@@ -525,21 +527,21 @@ export function nameOptions(name = '') {
 export function autoShortTitle(o) { return tidyEnd(autoShortTitle0(o)); }
 /** no OF / A / AT / TO / AND … left hanging at the end (after a cut) */
 const tidyEnd = t => { let w = String(t).trim().split(' '); while (w.length > 1 && /^(OF|A|AN|AT|TO|AND|&|THE|DI|DAN|KE|-|,)$/i.test(w[w.length - 1].replace(/,$/, '') || ',')) w.pop(); return w.join(' ').replace(/[,\s-]+$/, ''); };
-function autoShortTitle0({ prefix = '', code = '', name = '', address = '', units = 0, station = '', max = 40 }) {
+function autoShortTitle0({ prefix = '', code = '', name = '', address = '', units = 0, station = '', max = 40, plain = false }) { // plain (public lighting): no station at the end
   if (units > 1) return longhouseShort({ prefix, code, units, address, station, max });
   const head = prefix + (code ? (/-S[7F]$/.test(prefix) ? ' ' : '') + code : ''), { core, extra, town } = shortAddress(address), names = nameOptions(name);
   const join = (nm, to, at, parts) => { const tail = [to && nm && code ? 'TO' : '', nm, at && parts.length ? 'AT' : '', ...parts].filter(Boolean).join(' ');
     return !tail ? head : !head ? tail : head + (/-$/.test(head) ? '' : ' ') + tail; };
   // keep, in this order: LOT / BLK, the name (two words when the first is short), the first place name, TO, AT, the other address parts;
-  // the station (short form) is added last, only when everything else is in and there is still room
+  // no station at the end (TO and AT come first)
   const tries = [], kmin = extra.length ? 1 : 0;
+  const TA = [[1, 1], [1, 0], [0, 0]]; // TO and AT first; plain (public lighting) only drops the station
   for (const nm of names) {
-    for (const [to, at] of [[1, 1], [1, 0], [0, 0]]) for (let k = extra.length; k >= kmin; k--) tries.push([nm, to, at, k]);
-    if (kmin) for (const [to, at] of [[1, 1], [1, 0], [0, 0]]) tries.push([nm, to, at, 0]);
+    for (const [to, at] of TA) for (let k = extra.length; k >= kmin; k--) tries.push([nm, to, at, k]);
+    if (kmin) for (const [to, at] of TA) tries.push([nm, to, at, 0]);
   }
   for (const [nm, to, at, k] of tries) { const s = join(nm, to, at, [...core, ...extra.slice(0, k)]); if (s.length <= max) {
-    const st = stationShort(station || town), full = nm === names[0] && to && at && k === extra.length;
-    return full && st && (s + ' ' + st).length <= max ? s + ' ' + st : s; } }
+    return s; } } // no station on any Short title: TO / AT come first
   let words = join(names[names.length - 1], 0, 0, core).split(' '); while (words.length > 1 && words.join(' ').length > max) words.pop();
   return words.join(' ').slice(0, max);
 }
@@ -563,7 +565,7 @@ function longhouseShort({ prefix, code, units, address, station, max }) {
   const { core, extra } = shortAddress(address), house = core.concat(extra).find(x => /^RH\b/.test(x)) || core[0] || '';
   const join = (lh, to, at, t) => { const tail = [to && code ? 'TO' : '', units + ' CUST', at ? 'AT' : '', lh, house, t && st && !house.split(' ').includes(st) ? st : ''].filter(Boolean).join(' ');
     return !head ? tail : head + (/-$/.test(head) ? '' : ' ') + tail; };
-  for (const t of [1, 0]) for (const lh of ['LONGHOUSE', 'LH']) for (const [to, at] of [[1, 1], [1, 0], [0, 1], [0, 0]]) { const x = join(lh, to, at, t); if (x.length <= max) return x; }
+  for (const [to, at] of [[1, 1], [1, 0], [0, 1], [0, 0]]) for (const lh of ['LONGHOUSE', 'LH']) { const x = join(lh, to, at, 0); if (x.length <= max) return x; } // no station; TO / AT first
   let words = join('LH', 0, 0, 0).split(' '); while (words.length > 1 && words.join(' ').length > max) words.pop();
   return words.join(' ').slice(0, max);
 }

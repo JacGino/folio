@@ -27,7 +27,18 @@ const titleOf = dbr => DB.props(dbr).find(p => p.type === 'title');
 const allIds = dbr => [...DB.props(dbr).map(p => 'p:' + p.id), ...COMPUTED.map(c => c.id)];
 
 /** the current setting, always complete: every property and computed column is in `order`; the title is always first */
-export function cfg(dbr) {
+/** scope: a page (or Projects tab) with its own shown / hidden list and order, e.g. 'projects:archived', 'focus:today'.
+ *  Until a page is changed it follows the main list; names, widths and heights stay shared. */
+export function cfg(dbr, scope = null) {
+  const g = cfg0(dbr), raw = D.val(dbr, 'colcfg', null) || {}, sc = scope && raw.scopes && raw.scopes[scope];
+  if (!sc) return { ...g, scope };
+  const ids = allIds(dbr), t = titleOf(dbr), tid = t ? 'p:' + t.id : null;
+  const order = [...new Set((sc.order || []).filter(i => ids.includes(i)))];
+  if (tid && !order.includes(tid)) order.unshift(tid);
+  for (const i of g.order) if (!order.includes(i)) order.push(i);
+  return { ...g, order, hidden: (sc.hidden || []).filter(i => ids.includes(i) && i !== tid), scope, own: true };
+}
+function cfg0(dbr) {
   const ids = allIds(dbr), t = titleOf(dbr), tid = t ? 'p:' + t.id : null;
   let c = D.val(dbr, 'colcfg', null);
   if (!c) {
@@ -42,15 +53,22 @@ export function cfg(dbr) {
   return { order, hidden: (c.hidden || []).filter(i => ids.includes(i) && i !== tid), names: { ...(c.names || {}) }, page: { ...(c.page || {}) },
     widths: { ...(c.widths || {}) }, heights: { ...(c.heights || {}) } };
 }
-export function save(dbr, c) { D.update(dbr.id, { colcfg: { order: c.order, hidden: c.hidden, names: c.names, page: c.page, widths: c.widths || {}, heights: c.heights || {} } }); }
+export function save(dbr, c) {
+  const raw = D.val(dbr, 'colcfg', null) || {}, scopes = { ...(raw.scopes || {}) }, g = cfg0(dbr);
+  let order = c.order, hidden = c.hidden;
+  if (c.scope) { scopes[c.scope] = { order: c.order, hidden: c.hidden }; order = g.order; hidden = g.hidden; } // this page only: the main list stays as it was
+  D.update(dbr.id, { colcfg: { order, hidden, names: c.names, page: c.page, widths: c.widths || {}, heights: c.heights || {}, scopes } });
+}
+/** a page back to the main list */
+export function resetScope(dbr, scope) { const raw = D.val(dbr, 'colcfg', null); if (!raw || !raw.scopes || !raw.scopes[scope]) return; const scopes = { ...raw.scopes }; delete scopes[scope]; D.update(dbr.id, { colcfg: { ...raw, scopes } }); }
 
 export const defLabel = (dbr, id) => id.startsWith('p:') ? (DB.props(dbr).find(p => 'p:' + p.id === id)?.name || '') : (COMPUTED.find(c => c.id === id)?.label || '');
 export const label = (dbr, id, def) => cfg(dbr).names[id] || def || defLabel(dbr, id);
 
 /** shown columns, in order: { id, p (tracker property, if any), label, w } */
-export function columns(dbr, { computed = true, skip = [] } = {}) {
+export function columns(dbr, { computed = true, skip = [], scope = null } = {}) {
   mergeRefColumns(dbr);
-  const c = cfg(dbr), hid = new Set(c.hidden), ps = DB.props(dbr);
+  const c = cfg(dbr, scope), hid = new Set(c.hidden), ps = DB.props(dbr);
   return c.order.filter(id => !hid.has(id) && (computed || id.startsWith('p:'))).map(id => {
     const p = id.startsWith('p:') ? ps.find(q => 'p:' + q.id === id) : null, x = COMPUTED.find(k => k.id === id);
     return { id, p, label: c.names[id] || (p ? p.name : x.label), w: c.widths[id] || (p ? propW(p) : x.w), fixed: !!c.widths[id] };
@@ -144,19 +162,19 @@ document.addEventListener('folio-row', () => {
 });
 
 // ---------- headings: tap to rename, sort, filter or hide ----------
-export function headCell(dbr, col, { sort, onSort, onFilter, cls = '' } = {}) {
+export function headCell(dbr, col, { sort, onSort, onFilter, cls = '', scope = null } = {}) {
   const on = sort && sort.id === col.id;
-  const b = h('button', { class: 'chd ' + cls, type: 'button', 'data-col': col.id, 'aria-label': col.label + ' column options', onclick: e => { e.stopPropagation(); headMenu(dbr, col, b, { onSort, onFilter }); } },
+  const b = h('button', { class: 'chd ' + cls, type: 'button', 'data-col': col.id, 'aria-label': col.label + ' column options', onclick: e => { e.stopPropagation(); headMenu(dbr, col, b, { onSort, onFilter, scope }); } },
     col.p ? icon(DB.TYPE_ICON[col.p.type] || 'text', 13) : icon('formula', 13), h('span', {}, col.label), on ? h('i', { class: 'csort' }, sort.dir === 'desc' ? '↓' : '↑') : null);
   return b;
 }
-function headMenu(dbr, col, anchor, { onSort, onFilter }) {
+function headMenu(dbr, col, anchor, { onSort, onFilter, scope = null }) {
   const t = titleOf(dbr), isTitle = t && col.id === 'p:' + t.id;
   menu(anchor, [
     { label: 'Rename column', icon: 'pencil', run: () => rename(dbr, col.id) },
     ...(onSort ? [{ label: 'Sort ascending', icon: 'sort', run: () => onSort({ id: col.id, dir: 'asc' }) }, { label: 'Sort descending', icon: 'sort', run: () => onSort({ id: col.id, dir: 'desc' }) }] : []),
     ...(onFilter && col.p ? [{ label: 'Filter by ' + col.label, icon: 'filter', run: () => onFilter(col.p.id) }] : []),
-    ...(isTitle ? [] : ['-', { label: 'Hide in all tables', icon: 'eye', run: () => { const c = cfg(dbr); c.hidden = [...new Set([...c.hidden, col.id])]; save(dbr, c); toast(col.label + ' hidden. Show it again from Properties.'); render(); } }])], { width: 230 });
+    ...(isTitle ? [] : ['-', { label: scope ? 'Hide on this page' : 'Hide in all tables', icon: 'eye', run: () => { const c = cfg(dbr, scope); c.hidden = [...new Set([...c.hidden, col.id])]; save(dbr, c); toast(col.label + ' hidden. Show it again from Properties.'); render(); } }])], { width: 230 });
 }
 async function rename(dbr, id, def) {
   const c = cfg(dbr), cur = c.names[id] || def || defLabel(dbr, id);
@@ -285,13 +303,13 @@ async function deleteProperty(dbr, p) {
 // ---------- Property visibility (one list for every linked table) ----------
 /** pageCols: columns that exist only on this page (Focus pages): [{ id, label }]; they can be hidden on this page */
 // skip: project columns that do not apply on this page (left out of the table and of this list), as names or column ids
-export function visibilitySheet(dbr, { page = null, pageTitle = '', pageCols = [], skip = [], after = render } = {}) {
-  let c = cfg(dbr), q = '';
+export function visibilitySheet(dbr, { page = null, pageTitle = '', pageCols = [], skip = [], after = render, scope = null, scopeName = '' } = {}) {
+  let c = cfg(dbr, scope), q = '';
   const t = titleOf(dbr), tid = t ? 'p:' + t.id : null, ps = DB.props(dbr);
   const nameOf = id => c.names[id] || defLabel(dbr, id);
   const icOf = id => { const p = ps.find(x => 'p:' + x.id === id); return icon(p ? DB.TYPE_ICON[p.type] || 'text' : 'formula', 18); };
-  const commit = () => { save(dbr, c); c = cfg(dbr); };
-  const fresh = () => { dbr = DB.db(dbr.id); c = cfg(dbr); paint(); };
+  const commit = () => { save(dbr, c); c = cfg(dbr, scope); };
+  const fresh = () => { dbr = DB.db(dbr.id); c = cfg(dbr, scope); paint(); };
   const rowMenu = (anchor, id) => {
     const p = DB.props(DB.db(dbr.id)).find(x => 'p:' + x.id === id);
     menu(anchor, [{ label: 'Rename column', icon: 'pencil', run: async () => { await rename(dbr, id); fresh(); } },
@@ -306,7 +324,7 @@ export function visibilitySheet(dbr, { page = null, pageTitle = '', pageCols = [
     const l = nameOf(id), el = h('div', { class: 'pvrow' + (fixed ? ' fixed' : ''), 'data-id': id },
       drag ? h('button', { class: 'pvh', type: 'button', 'aria-label': 'Move ' + l + ' (drag, or use the arrow keys)' }, icon('grip', 16)) : h('span', { class: 'pvh off' }),
       h('span', { class: 'pvi' }, icOf(id)),
-      h('button', { class: 'pvn', type: 'button', title: 'Rename', onclick: async () => { await rename(dbr, id); c = cfg(dbr); paint(); } }, l, c.names[id] ? h('small', {}, defLabel(dbr, id)) : null),
+      h('button', { class: 'pvn', type: 'button', title: 'Rename', onclick: async () => { await rename(dbr, id); c = cfg(dbr, scope); paint(); } }, l, c.names[id] ? h('small', {}, defLabel(dbr, id)) : null),
       eye(shown, l, () => { const hid = new Set(c.hidden); shown ? hid.add(id) : hid.delete(id); c.hidden = [...hid]; commit(); paint(); }, noHide),
       h('button', { class: 'pvmore', type: 'button', 'aria-label': 'More for ' + l, onclick: e => rowMenu(e.currentTarget, id) }, icon('more', 18)));
     if (drag) dragHandle(el.querySelector('.pvh'), el);
@@ -379,11 +397,13 @@ export function visibilitySheet(dbr, { page = null, pageTitle = '', pageCols = [
       ...(page && pageCols.length ? group('Only on ' + pageTitle, null, pageCols.filter(x => !q || x.label.toLowerCase().includes(q)).map(x => {
         const on = !pg.includes(x.id);
         return h('div', { class: 'pvrow', 'data-id': x.id }, h('span', { class: 'pvh off' }), h('span', { class: 'pvi' }, icon('formula', 18)),
-          h('button', { class: 'pvn', type: 'button', title: 'Rename', onclick: async () => { await rename(dbr, x.id, x.def); c = cfg(dbr); paint(); } }, c.names[x.id] || x.def),
+          h('button', { class: 'pvn', type: 'button', title: 'Rename', onclick: async () => { await rename(dbr, x.id, x.def); c = cfg(dbr, scope); paint(); } }, c.names[x.id] || x.def),
           eye(on, x.def, () => { const s = new Set(c.page[page] || []); on ? s.add(x.id) : s.delete(x.id); c.page = { ...c.page, [page]: [...s] }; commit(); paint(); }, x.lock)); // 'fixed' is only a set width, never a reason to lock the eye
       })) : []),
       h('button', { class: 'pvnew', type: 'button', onclick: async e => { if (await newProperty(DB.db(dbr.id), e.currentTarget)) fresh(); } }, icon('plus', 18), 'New property'),
-      h('p', { class: 'pvnote' }, 'Applies to every table linked to ' + (D.val(dbr, 'name') || 'the tracker') + ': Projects, the Focus pages and the full tracker table. Tap a name to rename the column.'));
+      scope ? h('p', { class: 'pvnote' }, 'Shown / hidden and the order apply to ' + (scopeName || 'this page') + ' only. Column names and widths are shared. ',
+          c.own ? h('button', { class: 'link sm', onclick: () => { resetScope(dbr, scope); c = cfg(dbr, scope); paint(); } }, 'Use the main list again') : null)
+        : h('p', { class: 'pvnote' }, 'Applies to every table linked to ' + (D.val(dbr, 'name') || 'the tracker') + ': Projects, the Focus pages and the full tracker table. Tap a name to rename the column.'));
   };
   paint();
   sheet('Property visibility', body, { float: 'lg', onDone: after });
