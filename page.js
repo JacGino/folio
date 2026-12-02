@@ -119,7 +119,7 @@ function pdfPages(u, name, blob, id) {
       await draw();
     } catch (e) {
       console.error(e); status.textContent = 'Shown by the browser';
-      wrap.replaceChildren(h('iframe', { class: 'fview-pdf', src: u, title: name })); zbar.querySelectorAll('button, .pdfzl').forEach(x => x.remove());
+      wrap.replaceChildren(h('iframe', { class: 'fview-pdf', src: u, title: name })); zbar.querySelectorAll('button:not(.fdl), .pdfzl').forEach(x => x.remove());
     }
   })();
   return h('div', { class: 'pdfview' }, zbar, wrap);
@@ -148,6 +148,8 @@ export function fileViewer(f, u, blob) {
     // a PDF sits in a box you can scroll and pinch: iPad draws the whole document inside the frame but would not scroll it, so only one corner showed
     : type === 'application/pdf' ? pdfPages(u, name, blob, f.id)
     : h('div', { class: 'fview-none' }, icon('clip', 28), h('p', {}, 'This file type cannot be shown here.'), h('p', { class: 'muted' }, isIOS() ? 'Tap Share to open it in another app or save it to Files.' : 'Tap Download to open it with an app on this computer.'));
+  // Download at the top, beside Rotate: always in view, without scrolling to the bar at the bottom
+  const top = view.querySelector('.pdfzoom'); if (top) top.append(h('button', { class: 'iconbtn sm frot fdl', type: 'button', 'aria-label': isIOS() ? 'Save' : 'Download', title: isIOS() ? 'Save' : 'Download', onclick: save }, icon('import', 17)));
   const fsBtn = type === 'application/pdf' || type.startsWith('image/') ? h('button', { class: 'btn', type: 'button', onclick: e => { const sh = e.currentTarget.closest('.sheet'); const on = sh.classList.toggle('fviewfs'); e.currentTarget.replaceChildren(icon(on ? 'close' : 'expand', 16), on ? 'Exit full screen' : 'Full screen'); } }, icon('expand', 16), 'Full screen') : null;
   sheet(name, h('div', { class: 'fview' }, view,
     h('div', { class: 'fview-bar' }, fsBtn,
