@@ -2740,7 +2740,7 @@ body[data-layout="rail"] #main .hero > .cover { height: calc(var(--cover-h, 170p
 /* where the floating column starts: under the camera / Wi-Fi strip on the Duo outer screen, at the top right on the Duo inner screen */
 :root { --fcol-top: 244px; } body[data-duo="inner"] { --fcol-top: 70px; }
 /* Duo inner: room on the right for the floating column, so it never sits on the page (e.g. Change cover on Home) */
-body[data-duo="inner"] #main > .wrap { padding-right: 78px !important; }
+/* Duo inner: the page runs full screen, under the floating buttons */
 /* Both Duo screens: the floating column sits at the bottom right within thumb reach, a little above + and 🔍 (24pt gap):
    ☰ on top, then Filter + Properties, then ⋯ just above + */
 body[data-layout="rail"] { --fb: calc(env(safe-area-inset-bottom) + 146px); }
@@ -2796,3 +2796,70 @@ body[data-duo="inner"] #main .vtools :is([aria-label="Year"], [aria-label="Sort 
 /* one straight column: every floating button lines up with 🔍 and + */
 body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a), body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) { right: 11px !important; }
 body[data-duo="inner"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a), body[data-duo="inner"] #fnav .pill:has([aria-label="Menu"]) { right: 10px !important; }
+/* Duo inner (portrait and landscape): the page fills the screen edge to edge, running under the floating buttons */
+body[data-duo="inner"] #main > .wrap { padding-left: 0 !important; padding-right: 0 !important; max-width: none !important; }
+body[data-duo="inner"] #main > .wrap > * { border-radius: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
+body[data-duo="inner"] #main > .wrap > :is(.hcard, .card, section) { border-left: 0 !important; border-right: 0 !important; }
+body[data-duo="inner"] #main .hero > .cover, body[data-duo="inner"] #main .hero > .hero-bg, body[data-duo="inner"] #main .fhead .fcover { border-radius: 0 !important; }
+body[data-duo="inner"] #main > .wrap > :not(.hero):not(.fhead):not(.pd):not(.home) { padding-left: max(16px, var(--sail, 0px)); }
+/* All Duo screens: the column sits in line with the Wi-Fi / clock strip, and 🔍 and + are pinned so ⋯ always sits right on 🔍 (no gap) */
+body[data-layout="rail"] { --fr: 22px; }
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a),
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]), body[data-duo] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a),
+body[data-duo] #fnav .pill:has([aria-label="Menu"]) { right: var(--fr) !important; }
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]) { position: fixed !important; right: var(--fr) !important; bottom: calc(var(--pb) - 50px) !important; height: 50px !important; margin: 0 !important; }
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="New project"]) { position: fixed !important; right: var(--fr) !important; bottom: calc(var(--pb) - 112px) !important; margin: 0 !important; }
+/* liquid glass, like the status strip: see-through with a soft blur */
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill, #fnav .pill) {
+  background: rgba(255,255,255,0.38) !important; -webkit-backdrop-filter: blur(22px) saturate(190%) !important; backdrop-filter: blur(22px) saturate(190%) !important;
+  border: 0 !important; box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.7) !important; }
+body[data-layout="rail"] :is(.pdnav .pdpill, #main .ftools, #main .chead .dfilter) :is(.hbtn, button) { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border: 0 !important; }
+@media (prefers-color-scheme: dark) {
+  body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill, #fnav .pill) { background: rgba(44,44,46,0.42) !important; box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.18) !important; }
+}
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill, #fnav .pill) {
+  background: rgba(246,246,248,0.55) !important; box-shadow: 0 1px 8px rgba(0,0,0,0.07), inset 0 0.5px 0 rgba(255,255,255,0.8) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill, #fnav .pill) { background: rgba(44,44,46,0.5) !important; box-shadow: 0 1px 8px rgba(0,0,0,0.3), inset 0 0.5px 0 rgba(255,255,255,0.14) !important; } }
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill, #fnav .pill),
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]), body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="New project"]) {
+  background: rgba(236,236,240,0.62) !important; box-shadow: none !important; border: 0 !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important; backdrop-filter: blur(24px) saturate(190%) !important; }
+body[data-layout="rail"] #fnav .rcol > .pill :is(.b, button) { background: transparent !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill, #fnav .pill),
+  body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]), body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="New project"]) { background: rgba(50,50,54,0.55) !important; } }
+body[data-layout="rail"] #fnav .rcol > .pill { width: 50px !important; padding: 0 !important; box-sizing: border-box; align-items: center; justify-content: center; }
+/* Long Text: on the Duo screens Close becomes an ✕ in liquid glass, in the floating column under the Wi-Fi / clock strip,
+   and the page runs full screen under it and under the strip */
+.sheet .ltclose svg { display: none; }
+body[data-layout="rail"] { --xtop: 244px; } body[data-duo="inner"][data-orient="portrait"] { --xtop: 70px; }
+body[data-layout="rail"] .sheet.ltfull { padding-right: 12px !important; padding-left: 12px !important; padding-top: max(12px, env(safe-area-inset-top)) !important; }
+body[data-layout="rail"] .sheet.ltfull .ltclose { position: fixed; z-index: 90; top: calc(env(safe-area-inset-top) + var(--xtop)); right: var(--fr, 22px);
+  width: 50px; height: 50px; padding: 0; border-radius: 25px; display: flex; align-items: center; justify-content: center; color: var(--ink);
+  background: rgba(236,236,240,0.62); -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%); border: 0; box-shadow: none; }
+body[data-layout="rail"] .sheet.ltfull .ltclose .ltclose-t { display: none; }
+body[data-layout="rail"] .sheet.ltfull .ltclose svg { display: block; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] .sheet.ltfull .ltclose { background: rgba(50,50,54,0.55); } }
+body[data-layout="rail"] .sheet.ltfull header { justify-content: center; }
+/* Duo screens: buttons like the Claude app — frosted white, a thin outer line, a soft shadow and a shiny top edge, thin icons */
+body[data-layout="rail"] { --cb-bg: rgba(255,255,255,0.72); --cb-line: rgba(0,0,0,0.085); --cb-shadow: 0 6px 18px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.05); --cb-shine: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.02); }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] { --cb-bg: rgba(48,48,50,0.66); --cb-line: rgba(255,255,255,0.12); --cb-shadow: 0 6px 18px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.3); --cb-shine: inset 0 1px 0 rgba(255,255,255,0.12); } }
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill, #fnav .pill),
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]), body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="New project"]) { background: var(--cb-bg) !important; }
+#fplate { position: fixed; z-index: 60; pointer-events: none; border-radius: 25px; border: 1px solid var(--cb-line); box-shadow: var(--cb-shadow), var(--cb-shine); box-sizing: border-box; }
+#fplate[hidden] { display: none; }
+/* single circles: ☰, + and the Long Text ✕ */
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="New project"]), body[data-layout="rail"] .sheet.ltfull .ltclose {
+  background: var(--cb-bg) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow), var(--cb-shine) !important; box-sizing: border-box !important; }
+/* thin icons, like the Claude app */
+body[data-layout="rail"] :is(#fnav, #main .vtools, #main .ftools, #main .chead .dfilter, .pdnav, #main .hbtn[aria-label="More options"], .sheet.ltfull .ltclose) svg { stroke-width: 1.5 !important; }
+body[data-layout="rail"] :is(#fnav, #main .vtools, #main .ftools, #main .chead .dfilter, .pdnav, #main .hbtn[aria-label="More options"], .sheet.ltfull .ltclose) svg * { stroke-width: 1.5 !important; }
+body[data-layout="rail"] #main .chead .dfilter svg { width: 19px !important; height: 19px !important; }
+/* Duo screens: ‹ Back moves into the floating column, right above ☰, in the same Claude-style circle */
+body[data-layout="rail"] .topbar .tpill.fback { position: fixed !important; z-index: 46; left: auto !important; right: var(--fr) !important; bottom: auto !important;
+  width: 50px !important; height: 50px !important; padding: 0 !important; margin: 0 !important; border-radius: 25px !important; display: flex !important; align-items: center; justify-content: center;
+  background: var(--cb-bg) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow), var(--cb-shine) !important; box-sizing: border-box !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important; backdrop-filter: blur(24px) saturate(190%) !important; }
+body[data-layout="rail"] .topbar .tpill.fback :is(.tcirc, .tb) { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; width: 48px !important; height: 48px !important; }
+body[data-layout="rail"] .topbar .tpill.fback svg, body[data-layout="rail"] .topbar .tpill.fback svg * { stroke-width: 1.5 !important; }
+body.side-open[data-layout="rail"] .topbar .tpill.fback { display: none !important; }
+body[data-layout="rail"] .topbar .tpill.fback .tcirc { width: 50px !important; height: 50px !important; margin: -1px !important; flex: none; }

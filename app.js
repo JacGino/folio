@@ -234,7 +234,10 @@ function layout() {
   const sai = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sair')) || 0;
   if (mode === 'phone' && sai > 40) mode = 'rail';
   // iPhone Duo inner screen (portrait 669×951 / landscape 951×669): same floating layout as the outer screen
-  const duoInner = mode === 'split' && Math.max(w, hgt) < 1000 && Math.min(w, hgt) >= 600;
+  // iOS can hand the web view a smaller height in landscape (status bar on the side), so also go by the screen itself
+  const sw = Math.min(screen.width || 0, screen.height || 0), sh = Math.max(screen.width || 0, screen.height || 0);
+  const duoScreen = sh > 880 && sh < 1000 && sw >= 600 && sw < 720;
+  const duoInner = (mode === 'split' || (duoScreen && mode !== 'wide')) && Math.max(w, hgt) < 1000 && (Math.min(w, hgt) >= 600 || (duoScreen && Math.min(w, hgt) >= 500 && w >= 600));
   if (duoInner) mode = 'rail'; b.dataset.duo = duoInner ? 'inner' : (mode === 'rail' ? 'outer' : '');
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
     b.dataset.layout = mode; b.dataset.orient = hgt > w ? 'portrait' : 'landscape';
@@ -292,10 +295,35 @@ const typingNow = () => { const a = document.activeElement; return !!a && a !== 
 document.addEventListener('focusout', () => setTimeout(() => { if (renderLater && !typingNow()) { renderLater = false; render(); } }, 120));
 // a screen that saves while it is being built (e.g. making a missing record) must not redraw inside the redraw
 let rendering = false, renderAgain = false;
+/** Duo screens: the floating pill is made of separate buttons (Filter, Properties, ⋯, 🔍…). One thin outline + soft shadow
+ *  is drawn around them all so they read as one glass capsule, like the Claude app's buttons. */
+const PLATE_SEL = '#main .vtools .hbtn, #main .ftools, #main .chead .dfilter, #main .hbtn[aria-label="More options"], .pdnav .pdpill, #fnav .rcol > .pill:has([aria-label="Search"])';
+/** Duo screens: ‹ Back sits in the floating column, right above ☰ */
+function placeBack() {
+  const bb = document.querySelector('.topbar [aria-label="Back"]'); if (!bb) return;
+  const box = bb.closest('.tpill') || bb;
+  if (document.body.dataset.layout !== 'rail') { if (box.classList.contains('fback')) { box.classList.remove('fback'); box.style.top = ''; } return; }
+  const W = innerWidth, fr = parseFloat(getComputedStyle(document.body).getPropertyValue('--fr')) || 22;
+  const m = [...document.querySelectorAll('#fnav .pill:has([aria-label="Menu"]), .pdnav .pdmenu')].map(e => e.getBoundingClientRect()).find(r => r.width && Math.abs(W - r.right - fr) < 4);
+  if (!m) return;
+  box.classList.add('fback'); box.style.top = Math.round(m.top - 12 - 50) + 'px';
+}
+function placePlate() {
+  let pl = document.getElementById('fplate');
+  if (document.body.dataset.layout !== 'rail') { if (pl) pl.hidden = true; return; }
+  const W = innerWidth; let t = 1e9, b = -1e9, l = 0, w = 0;
+  document.querySelectorAll(PLATE_SEL).forEach(e => { const r = e.getBoundingClientRect(); const fr = parseFloat(getComputedStyle(document.body).getPropertyValue('--fr')) || 22; if (!r.width || !r.height || Math.abs(W - r.right - fr) > 4) return;
+    t = Math.min(t, r.top); b = Math.max(b, r.bottom); l = r.left; w = Math.max(w, r.width); });
+  if (!pl) { pl = document.createElement('div'); pl.id = 'fplate'; pl.setAttribute('aria-hidden', 'true'); document.body.append(pl); }
+  placeBack();
+  if (b <= t || document.body.classList.contains('side-open')) { pl.hidden = true; return; }
+  pl.hidden = false; Object.assign(pl.style, { top: t + 'px', left: l + 'px', width: w + 'px', height: (b - t) + 'px' });
+}
+addEventListener('resize', () => requestAnimationFrame(placePlate)); setInterval(() => { if (document.body.dataset.layout === 'rail') placePlate(); }, 400);
 export function render() {
   if (rendering) { renderAgain = true; return; }
   rendering = true;
-  try { renderNow(); } finally { rendering = false; }
+  try { renderNow(); } finally { rendering = false; requestAnimationFrame(placePlate); }
   if (renderAgain) { renderAgain = false; setTimeout(render, 0); }
 }
 function renderNow() {

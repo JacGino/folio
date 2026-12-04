@@ -729,7 +729,7 @@ function longTextSheet(row, info, w) {
         h('button', { class: 'ccbtn primary', onclick: () => { download(name(), txt(), 'text/plain;charset=utf-8'); E.log(row, 'Connection charge', 'Long text saved as .txt: ' + name()); toast('Saved ' + name()); } }, icon('export', 17), h('span', {}, 'Save .txt')))));
   draw(); vis();
   const sh = sheet('Long Text — ' + shortApplicants(E.splitNameIc(info.title).name), body, { done: 'Close', wide: true, onDone: () => render() });
-  sh.panel.classList.add('ltfull'); sh.panel.parentElement.classList.add('ltfullback'); fitPre(); const onRs = () => { if (!sh.panel.isConnected) return removeEventListener('resize', onRs); fitPre(); ltGrowAll(body); }; addEventListener('resize', onRs); ltGrowAll(body); // the whole screen; the preview shows all of its text (no box to scroll inside)
+  sh.panel.classList.add('ltfull'); { const cb = sh.panel.querySelector('header .link'); if (cb) { cb.textContent = ''; cb.classList.add('ltclose'); cb.setAttribute('aria-label', 'Close'); cb.append(h('span', { class: 'ltclose-t' }, 'Close'), icon('close', 20)); } } sh.panel.parentElement.classList.add('ltfullback'); fitPre(); const onRs = () => { if (!sh.panel.isConnected) return removeEventListener('resize', onRs); fitPre(); ltGrowAll(body); }; addEventListener('resize', onRs); ltGrowAll(body); // the whole screen; the preview shows all of its text (no box to scroll inside)
 }
 
 /** a money box: shows 'RM 3,300.00' and turns back into the plain number while you type in it */
