@@ -653,7 +653,8 @@ function taskRow(t, row, n) {
   return h('div', { class: 'trow' + (done ? ' done' : '') },
     h('span', {}, h('input', { type: 'checkbox', class: 'hchk', checked: done ? true : null, 'aria-label': 'Mark ' + g(t, 'name', '') + ' completed', onchange: e => { E.completeTask(t, e.target.checked, n); render(); } })),
     h('div', { class: 'tname' }, name, g(t, 'remarks') ? h('small', { class: 'muted' }, g(t, 'remarks')) : null, done && g(t, 'done') ? h('small', { class: 'muted' }, 'Completed ' + dmy(g(t, 'done'))) : null),
-    h('span', { class: 'tdue' }, h('span', { class: 'val tcreated' }, D.val(t, 'created') ? dmy(new Date(D.val(t, 'created'))) : '—')), // when the task was added
+    // Date Created: the day you made it (RPC report, ECPAR, Locality Plan…), chosen by hand, not the day the task was added
+    h('span', { class: 'tdue' }, h('button', { type: 'button', class: 'val fv tcreated' + (g(t, 'made') ? '' : ' empty'), 'aria-label': 'Date Created', onclick: () => dateSheet('Date Created', g(t, 'made'), v => { D.update(t.id, { 'p:made': v || null, ...(v && (!g(t, 'status') || g(t, 'status') === 'Not Started') ? { 'p:status': 'In Progress' } : {}) }); render(); }) }, g(t, 'made') ? dmy(g(t, 'made')) : 'Set date')),
     h('span', {}, field(t, { key: 'priority', label: 'Priority', type: 'select', options: E.PRIORITY })),
     h('span', {}, h('button', { class: 'val fv', 'aria-label': 'Status: ' + g(t, 'status', ''), onclick: e => pick(e.currentTarget, E.TASK_STATUS, g(t, 'status'), s => { if (s === 'Completed') E.completeTask(t, true, n); else D.update(t.id, { 'p:status': s, 'p:done': null }); render(); }) }, badge(g(t, 'status') || 'Not Started'))),
     h('button', { class: 'c-act ebtn', 'aria-label': 'More for ' + g(t, 'name', 'task'), onclick: e => menu(e.currentTarget, [

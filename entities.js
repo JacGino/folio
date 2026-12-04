@@ -471,6 +471,36 @@ D.onChange(info => {
     const id = x.id, key = l.key; queueMicrotask(() => { const y = D.live(id); if (!y || iso0(g(y, key)) === v) return; dcOp = true; try { D.update(id, { ['p:' + key]: v || null }); } finally { dcOp = false; } }); // after, so the ECX card's own rules run on it
   }
 });
+/** Tasks follow the ECPAR and ECX sections:
+ *  ECPAR Estimation: ECPAR rejected (Pending Revision) → Pending; ECX rejected → On Hold when the ECPAR is done (Submitted / Resubmitted) or rejected too, else Pending
+ *  Draft Locality Plan: ECPAR rejected → Pending
+ *  RPC Report: ECX rejected → Pending (On Hold when it was already Completed)
+ *  When the rejection is cleared, the task goes back to the status it had before. */
+let taskOp = false;
+const taskKind = n => /RPC/i.test(n) ? 'rpc' : /LOCALITY/i.test(n) ? 'loc' : /ECPAR/i.test(n) && /ESTIMAT/i.test(n) ? 'est' : '';
+export function syncTaskStatus(row) {
+  if (!row || taskOp) return;
+  const ts = tasksOf(row.id).filter(t => taskKind(g(t, 'name', ''))); if (!ts.length) return;
+  const ep = ecparOf(row), xs = ecxOf(row.id), lx = xs[xs.length - 1];
+  const epRej = !!ep && g(ep, 'status') === 'Pending Revision', epDone = !!ep && ['Submitted', 'Resubmitted'].includes(g(ep, 'status')), xRej = !!lx && g(lx, 'status') === 'Rejected';
+  taskOp = true;
+  try {
+    for (const t of ts) {
+      const k = taskKind(g(t, 'name', '')), cur = g(t, 'status') || 'Not Started', prev = D.val(t, 'autoPrev'), base = prev ?? cur;
+      const want = k === 'est' ? (xRej && (epRej || epDone) ? 'On Hold' : epRej || xRej ? 'Pending' : null) // ECX rejected after the ECPAR was done (or rejected too): On Hold
+        : k === 'loc' ? (epRej ? 'Pending' : null)
+        : (xRej ? (base === 'Completed' ? 'On Hold' : 'Pending') : null);
+      if (want) { if (cur !== want || prev == null) D.update(t.id, { 'p:status': want, autoPrev: base }); }
+      else if (prev != null) D.update(t.id, { ...(cur === 'Pending' || cur === 'On Hold' ? { 'p:status': prev } : {}), autoPrev: null }); // rejection cleared: back to how it was (unless you changed it yourself)
+    }
+  } finally { taskOp = false; }
+}
+D.onChange(info => {
+  if (taskOp || !info.id) return;
+  const r = D.getRec(info.id); if (!r || !['ecpar', 'ecx', 'task'].includes(r.k)) return;
+  if (r.k === 'task' && !(info.type === 'create' || (info.fields || []).includes('p:name'))) return;
+  const row = D.live(D.val(r, 'project')); if (row) queueMicrotask(() => syncTaskStatus(D.live(row.id)));
+});
 /** start-up: fill the table's Date Completed / ECX Rejected from the latest ECX where it has the date */
 function dateCompletedFromEcx() {
   const d = DB.kpiDb(); if (!d) return;
@@ -741,6 +771,7 @@ function ensureAll0() {
   try { migrateSupplyType(); } catch (e) { console.error(e); }
   try { singleCategory(); } catch (e) { console.error(e); }
   try { dateCompletedFromEcx(); } catch (e) { console.error(e); }
+  try { const d = DB.kpiDb(); if (d) for (const r of DB.rows(d.id)) syncTaskStatus(r); } catch (e) { console.error(e); }
   try { ensureStdTasks(); } catch (e) { console.error(e); }
   try { moveLoading(); } catch (e) { console.error(e); }
   try { syncRefs(); } catch (e) { console.error(e); }
