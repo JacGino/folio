@@ -137,6 +137,8 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
   const photo = (field, label) => () => pickImage(async f => { const ref = await Sync.addFile(null, f); Sync.soon(); D.update(rec.id, { [field]: ref }); render(); }, { max: field === 'cover' ? 2000 : 800 });
   const body = h('div', { class: 'actions' },
     grp(act('bell', 'Notifications', () => go('#/inbox'), { value: alertCount() ? String(alertCount()) : '', chev: true })), // the bell lives here now
+    (() => { const yb = document.body.dataset.layout === 'rail' && document.querySelector('#main .vtools [aria-label="Year"]'); // Duo screens: the year picker lives in ⋯
+      return yb ? grp(act('cal', 'Year', () => setTimeout(() => yb.click(), 220), { value: yb.dataset.year || '', chev: true })) : null; })(),
     QUICK.hash === location.hash && QUICK.list.length ? grp(QUICK.list.map(q => act(q.icon, q.label, q.run))) : null, // the page's quick actions (New Project, Add ECX, Resubmit…)
     h('div', { class: 'agrp fonts' }, fontCard('default', 'Default', '-apple-system, sans-serif'), fontCard('serif', 'Serif', 'var(--serif)'), fontCard('mono', 'Mono', 'var(--mono)')),
     h('div', { class: 'agrp' }, textRow(), btnRow()),
@@ -298,15 +300,24 @@ let rendering = false, renderAgain = false;
 /** Duo screens: the floating pill is made of separate buttons (Filter, Properties, ⋯, 🔍…). One thin outline + soft shadow
  *  is drawn around them all so they read as one glass capsule, like the Claude app's buttons. */
 const PLATE_SEL = '#main .vtools .hbtn, #main .ftools, #main .chead .dfilter, #main .hbtn[aria-label="More options"], .pdnav .pdpill, #fnav .rcol > .pill:has([aria-label="Search"])';
-/** Duo screens: ‹ Back sits in the floating column, right above ☰ */
+/** Duo screens: the whole column (‹, ☰, the pill, +) starts right under the Wi-Fi / clock strip and moves with it:
+ *  the strip's room comes from the screen's safe area, so when iOS changes it the column follows on the next check */
 function placeBack() {
-  const bb = document.querySelector('.topbar [aria-label="Back"]'); if (!bb) return;
-  const box = bb.closest('.tpill') || bb;
-  if (document.body.dataset.layout !== 'rail') { if (box.classList.contains('fback')) { box.classList.remove('fback'); box.style.top = ''; } return; }
-  const W = innerWidth, fr = parseFloat(getComputedStyle(document.body).getPropertyValue('--fr')) || 22;
+  const B = document.body, W = innerWidth;
+  const bb = document.querySelector('.topbar [aria-label="Back"]'), box = bb && (bb.closest('.tpill') || bb);
+  if (B.dataset.layout !== 'rail') { if (box && box.classList.contains('fback')) { box.classList.remove('fback'); box.style.top = ''; } B.style.removeProperty('--colshift'); return; }
+  let probe = document.getElementById('xprobe'); if (!probe) { probe = document.createElement('i'); probe.id = 'xprobe'; probe.setAttribute('aria-hidden', 'true'); B.append(probe); }
+  const T = probe.getBoundingClientRect().top, s0 = parseFloat(B.style.getPropertyValue('--colshift')) || 0;
+  const fr = parseFloat(getComputedStyle(B).getPropertyValue('--fr')) || 22;
   const m = [...document.querySelectorAll('#fnav .pill:has([aria-label="Menu"]), .pdnav .pdmenu')].map(e => e.getBoundingClientRect()).find(r => r.width && Math.abs(W - r.right - fr) < 4);
   if (!m) return;
-  box.classList.add('fback'); box.style.top = Math.round(m.top - 12 - 50) + 'px';
+  const plus = document.querySelector('#fnav .rcol > .pill:has([aria-label="New project"])')?.getBoundingClientRect();
+  const backH = box ? 62 : 0;
+  let sh = T - (m.top - s0 - backH);
+  if (plus && plus.height) sh = Math.min(sh, innerHeight - 8 - (plus.bottom - s0)); // never pushed off the bottom of a short screen
+  sh = Math.round(sh);
+  if (sh !== s0) B.style.setProperty('--colshift', sh + 'px');
+  if (box) { box.classList.add('fback'); box.style.top = Math.round(m.top - s0 + sh - 62) + 'px'; }
 }
 function placePlate() {
   let pl = document.getElementById('fplate');
@@ -314,7 +325,7 @@ function placePlate() {
   const W = innerWidth; let t = 1e9, b = -1e9, l = 0, w = 0;
   document.querySelectorAll(PLATE_SEL).forEach(e => { const r = e.getBoundingClientRect(); const fr = parseFloat(getComputedStyle(document.body).getPropertyValue('--fr')) || 22; if (!r.width || !r.height || Math.abs(W - r.right - fr) > 4) return;
     t = Math.min(t, r.top); b = Math.max(b, r.bottom); l = r.left; w = Math.max(w, r.width); });
-  if (!pl) { pl = document.createElement('div'); pl.id = 'fplate'; pl.setAttribute('aria-hidden', 'true'); document.body.append(pl); }
+  const host = document.getElementById('app') || document.body; if (!pl || pl.parentElement !== host) { pl = pl || document.createElement('div'); pl.id = 'fplate'; pl.setAttribute('aria-hidden', 'true'); host.append(pl); }
   placeBack();
   if (b <= t || document.body.classList.contains('side-open')) { pl.hidden = true; return; }
   pl.hidden = false; Object.assign(pl.style, { top: t + 'px', left: l + 'px', width: w + 'px', height: (b - t) + 'px' });

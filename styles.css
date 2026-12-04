@@ -2863,3 +2863,71 @@ body[data-layout="rail"] .topbar .tpill.fback :is(.tcirc, .tb) { background: tra
 body[data-layout="rail"] .topbar .tpill.fback svg, body[data-layout="rail"] .topbar .tpill.fback svg * { stroke-width: 1.5 !important; }
 body.side-open[data-layout="rail"] .topbar .tpill.fback { display: none !important; }
 body[data-layout="rail"] .topbar .tpill.fback .tcirc { width: 50px !important; height: 50px !important; margin: -1px !important; flex: none; }
+/* Duo screens, Projects: Year moves into ⋯ (it stays here, hidden at ⋯'s spot, so its menu opens there); the pill closes up */
+body[data-layout="rail"] #main .vtools [aria-label="Year"] { visibility: hidden !important; pointer-events: none !important; bottom: var(--pb) !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Sort projects"] { bottom: calc(var(--pb) + 46px) !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Properties"] { bottom: calc(var(--pb) + 96px) !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"] { bottom: calc(var(--pb) + 146px) !important; border-radius: 25px 25px 0 0 !important; }
+body[data-layout="rail"]:has(#main .vtools [aria-label="Properties"]) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 208px) !important; }
+/* the glass and the outline are drawn once, by the plate behind the buttons, so nothing shows seams while the page scrolls */
+#fplate { z-index: 29; background: var(--cb-bg); -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%); transform: translateZ(0); }
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdpill),
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]) { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border: 0 !important; }
+#fplate { z-index: 1; }
+/* the plate sits above the page but under the buttons */
+#fplate { z-index: 40; }
+body[data-layout="rail"] #main :is(.vtools, .hero-in, .hero-a, .fhead-in, .fhead-a, .chead, .hero, .fhead):has(.hbtn[aria-label="More options"], .vtools .hbtn, .ftools, .dfilter) { z-index: 50 !important; }
+body[data-layout="rail"] .topbar { z-index: 55 !important; }
+/* Duo screens: pop-up menus (Year, Category, Sort…) and floating cards open in the middle of the screen */
+body[data-layout="rail"] .menu { left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important; translate: -50% -50%;
+  max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+body[data-layout="rail"] .sheet-back.float { justify-content: center; align-items: center; padding-left: max(20px, var(--sair, 0px)) !important; padding-right: max(20px, var(--sair, 0px)) !important; }
+/* Duo screens: the column hangs from just under the Wi-Fi / clock strip (outer screen and inner landscape: the strip on the right;
+   inner portrait: the status bar on top) */
+body[data-layout="rail"] { --xtop: 232px; } body[data-duo="inner"][data-orient="portrait"] { --xtop: 12px; }
+#xprobe { position: fixed; top: calc(env(safe-area-inset-top) + var(--xtop, 232px)); right: 0; width: 0; height: 0; pointer-events: none; visibility: hidden; }
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Year"], [aria-label="Sort projects"]), .pdnav .pdnav-a),
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"] #fnav .rcol > .pill { translate: 0 var(--colshift, 0px); }
+/* Duo screens: the side menu floats, with all four corners curved to sit inside the iPhone's own screen corners
+   (screen corner ≈ 52pt, minus the 8pt gap = 44pt, so the curves run parallel to the screen's) */
+body[data-layout="rail"] { --scr-r: 52px; --side-gap: 8px; }
+body[data-layout="rail"] #side { top: var(--side-gap) !important; bottom: var(--side-gap) !important; left: var(--side-gap) !important; height: auto !important;
+  border-radius: calc(var(--scr-r) - var(--side-gap)) !important; overflow: hidden; transform: translateX(calc(-100% - 2 * var(--side-gap) - 30px));
+  border: 1px solid var(--cb-line, rgba(0,0,0,0.08)) !important; padding-top: max(18px, calc(env(safe-area-inset-top) - var(--side-gap) + 10px)) !important;
+  padding-bottom: max(14px, calc(env(safe-area-inset-bottom) - var(--side-gap) + 8px)) !important; padding-left: 14px !important; padding-right: 14px !important; }
+body.side-open[data-layout="rail"] #side { transform: none; box-shadow: 0 12px 40px rgba(0,0,0,0.22), 0 2px 8px rgba(0,0,0,0.08) !important; }
+/* Duo screens: the cover floats too — 8pt from the screen's edges, all four corners curved to follow the iPhone's own corners */
+body[data-layout="rail"] #app:not(.has-pane) #main .hero, body[data-layout="rail"] #app:not(.has-pane) #main .fhead {
+  width: calc(100vw - 2 * var(--side-gap, 8px)) !important; max-width: none !important; box-sizing: border-box;
+  margin-left: calc(50% - 50vw + var(--side-gap, 8px)) !important; margin-right: 0 !important;
+  margin-top: calc(var(--side-gap, 8px) - 70px) !important; padding-top: calc(70px - var(--side-gap, 8px)) !important;
+  border-radius: calc(var(--scr-r, 52px) - var(--side-gap, 8px)) !important; overflow: hidden; }
+body[data-layout="rail"] #app.has-pane #main :is(.hero, .fhead) { margin-top: calc(var(--side-gap, 8px) - 70px) !important; border-radius: calc(var(--scr-r, 52px) - var(--side-gap, 8px)) !important; overflow: hidden; }
+body[data-layout="rail"] #main .hero { padding-top: 0 !important; }
+body[data-layout="rail"] #main :is(.hero > .cover, .hero > .hero-bg, .fhead .fcover, .hero::after, .fhead::after) { border-radius: calc(var(--scr-r, 52px) - var(--side-gap, 8px)) !important; }
+/* the white fade on the left of the cover (it keeps the title readable) is much lighter, so the photo's colour shows */
+body[data-layout="rail"] .hero::after { background: linear-gradient(90deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.16) 40%, rgba(255,255,255,0) 66%) !important; }
+body[data-layout="rail"] .fhead::after { background: linear-gradient(90deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.2) 45%, rgba(255,255,255,0) 72%) !important; }
+@media (prefers-color-scheme: dark) {
+  body[data-layout="rail"] .hero::after { background: linear-gradient(90deg, rgba(20,18,16,.34) 0%, rgba(20,18,16,.16) 40%, rgba(20,18,16,0) 66%) !important; }
+  body[data-layout="rail"] .fhead::after { background: linear-gradient(90deg, rgba(20,18,16,.42) 0%, rgba(20,18,16,.2) 45%, rgba(20,18,16,0) 72%) !important; } }
+body[data-layout="rail"] #app #main .hero { padding-top: 0 !important; }
+body[data-layout="rail"] #main .hero > .cover { height: calc(var(--cover-h, 170px) + 62px) !important; }
+body[data-layout="rail"] #app:not(.has-pane) #main .hero.hero, body[data-layout="rail"] #app.has-pane #main .hero.hero { padding-top: 0 !important; }
+/* Duo screens: Spotify-style glass — a see-through capsule that lets the colours under it show, a bright rim on top
+   that fades round the sides, and a soft floating shadow */
+body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgba(255,255,255,0.52) 0%, rgba(245,245,248,0.36) 100%);
+  --cb-line: rgba(255,255,255,0.6);
+  --cb-shadow: 0 10px 28px rgba(0,0,0,0.13), 0 2px 6px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06);
+  --cb-shine: inset 0 1.5px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(255,255,255,0.25), inset 0 0 12px rgba(255,255,255,0.18); }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgba(92,92,98,0.5) 0%, rgba(52,52,56,0.42) 100%);
+  --cb-line: rgba(255,255,255,0.16); --cb-shadow: 0 10px 28px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3);
+  --cb-shine: inset 0 1.5px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06); } }
+#fplate, body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="New project"]),
+body[data-layout="rail"] .sheet.ltfull .ltclose, body[data-layout="rail"] .topbar .tpill.fback {
+  background: var(--cb-bg) !important; -webkit-backdrop-filter: blur(30px) saturate(200%) !important; backdrop-filter: blur(30px) saturate(200%) !important; }
+/* Duo screens: Change cover sits at the top of the cover (top-left, clear of the curved corner and the status strip) */
+body[data-layout="rail"] #main .cover .chg { top: calc(max(env(safe-area-inset-top) - 8px, 0px) + 20px) !important; bottom: auto !important; left: 26px !important; right: auto !important; z-index: 6; }
+body[data-layout="rail"] #main .hero > .cover .chg { left: 12px !important; }
+/* Long Text ✕: bottom right, where + sits on the other pages */
+body[data-layout="rail"] .sheet.ltfull .ltclose { top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 14px) !important; right: var(--fr, 22px) !important; }
