@@ -5,7 +5,7 @@ import * as DB from './db.js';
 import * as E from './entities.js';
 import { h, icon, menu, sheet, toast, confirmBox, promptBox, textbox } from './ui.js';
 import { formatDate, toISODate, parseDate, dateAdd, startOfDay } from './dates.js';
-import { state, now as NOW, render, go, moreMenu, elabel, longPress, rowActions, browserUrl, exportList } from './app.js';
+import { state, now as NOW, render, go, moreMenu, elabel, longPress, rowActions, browserUrl, exportList, toggleSide } from './app.js';
 import { popEdit, editInline } from './popedit.js';
 import { propEditor } from './page.js';
 import { ccTab, appliedOf, setApplied, unitsOf, setUnits } from './cc.js';
@@ -301,6 +301,7 @@ export function archive(row, on) { const p = P('Archive'); if (!row || !p) retur
 function projectMenu(anchor, row) {
   const info = DB.kpiInfo(row, DB.kpiDb());
   menu(anchor, [
+    ...(state.route[0] === 'project' ? [{ label: 'Notifications', icon: 'bell', run: () => go('#/inbox') }, '-'] : []),
     { label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) },
     { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) },
     { label: info.archived ? 'Restore from archive' : 'Archive', icon: 'archive', run: () => { archive(row, !info.archived); toast(info.archived ? 'Restored' : 'Archived. Its history is kept.'); render(); } },
@@ -369,9 +370,11 @@ export function projectScreen(id, tab = 'overview') {
   const n0 = NOW(), alerts = DB.kpiDb() ? DB.kpiTasks(n0).filter(t => t.days != null && t.days <= 0).length + E.dueTasks(n0).length : 0;
   const wrap = h('div', { class: 'wrap home pdetail' },
     // same round buttons as every other page (menu ← → left, bell ⋯ right), without a cover photo
-    h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' }, h('button', { class: 'hbtn glass pdedit', 'aria-label': 'Edit Project', onclick: () => editProjectSheet(row) }, icon('pencil', 19)), ...undoButtons(),
-      h('button', { class: 'hbtn glass', 'aria-label': alerts ? `Notifications, ${alerts} due or overdue` : 'Notifications', onclick: () => go('#/inbox') }, icon('bell', 19), alerts ? h('i', { class: 'hdot' }) : null),
-      h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19)))),
+    // Duo outer screen: ☰ on its own under the Wi-Fi, then one pill with ↶ ↷ ⋯ (like the Claude app); elsewhere the usual row of round buttons
+    h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' },
+      h('button', { class: 'hbtn glass pdmenu', 'aria-label': 'Menu', onclick: () => toggleSide(true) }, icon('menu', 19)),
+      h('div', { class: 'pdpill' }, ...undoButtons(),
+        h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19), alerts ? h('i', { class: 'hdot' }) : null)))),
     h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/projects' }, icon('folder', 16), 'Projects'), icon('chevr', 14), h('span', {}, 'Project Details')),
     h('header', { class: 'pdhead' },
       h('span', { class: 'pdic' }, icon('building', 26)),

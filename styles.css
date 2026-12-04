@@ -37,10 +37,10 @@ a { color: inherit; text-decoration: none; }
 .wrap.wide-page { max-width: none; }
 .wrap { max-width: 900px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 64px) 20px 120px; }
 
-body[data-layout="split"] #app.has-pane { grid-template-columns: 1fr 1fr; }
-body[data-layout="split"][data-orient="portrait"] #app.has-pane { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-body[data-layout="split"] #app.has-pane #pane { display: block; border-left: 1px solid var(--rule); }
-body[data-layout="split"][data-orient="portrait"] #app.has-pane #pane { border-left: 0; border-top: 1px solid var(--rule); }
+body[data-layout="split"] #app.has-pane, body[data-duo="inner"] #app.has-pane { grid-template-columns: 1fr 1fr; }
+body[data-layout="split"][data-orient="portrait"] #app.has-pane, body[data-duo="inner"][data-orient="portrait"] #app.has-pane { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+body[data-layout="split"] #app.has-pane #pane, body[data-duo="inner"] #app.has-pane #pane { display: block; border-left: 1px solid var(--rule); }
+body[data-layout="split"][data-orient="portrait"] #app.has-pane #pane, body[data-duo="inner"][data-orient="portrait"] #app.has-pane #pane { border-left: 0; border-top: 1px solid var(--rule); }
 body[data-layout="split"] .wrap, body[data-layout="wide"] .wrap { padding-top: 28px; }
 body[data-layout="split"] .wrap { padding-right: 72px; }
 
@@ -515,15 +515,15 @@ body #fnav .cl { gap: 10px; }
 /* ---------- split screen: drag the line to resize; to the edge opens full ---------- */
 #divider { display: none; position: absolute; z-index: 40; touch-action: none; }
 #app.has-pane #divider { display: flex; align-items: center; justify-content: center; }
-body[data-layout="split"][data-orient="portrait"] #divider { left: 0; right: 0; height: 28px; top: calc(var(--split, 50) * 1% - 14px); cursor: row-resize; }
-body[data-layout="split"][data-orient="landscape"] #divider, body[data-layout="wide"] #divider { top: 0; bottom: 0; width: 28px; left: calc(var(--splitx, 50) * 1% - 14px); cursor: col-resize; }
+body[data-layout="split"][data-orient="portrait"] #divider, body[data-duo="inner"][data-orient="portrait"] #divider { left: 0; right: 0; height: 28px; top: calc(var(--split, 50) * 1% - 14px); cursor: row-resize; }
+body[data-layout="split"][data-orient="landscape"] #divider, body[data-duo="inner"][data-orient="landscape"] #divider, body[data-layout="wide"] #divider { top: 0; bottom: 0; width: 28px; left: calc(var(--splitx, 50) * 1% - 14px); cursor: col-resize; }
 body[data-layout="wide"] #divider { display: none !important; }
 #divider::after { content: ''; border-radius: 3px; background: var(--ink3); opacity: .55; }
 body[data-orient="portrait"] #divider::after { width: 44px; height: 5px; }
 body[data-orient="landscape"] #divider::after { width: 5px; height: 44px; }
 #divider.on::after { background: var(--blue); opacity: 1; }
-body[data-layout="split"][data-orient="portrait"] #app.has-pane { grid-template-rows: calc(var(--split, 50) * 1%) minmax(0, 1fr) !important; }
-body[data-layout="split"][data-orient="landscape"] #app.has-pane { grid-template-columns: calc(var(--splitx, 50) * 1%) minmax(0, 1fr) !important; }
+body[data-layout="split"][data-orient="portrait"] #app.has-pane, body[data-duo="inner"][data-orient="portrait"] #app.has-pane { grid-template-rows: calc(var(--split, 50) * 1%) minmax(0, 1fr) !important; }
+body[data-layout="split"][data-orient="landscape"] #app.has-pane, body[data-duo="inner"][data-orient="landscape"] #app.has-pane { grid-template-columns: calc(var(--splitx, 50) * 1%) minmax(0, 1fr) !important; }
 #fnav .pill { box-sizing: border-box; height: 50px; align-items: center; }
 #fnav .b, body[data-layout] #fnav .b { width: 42px !important; height: 42px !important; }
 
@@ -2674,7 +2674,7 @@ body.side-open[data-layout="rail"] #side { box-shadow: 8px 0 30px rgba(0,0,0,0.1
 #side .nbrand > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Duo outer (rail), Project Details: undo, redo, bell and ⋯ float in a column under the camera / Wi-Fi strip, same size as ‹ Back, and stay while scrolling */
 body[data-layout="rail"] .pdnav { min-height: 0 !important; height: 0; margin: 0 0 -6px !important; }
-body[data-layout="rail"] .pdnav .pdnav-a { position: fixed; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); top: calc(env(safe-area-inset-top) + 244px);
+body[data-layout="rail"] .pdnav .pdnav-a { position: fixed; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); top: calc(env(safe-area-inset-top) + var(--fcol-top));
   flex-direction: column; gap: 10px; margin: 0; }
 body[data-layout="rail"] .pdnav .pdnav-a .hbtn { width: 50px !important; height: 50px !important; border-radius: 50%; }
 body[data-layout="rail"] .pdnav .pdnav-a .hbtn svg { width: 22px; height: 22px; }
@@ -2683,3 +2683,116 @@ body.side-open[data-layout="rail"] .pdnav .pdnav-a { display: none; }
 .pdnav .pdedit { display: none !important; }
 body[data-layout="rail"] .pdnav .pdedit { display: inline-flex !important; align-items: center; justify-content: center; }
 body[data-layout="rail"] .pdhead .hactions { display: none !important; }
+/* Duo outer: only ☰ (bottom left) and + (bottom right) — the page-icon bar is gone, ☰ opens every page */
+body[data-layout="rail"] #fnav .bottom.spread { justify-content: space-between !important; width: 100%; }
+/* Duo outer, Project Details: ☰ sits under ⋯ in the floating column; the one at the bottom left is hidden there */
+.pdnav .pdmenu { display: none !important; }
+body[data-layout="rail"] .pdnav .pdmenu { display: inline-flex !important; align-items: center; justify-content: center; }
+body[data-layout="rail"]:has(#main .pdnav) #fnav .pill:has([aria-label="Menu"]) { display: none !important; }
+body[data-layout="rail"]:has(#main .pdnav) #fnav .bottom.spread { justify-content: flex-end !important; }
+/* Project Details buttons: the pill only groups them on the Duo outer screen */
+.pdnav .pdpill { display: contents; }
+body[data-layout="rail"] .pdnav .pdnav-a { gap: 12px; }
+body[data-layout="rail"] .pdnav .pdpill { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 4px 0; width: 50px; border-radius: 25px;
+  background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 0.5px var(--line); }
+body[data-layout="rail"] .pdnav .pdpill .hbtn { background: transparent !important; box-shadow: none !important; width: 50px !important; height: 46px !important; }
+/* Duo outer: + with 🔍 under it, bottom right */
+body[data-layout="rail"] #fnav .rcol { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+body[data-layout="rail"] #fnav .bottom.spread { align-items: flex-end !important; }
+/* Duo outer: the page's ⋯ (Notifications is inside it) floats under the camera / Wi-Fi strip, same size as ‹ Back, and stays while scrolling */
+body[data-layout="rail"] #main .hbtn[aria-label="More options"] { position: fixed !important; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); top: calc(env(safe-area-inset-top) + var(--fcol-top));
+  width: 50px !important; height: 50px !important; border-radius: 50%; background: var(--bg) !important; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 0.5px var(--line) !important; }
+body[data-layout="rail"] #main .hbtn[aria-label="More options"] svg { width: 22px; height: 22px; }
+body.side-open[data-layout="rail"] #main .hbtn[aria-label="More options"] { display: none !important; }
+/* Duo outer, Home and the Focus pages: no search box (🔍 at the bottom right searches); Filter and Properties float in one pill under ⋯ */
+body[data-layout="rail"] #main .ftools .fsearch { display: none !important; }
+body[data-layout="rail"] #main .ftools { position: fixed !important; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); top: calc(env(safe-area-inset-top) + var(--fcol-top) + 62px);
+  display: flex !important; flex-direction: column; align-items: center; gap: 0 !important; padding: 4px 0; width: 50px; margin: 0 !important; border-radius: 25px;
+  background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 0.5px var(--line); }
+body[data-layout="rail"] #main .ftools .hbtn { width: 50px !important; height: 46px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+body[data-layout="rail"] #main .chead .dfilter { position: fixed !important; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); top: calc(env(safe-area-inset-top) + var(--fcol-top) + 62px);
+  width: 50px !important; height: 50px !important; border-radius: 50%; background: var(--bg) !important; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 0.5px var(--line) !important; }
+body.side-open[data-layout="rail"] #main .ftools, body.side-open[data-layout="rail"] #main .chead .dfilter { display: none !important; }
+body[data-layout="rail"] #main .ftools { width: 50px !important; min-width: 0 !important; max-width: 50px !important; left: auto !important; flex: none !important; }
+/* Duo outer, every page — the column under the Wi-Fi: ☰, then Filter + Properties in one pill (when the page has them), then ⋯ */
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) { position: fixed !important; z-index: 46; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); top: calc(env(safe-area-inset-top) + var(--fcol-top));
+  width: 50px !important; height: 50px !important; border-radius: 50%; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; margin: 0 !important; }
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) .b { width: 50px !important; height: 50px !important; }
+body[data-layout="rail"] #fnav .bottom.spread { justify-content: flex-end !important; }
+body[data-layout="rail"] #main .hbtn[aria-label="More options"] { top: calc(env(safe-area-inset-top) + var(--fcol-top) + 62px) !important; }
+body[data-layout="rail"]:has(#main .chead .dfilter) #main .hbtn[aria-label="More options"] { top: calc(env(safe-area-inset-top) + var(--fcol-top) + 124px) !important; }
+body[data-layout="rail"]:has(#main .ftools) #main .hbtn[aria-label="More options"], body[data-layout="rail"]:has(#main .vtools [aria-label="Properties"]) #main .hbtn[aria-label="More options"] { top: calc(env(safe-area-inset-top) + var(--fcol-top) + 174px) !important; }
+/* Projects (Table / Board / Timeline): no search box or New Project in the bar (🔍 and + are at the bottom right); Filter + Properties float as one pill */
+body[data-layout="rail"] #main .vtools .hsearch, body[data-layout="rail"] #main .vtools .hnew { display: none !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"], body[data-layout="rail"] #main .vtools [aria-label="Properties"] { position: fixed !important; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px));
+  width: 50px !important; height: 50px !important; background: var(--bg) !important; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 0.5px var(--line) !important; border: 0 !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"] { top: calc(env(safe-area-inset-top) + var(--fcol-top) + 62px); border-radius: 25px 25px 0 0 !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Properties"] { top: calc(env(safe-area-inset-top) + var(--fcol-top) + 112px); border-radius: 0 0 25px 25px !important; }
+body.side-open[data-layout="rail"] #main .vtools .hbtn, body.side-open[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) { display: none !important; }
+/* Duo outer: the cover runs up to the top of the screen (‹ Back sits on it) */
+body[data-layout="rail"] #main > .wrap > .hero:first-child, body[data-layout="rail"] #main > .wrap > .fhead:first-child,
+body[data-layout="rail"] #main > .wrap > :first-child > .hero, body[data-layout="rail"] #main > .wrap .hero:first-of-type { }
+body[data-layout="rail"] #main .hero, body[data-layout="rail"] #main .fhead { margin-top: -70px !important; padding-top: 70px !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+body[data-layout="rail"] #main .hero > .hero-bg, body[data-layout="rail"] #main .fhead .fcover { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+body[data-layout="rail"] #main .hero { padding-top: 0 !important; }
+body[data-layout="rail"] #main .hero > .cover { height: calc(var(--cover-h, 170px) + 70px); border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+
+/* where the floating column starts: under the camera / Wi-Fi strip on the Duo outer screen, at the top right on the Duo inner screen */
+:root { --fcol-top: 244px; } body[data-duo="inner"] { --fcol-top: 70px; }
+/* Duo inner: room on the right for the floating column, so it never sits on the page (e.g. Change cover on Home) */
+body[data-duo="inner"] #main > .wrap { padding-right: 78px !important; }
+/* Both Duo screens: the floating column sits at the bottom right within thumb reach, a little above + and 🔍 (24pt gap):
+   ☰ on top, then Filter + Properties, then ⋯ just above + */
+body[data-layout="rail"] { --fb: calc(env(safe-area-inset-bottom) + 146px); }
+body[data-layout="rail"] #main .hbtn[aria-label="More options"] { top: auto !important; bottom: var(--fb) !important; }
+body[data-layout="rail"] #main .ftools { top: auto !important; bottom: calc(var(--fb) + 62px) !important; }
+body[data-layout="rail"] #main .chead .dfilter { top: auto !important; bottom: calc(var(--fb) + 62px) !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Properties"] { top: auto !important; bottom: calc(var(--fb) + 62px) !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"] { top: auto !important; bottom: calc(var(--fb) + 112px) !important; }
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) { top: auto !important; bottom: calc(var(--fb) + 62px) !important; }
+body[data-layout="rail"]:has(#main .chead .dfilter) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--fb) + 124px) !important; }
+body[data-layout="rail"]:has(#main .ftools) #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"]:has(#main .vtools [aria-label="Properties"]) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--fb) + 174px) !important; }
+body[data-layout="rail"] .pdnav .pdnav-a { top: auto !important; bottom: var(--fb) !important; }
+body[data-layout="rail"]:has(#main .ftools) #main .hbtn[aria-label="More options"], body[data-layout="rail"]:has(#main .vtools [aria-label="Properties"]) #main .hbtn[aria-label="More options"],
+body[data-layout="rail"]:has(#main .chead .dfilter) #main .hbtn[aria-label="More options"] { top: auto !important; bottom: var(--fb) !important; }
+.remind.pushrow .pushtests > * { white-space: nowrap; flex: none; }
+/* Duo inner: one pill — Filter, Properties, ⋯, 🔍 — with ☰ above it and + on its own at the very bottom */
+body[data-layout="rail"] { --pb: calc(env(safe-area-inset-bottom) + 122px); }
+body[data-layout="rail"] #fnav .rcol { flex-direction: column-reverse; }
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]) { border-radius: 0 0 25px 25px !important; height: 50px; }
+body[data-layout="rail"] #main .hbtn[aria-label="More options"], body[data-layout="rail"]:is(:has(#main .ftools), :has(#main .vtools [aria-label="Properties"]), :has(#main .chead .dfilter)) #main .hbtn[aria-label="More options"] {
+  bottom: var(--pb) !important; height: 46px !important; border-radius: 25px 25px 0 0 !important; }
+body[data-layout="rail"]:is(:has(#main .ftools), :has(#main .vtools [aria-label="Properties"]), :has(#main .chead .dfilter)) #main .hbtn[aria-label="More options"] { border-radius: 0 !important; }
+body[data-layout="rail"] #main .ftools { bottom: calc(var(--pb) + 46px) !important; border-radius: 25px 25px 0 0 !important; padding-bottom: 0 !important; }
+body[data-layout="rail"] #main .chead .dfilter { bottom: calc(var(--pb) + 46px) !important; height: 50px !important; border-radius: 25px 25px 0 0 !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Properties"] { bottom: calc(var(--pb) + 46px) !important; border-radius: 0 !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"] { bottom: calc(var(--pb) + 96px) !important; }
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 58px) !important; }
+body[data-layout="rail"]:has(#main .chead .dfilter) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 108px) !important; }
+body[data-layout="rail"]:is(:has(#main .ftools), :has(#main .vtools [aria-label="Properties"])) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 158px) !important; }
+/* Project Details: ↶ ↷ ⋯ sit right on top of 🔍 */
+body[data-layout="rail"] .pdnav .pdnav-a { bottom: var(--pb) !important; }
+body[data-layout="rail"] .pdnav .pdpill { border-radius: 25px 25px 0 0 !important; padding-bottom: 0 !important; }
+
+/* Duo inner: the pill's parts line up exactly and read as one piece */
+body[data-layout="rail"] #main .hbtn[aria-label="More options"], body[data-layout="rail"] #main .ftools, body[data-layout="rail"] #main .chead .dfilter,
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"], body[data-layout="rail"] #main .vtools [aria-label="Properties"],
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"] .pdnav .pdnav-a { right: 10px !important; }
+body[data-layout="rail"] #main .hbtn[aria-label="More options"], body[data-layout="rail"] #main .ftools, body[data-layout="rail"] #main .chead .dfilter,
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"], body[data-layout="rail"] #main .vtools [aria-label="Properties"],
+body[data-layout="rail"] .pdnav .pdpill, body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]) {
+  background: var(--bg) !important; box-shadow: 0 2px 6px rgba(0,0,0,.06) !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Both Duo screens, Projects: Filter, Properties, Year and Sort join the pill too — Filter, Properties, Year, Sort, ⋯, 🔍 */
+body[data-layout="rail"] #main .vtools :is([aria-label="Year"], [aria-label="Sort projects"]) { position: fixed !important; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); width: 50px !important; height: 50px !important;
+  border-radius: 0 !important; background: var(--bg) !important; box-shadow: 0 2px 6px rgba(0,0,0,.06) !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Sort projects"] { bottom: calc(var(--pb) + 46px) !important; top: auto !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Year"] { bottom: calc(var(--pb) + 96px) !important; top: auto !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Properties"] { bottom: calc(var(--pb) + 146px) !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"] { bottom: calc(var(--pb) + 196px) !important; }
+body[data-layout="rail"]:has(#main .vtools [aria-label="Properties"]) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 258px) !important; }
+body[data-layout="rail"] #main .vtools { min-height: 0 !important; margin: 0 !important; }
+body.side-open[data-layout="rail"] #main .vtools .hbtn { display: none !important; }
+body[data-duo="inner"] #main .vtools :is([aria-label="Year"], [aria-label="Sort projects"]) { right: 10px !important; }
+/* one straight column: every floating button lines up with 🔍 and + */
+body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a), body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) { right: 11px !important; }
+body[data-duo="inner"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a), body[data-duo="inner"] #fnav .pill:has([aria-label="Menu"]) { right: 10px !important; }

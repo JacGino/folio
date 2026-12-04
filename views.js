@@ -52,8 +52,7 @@ export function head({ crumb, title, desc, ic, tools, more, group, cur }) {
       h('div', { class: 'ftitle' }, h('span', { class: 'fic' }, icon(ic, 26)), h('div', {}, h('h1', {}, title), h('p', {}, desc))),
       group ? viewTabs(group, cur) : null),
     h('div', { class: 'hero-a fhead-a' },
-      h('button', { class: 'hbtn glass', 'aria-label': alerts ? `Notifications, ${alerts} due or overdue` : 'Notifications', onclick: () => go('#/inbox') }, icon('bell', 19), alerts ? h('i', { class: 'hdot' }) : null),
-      h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => more(e.currentTarget) }, icon('more', 19))),
+      h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => more(e.currentTarget) }, icon('more', 19), alerts ? h('i', { class: 'hdot' }) : null)),
     tools ? h('div', { class: 'vtools' }, tools) : null);
 }
 /** a compact dropdown button: label + current value */

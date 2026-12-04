@@ -108,6 +108,8 @@ function setFontClass(f) { if (appFont === f && document.body.classList.contains
 async function chooseFont(f) { setFontClass(f); await Sync.saveSettings({ font: f }); Sync.soon(500); }
 /** The ⋯ menu, the same on every screen. `extra` goes on top; `rec` adds Copy link / Move to Trash for that page. */
 // ⋯ opens an "Actions" sheet like Notion's: font, zoom, favourites, share, copy, duplicate, trash, photo, lock, export, last edited
+/** due / overdue count shown next to Notifications (and as the dot on ⋯) */
+export const alertCount = () => { const n = now(); return DB.kpiDb() ? DB.kpiTasks(n).filter(t => t.days != null && t.days <= 0).length + E.dueTasks(n).length : 0; };
 export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}) {
   const kp = DB.kpiDb() && D.val(DB.kpiDb(), 'page');
   if (!rec && (state.route[0] === 'tracker' || state.route[0] === 'archive') && kp) rec = D.live(kp);
@@ -134,6 +136,7 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
   };
   const photo = (field, label) => () => pickImage(async f => { const ref = await Sync.addFile(null, f); Sync.soon(); D.update(rec.id, { [field]: ref }); render(); }, { max: field === 'cover' ? 2000 : 800 });
   const body = h('div', { class: 'actions' },
+    grp(act('bell', 'Notifications', () => go('#/inbox'), { value: alertCount() ? String(alertCount()) : '', chev: true })), // the bell lives here now
     QUICK.hash === location.hash && QUICK.list.length ? grp(QUICK.list.map(q => act(q.icon, q.label, q.run))) : null, // the page's quick actions (New Project, Add ECX, Resubmit…)
     h('div', { class: 'agrp fonts' }, fontCard('default', 'Default', '-apple-system, sans-serif'), fontCard('serif', 'Serif', 'var(--serif)'), fontCard('mono', 'Mono', 'var(--mono)')),
     h('div', { class: 'agrp' }, textRow(), btnRow()),
@@ -230,6 +233,9 @@ function layout() {
   if (mode === 'phone' && (hgt / w < 1.6)) mode = 'rail'; // iPhone Duo outer screen: short and wide
   const sai = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sair')) || 0;
   if (mode === 'phone' && sai > 40) mode = 'rail';
+  // iPhone Duo inner screen (portrait 669×951 / landscape 951×669): same floating layout as the outer screen
+  const duoInner = mode === 'split' && Math.max(w, hgt) < 1000 && Math.min(w, hgt) >= 600;
+  if (duoInner) mode = 'rail'; b.dataset.duo = duoInner ? 'inner' : (mode === 'rail' ? 'outer' : '');
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
     b.dataset.layout = mode; b.dataset.orient = hgt > w ? 'portrait' : 'landscape';
     // Duo outer screen and Duo inner screen held upright: actions top-right, menu as a bar at the bottom
@@ -272,7 +278,7 @@ export function openTask(id) {
   const focus = ['list', 'db', 'archive', 'tracker'].includes(state.route[0]);
   if (!focus && rec && kd && rec.k === 'row' && D.val(rec, 'db') === kd.id) { go('#/project/' + id); return; }
   const m = layoutMode();
-  if ((m === 'split' || m === 'wide') && ['list', 'db', 'archive', 'tracker'].includes(state.route[0])) { state.pane = id; render(); }
+  if ((m === 'split' || m === 'wide' || document.body.dataset.duo === 'inner') && ['list', 'db', 'archive', 'tracker'].includes(state.route[0])) { state.pane = id; render(); }
   else go('#/r/' + id);
 }
 export function back() { if (history.length > 1) history.back(); else go('#/home'); }
@@ -339,7 +345,7 @@ function renderNow() {
   if (same) main.scrollTop = scroll;
   // side pane
   const pane = $('#pane'), m = layoutMode();
-  const paneOn = state.pane && D.live(state.pane) && (m === 'split' || m === 'wide') && !['r', 'p', 'settings'].includes(r[0]);
+  const paneOn = state.pane && D.live(state.pane) && (m === 'split' || m === 'wide' || document.body.dataset.duo === 'inner') && !['r', 'p', 'settings'].includes(r[0]); // the Duo inner screen keeps its split pane
   app.classList.toggle('has-pane', !!paneOn);
   pane.replaceChildren(); if (paneOn) pane.append(renderRow(state.pane, { inPane: true }));
   renderSide(); renderNav();
@@ -550,7 +556,8 @@ export function renderNav() {
   const tools = ctx.tools ? [pill(...ctx.tools)] : [];
   if (mode === 'rail') { // iPhone Duo outer screen, like Notion: ☰ on the left, menu in the middle, + on the right
     const menuBtn = pill(nb('Menu', 'menu', () => toggleSide(true)));
-    bottom = [menuBtn, isPage && ctx.tools ? pill(...ctx.tools) : menuPill, newPill]; bottomSplit = true;
+    const rightCol = h('div', { class: 'rcol' }, newPill, pill(nb('Search', 'search', () => go('#/search'), r === 'search'))); // + with 🔍 under it
+    bottom = [menuBtn, isPage && ctx.tools ? pill(...ctx.tools) : null, rightCol].filter(Boolean); bottomSplit = true; // no page-icon bar here: ☰ opens every page
   } else if (mode === 'wide') { bottom = isPage ? tools : []; }
   else { bottom = isPage ? tools : [menuPill, newPill]; } // phone, Duo inner screen, iPad upright
   nav.replaceChildren(h('div', { class: 'cl top' }, top), h('div', { class: 'cl bottom' + (bottomSplit ? ' spread' : '') }, bottom));

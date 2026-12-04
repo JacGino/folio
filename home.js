@@ -60,8 +60,7 @@ function hero(n) {
       av,
       h('div', { class: 'hero-t' }, h('small', {}, 'Home'), h('h1', {}, `Good ${part}${first ? ', ' + first : ''} 👋`), h('p', {}, 'Here’s your planning overview today.')),
       h('div', { class: 'hero-a' }, quickActions(),
-        h('button', { class: 'hbtn glass', 'aria-label': alerts ? `Notifications, ${alerts} due or overdue` : 'Notifications', onclick: () => go('#/inbox') }, icon('bell', 19), alerts ? h('i', { class: 'hdot' }) : null),
-        h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => homeMore(e.currentTarget) }, icon('more', 19)))));
+        h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => homeMore(e.currentTarget) }, icon('more', 19), alerts ? h('i', { class: 'hdot' }) : null))));
 }
 
 // ---------- KPI summary bar ----------

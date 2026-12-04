@@ -174,8 +174,7 @@ function header(kind, def) {
       h('nav', { class: 'crumbs fcrumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/home', 'aria-label': 'Home' }, icon('home', 16)), icon('chevr', 14), h('span', {}, def.title)),
       h('div', { class: 'ftitle' }, h('span', { class: 'fic' }, icon(def.icon, 26)), h('div', {}, h('h1', {}, def.title), h('p', {}, def.desc)))),
     h('div', { class: 'hero-a fhead-a' }, quickCard(kind),
-      h('button', { class: 'hbtn glass', 'aria-label': alerts ? `Notifications, ${alerts} due or overdue` : 'Notifications', onclick: () => go('#/inbox') }, icon('bell', 19), alerts ? h('i', { class: 'hdot' }) : null),
-      h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => pageMenu(e.currentTarget, kind) }, icon('more', 19))));
+      h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => pageMenu(e.currentTarget, kind) }, icon('more', 19), alerts ? h('i', { class: 'hdot' }) : null)));
 }
 
 // ---------- 4 metrics ----------
