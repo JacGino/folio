@@ -2,8 +2,9 @@
 // Pure text from the calculation result + a few project fields; no screen code, so it can be tested on its own.
 
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
-export const RM = n => (n < 0 ? '- ' : '') + 'RM ' + Math.abs(r2(n)).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const kv = n => Number(n).toLocaleString('en-MY', { maximumFractionDigits: 2 });
+const NF2 = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), NFK = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2 }); // made once: toLocaleString builds a new formatter on every call
+export const RM = n => (n < 0 ? '- ' : '') + 'RM ' + NF2.format(Math.abs(r2(n)));
+const kv = n => NFK.format(Number(n));
 const num = v => v === '' || v == null || isNaN(+v) ? null : +v;
 
 // unit wording used in the long text
@@ -100,9 +101,8 @@ function subsidyText(f, res) {
   P(`8) SOURCE OF SUPPLY IS FROM EXISTING : ${src}`);
   if (f.scada) P('', `SCADA LOADING ${up(f.scada)}`); // the user's commercial NTK example: SCADA LOADING <station> : <date>, then the feeders
   if (f.noRyb) { if (feederName(f)) P(`FEEDER = ${feederName(f)}`); }
-  else if (f.feeder || f.r || f.y || f.b) P(`FEEDER = ${f.feeder || 'RYB'}`, `R - ${f.r ?? ''} A`, `Y - ${f.y ?? ''} A`, `B - ${f.b ?? ''} A`);
-  const funds = [pct && gov ? `GOVERNMENT SUBSIDY BV ${f.subsidyBV || ''}` : null, cdpSeek ? `CDP BV ${f.cdpBV || ''}` : null, cust ? 'CUSTOMER' : null].filter(Boolean);
-  const remark = f.remarks || (funds.length ? 'FUND TO BE SOUGHT FROM ' + funds.join(', ').replace(/, ([^,]*)$/, funds.length > 1 ? ' & $1' : ', $1') + '.' : '');
+  else if (f.feeder || f.r || f.y || f.b) P(`FEEDER = ${f.feeder || ''}`, `R - ${f.r ?? ''} A`, `Y - ${f.y ?? ''} A`, `B - ${f.b ?? ''} A`);
+  const remark = fundRemark(f, { sst, cdpSeek, pct: pct && gov ? pct : 0 });
   P('', `9 ) SUBMITTED BY : ${String(f.submittedBy || '').toUpperCase()}`, '', `10 ) DATE OF SUBMISSION : ${String(f.date || '').toUpperCase()}`, '', `11) REMARKS : ${remark.toUpperCase()}`);
   return { text: out.join('\r\n'), totals: { c, d, e, total, cdp, cdpSeek, h, pct, gov, cust, band }, warnings: W };
 }
@@ -189,7 +189,31 @@ function budget(P, total, e, sst, cdpBV, cdpSeek, { na = true, exempt = false, c
     `d) TOTAL CCG INCLUSIVE OF SERVICE TAX ${kv(sst)}% (c + b) = ${RM(grand)}`, `e) BV CDP ${cdpBV || ''} = ${cdpSeek ? RM(cdpSeek) : na ? 'N/A' : RM(0)}`);
   return { taxable, sstAmt, grand };
 }
-const remarkOf = (f, sst) => f.remarks || ('FUND TO BE SOUGHT FROM CUSTOMER' + (sst ? ` + ${kv(sst)}% SST.` : '.'));
+/** 11) Remarks, following the Source of Fund (typed Remarks win):
+ *  Customer: FUND TO BE SOUGHT FROM CUSTOMER [+ 6% SST] [& CDP BV …]
+ *  Subsidy 100%: … GOVERNMENT SUBSIDY 100% BV … [& CDP BV …]
+ *  Subsidy 70%: … GOVERNMENT SUBSIDY 70% BV … & CUSTOMER · with CDP: … CUSTOMER, GOVERNMENT SUBSIDY 70% BV … & CDP BV …
+ *  NTK BDA / JKR Sarawak / JKR Federal: … <payer> SERVICE ORDER [+ 6% SST] [& CDP BV …] */
+/** Site Survey's Wayleave (Private/Utilities) needs a utility's wayleave: it names one (BDA, JKR, TM, SW / Sarawak Water, utility…)
+ *  and does not say none is needed */
+export function needUtilWayleave(v) {
+  const t = String(v || '').toUpperCase().trim();
+  if (!t || /^(N\/?A|NIL|NONE|NO|-|—|PRIVATE)\.?$/.test(t) || /\bNO (UTILIT\w*\s+)?WAYLEAVE\b|\bNOT (NEEDED|REQUIRED)\b|\bNO NEED\b/.test(t)) return false;
+  return /\bUTILIT(Y|IES)\b|\bBDA\b|\bJKR\b|\bTM\b|\bTELEKOM\b|\bSW\b|SARAWAK WATER|\bJBALB\b|\bLAKU\b/.test(t);
+}
+export const WAYLEAVE_REMARK = 'NEED WAYLEAVE FROM UTILITIES (BDA/JKR/TM/SW)';
+export function fundRemark(f, o = {}) { const r = fundRemark0(f, o); return f.utilWayleave && !/WAYLEAVE FROM UTILIT/i.test(r) ? (r + ' ' + WAYLEAVE_REMARK).trim() : r; }
+function fundRemark0(f, { sst = 0, cdpSeek = 0, pct = 0 } = {}) {
+  if (f.remarks) return f.remarks;
+  const tax = sst ? ` + ${kv(sst)}% SST` : '', cdp = cdpSeek > 0.004 ? `CDP BV ${f.cdpBV || ''}`.trim() : '', gov = `GOVERNMENT SUBSIDY ${pct}% BV ${f.subsidyBV || ''}`.trim();
+  const so = f.layout === 'ntk' && NTK_TYPES[f.ntkType] && NTK_TYPES[f.ntkType].payer !== 'CUSTOMER' ? NTK_TYPES[f.ntkType].payer : '';
+  let x;
+  if (pct === 100) x = gov + (cdp ? ` & ${cdp}` : '');
+  else if (pct === 70) x = cdp ? `CUSTOMER${tax}, ${gov} & ${cdp}` : `${gov} & CUSTOMER${tax}`;
+  else x = (so || 'CUSTOMER') + tax + (cdp ? ` & ${cdp}` : '');
+  return 'FUND TO BE SOUGHT FROM ' + x + '.';
+}
+const remarkOf = (f, sst, cdpSeek = 0) => fundRemark(f, { sst, cdpSeek });
 
 // capacity charge set to RM 0.00 by hand in the calculator (special case, not a waiver): '(d) CAPACITY CHARGE : RM 0.00'
 const capWaived = (res, lbl = '(d) CAPACITY CHARGE :') => res && res.waiveCap ? `${lbl} RM 0.00` : null;
@@ -224,7 +248,7 @@ function standardText(f, res, tos = false) {
   if (f.scada) P('', `SCADA LOADING ${up(f.scada)}`); // the user's commercial NTK example: SCADA LOADING <station> : <date>, then the feeders
   if (f.noRyb) { if (feederName(f)) P(`FEEDER : ${feederName(f)}`); }
   else if (f.feeder || f.r || f.y || f.b) P(`FEEDER : ${f.feeder || ''}`, `R - ${f.r ?? ''} A`, `Y - ${f.y ?? ''} A`, `B - ${f.b ?? ''} A`);
-  P('', `11 ) REMARKS : ${up(remarkOf(f, sst))}`, '', `12 ) SUBMITTED BY : ${up(f.submittedBy)}`, '', `13 ) DATE OF SUBMISSION : ${up(f.date)}`);
+  P('', `11 ) REMARKS : ${up(remarkOf(f, sst, cdpSeek))}`, '', `12 ) SUBMITTED BY : ${up(f.submittedBy)}`, '', `13 ) DATE OF SUBMISSION : ${up(f.date)}`);
   check(W, res, total, p);
   return { text: out.join('\r\n'), totals: { c: p.c, d: p.d, e: p.e, total, cdp, cdpSeek, h: bt.grand, pct: 0, gov: 0, cust: bt.grand, band: null }, warnings: W };
 }
@@ -320,9 +344,7 @@ function ntkText(f, res) {
   if (f.scada) P('', `SCADA LOADING ${up(f.scada)}`); // the user's commercial NTK example: SCADA LOADING <station> : <date>, then the feeders
   if (f.noRyb) { if (feederName(f)) P(`Feeder : ${feederName(f)}`); }
   else if (f.feeder || f.r || f.y || f.b) P(`Feeder : ${f.feeder || ''}`, `R - ${f.r ?? ''} A`, `Y - ${f.y ?? ''} A`, `B - ${f.b ?? ''} A`);
-  const payer = (NTK_TYPES[f.ntkType] || NTK_TYPES.commercial).payer, so = payer !== 'CUSTOMER';
-  // as written in the examples: "BDA SERVICE ORDER + 6% SST, CDP BV …" · "JKR SERVICE ORDER" · "CUSTOMER & CDP BV …"
-  const remark = f.remarks || ('FUND TO BE SOUGHT FROM ' + payer + (sst ? ` + ${kv(sst)}% SST` : '') + (cdpSeek ? `${so ? ',' : ' &'} CDP BV ${f.cdpBV || ''}` : '') + '.');
+  const remark = fundRemark(f, { sst, cdpSeek });
   P('', `9 ) SUBMITTED BY : ${up(f.submittedBy)}`, '', `10 ) DATE OF SUBMISSION : ${up(f.date)}`, '', `11 ) REMARKS : ${up(remark)}`);
   check(W, res, total, p);
   return { text: out.join('\r\n'), totals: { c: p.c, d: p.d, e: p.e, total, cdp, cdpSeek, h: grand, pct: 0, gov: 0, cust: grand, band: null }, warnings: W };
@@ -358,7 +380,7 @@ function uosText(f, res) {
   if (f.scada) P('', `SCADA LOADING ${up(f.scada)}`); // the user's commercial NTK example: SCADA LOADING <station> : <date>, then the feeders
   if (f.noRyb) { if (feederName(f)) P(`FEEDER : ${feederName(f)}`); }
   else if (f.feeder || f.r || f.y || f.b) P(`FEEDER : ${f.feeder || ''}`, `R - ${f.r ?? ''} A   Y - ${f.y ?? ''} A   B - ${f.b ?? ''} A`);
-  P('', `15) SUBMITTED BY : ${up(f.submittedBy)}`, '', `16) REMARKS : ${up(remarkOf(f, sst))}`, '', `17) DATE OF SUBMISSION : ${up(f.date)}`);
+  P('', `15) SUBMITTED BY : ${up(f.submittedBy)}`, '', `16) REMARKS : ${up(remarkOf(f, sst, cdpSeek))}`, '', `17) DATE OF SUBMISSION : ${up(f.date)}`);
   if (p.cap.length && num(f.existing) == null) W.push('Upgrading of Supply: enter the existing / minimum assigned load in the calculator to show "actual declared load − existing load".');
   check(W, res, total, p);
   return { text: out.join('\r\n'), totals: { c: p.c, d: p.d, e: p.e, total, cdp, cdpSeek, h: bt.grand, pct: 0, gov: 0, cust: bt.grand, band: null }, warnings: W };
@@ -425,7 +447,7 @@ function tk2Text(f, res) {
   P('12) BUDGET ALLOCATION SUMMARY:', `a) TOTAL CCG W/O SST = ${RM(total)}`, `b) TOTAL NON-TAXABLE ITEM-TAX CODE S0 = METER FEE + MATERIAL PRICE = ${RM(p.e)} + ${RM(mat)} = ${RM(s0)}`,
     `c) TOTAL TAXABLE ITEM-TAX CODE ${sst ? 'S1' : 'S0'}: ((d) + (e) + (f)) + ${kv(sst)}% = ${RM(taxable)} + ${kv(sst)}% (${RM(sstAmt)} ) = ${RM(r2(taxable + sstAmt))}`,
     `d) TOTAL CCG INCLUSIVE OF SERVICE TAX ${kv(sst)}% (b + c) = ${RM(grand)}`, `e) ${f.cdpBV || ''} BV CDP = ${RM(cdpSeek)}`, '',
-    `13) SUBMITTED BY: ${up(f.submittedBy)}`, '', `14) DATE OF SUBMISSION: ${up(f.date)}`, '', `15) REMARKS : ${up(remarkOf(f, 0))}`);
+    `13) SUBMITTED BY: ${up(f.submittedBy)}`, '', `14) DATE OF SUBMISSION: ${up(f.date)}`, '', `15) REMARKS : ${up(remarkOf(f, 0, cdpSeek))}`);
   if (p.conn.length) W.push('This Turnkey project also has normal connection cost items; they are included in the totals but not listed in the TK2 layout.');
   if (matOv == null) check(W, res, total, p);
   return { text: out.join('\r\n'), totals: { c: r2(mat + p.c), d: p.d, e: p.e, total, cdp, cdpSeek, h: grand, pct: 0, gov: 0, cust: grand, band: null, adm: p.adm, tst: p.tst, mat }, warnings: W };

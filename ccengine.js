@@ -9,7 +9,8 @@ export const SCOPES = { lt: 'Low Tension Only', ltup: 'Low Tension with Upgradin
 export const METHODS = { normal: 'Normal', turnkey: 'Turnkey' };
 
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
-export const rm = n => 'RM' + (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NF2 = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), NFQ0 = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2, minimumFractionDigits: 0 }), NFQ2 = NF2;
+export const rm = n => 'RM' + (n < 0 ? '-' : '') + NF2.format(Math.abs(n));
 const num = v => v === '' || v == null || isNaN(+v) ? null : +v;
 
 // ---------- Section 3.2 matrix ----------
@@ -226,7 +227,7 @@ export function calculate(state) {
   res.notes = m.notes; res.complete = !res.incomplete.length;
   return res;
 }
-const fmtQ = q => Number(q).toLocaleString('en-MY', { maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(+q) ? 0 : 2 });
+const fmtQ = q => (Number.isInteger(+q) ? NFQ0 : NFQ2).format(Number(q));
 function line(r, qty, extra = {}) {
   const rate = extra.override && num(extra.override.rate) != null ? +extra.override.rate : r.rate;
   const amount = r2(qty * rate);

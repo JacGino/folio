@@ -274,8 +274,9 @@ function trendCard(all, n) {
   };
   let svg = draw(320), drawnW = 320;
   const box = h('div', { class: 'tbox' }, badgeEl, svg, tip);
-  const fit = () => { const w = Math.round(box.clientWidth); if (w > 0 && Math.abs(w - drawnW) > 2) { const n = draw(w); svg.replaceWith(n); svg = n; drawnW = w; } };
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(box); requestAnimationFrame(fit);
+  const fit = w0 => { const w = Math.round(w0 ?? box.clientWidth); if (w > 0 && Math.abs(w - drawnW) > 2) { const n = draw(w); svg.replaceWith(n); svg = n; drawnW = w; } };
+  // the width comes from ResizeObserver after the page is laid out (asking for it straight away made the whole Home page lay out twice)
+  if (window.ResizeObserver) new ResizeObserver(es => fit(es[0].contentBoxSize?.[0]?.inlineSize ?? es[0].contentRect.width)).observe(box); else requestAnimationFrame(() => fit());
   return h('section', { class: 'hcard tcard c-trend' }, head, box);
 }
 

@@ -9,7 +9,7 @@ import { popEdit, editInline } from './popedit.js';
 import { formatDate } from './dates.js';
 import { render, now as NOW, download, L as LBL } from './app.js';
 import { guessSide } from './checklists.js';
-import { longText, sourceOfFund, routeToCosting, layoutFor, NTK_TYPES, ntkTypeFor, extras as extrasOf, LAYOUTS, RM as RMS, applicantsOf, workCode, firstName, autoShortTitle, autoProjectTitle } from './longtext.js';
+import { longText, needUtilWayleave, sourceOfFund, routeToCosting, layoutFor, NTK_TYPES, ntkTypeFor, extras as extrasOf, LAYOUTS, RM as RMS, applicantsOf, workCode, firstName, autoShortTitle, autoProjectTitle } from './longtext.js';
 import { badge, optPill } from './project.js';
 import { GUIDELINE, RATE, PREMISES, PREMISE, COMPONENTS, TABLE51_NOTES } from './ccrates.js';
 import { CATS, SCOPES, METHODS, ELIGIBLE_PROJECT_CATS, methodology, calculate, contributionEligible, itemsFor, upgradeMin, serviceCableSplit, perCircuit, snapshot, rm } from './ccengine.js';
@@ -76,9 +76,21 @@ export function ccTab(row, info) {
   const w = work(row); autoUnits(w, info);
   w.inputs.tos = (info.category || []).includes('Temporary Supply'); // capacity charges waived for Temporary Supply
   const res = calculate(w);
+  // Add Connection Charge: the calculator opens when you ask for it; a project that already has a charge opens with it shown
+  const has = calcsOf(row.id).length > 0 || res.lines.length > 0 || (w.inputs.extras || []).length > 0;
+  const pref = D.val(D.live(row.id) || row, 'ccOpen'), open = pref == null ? has : !!pref;
+  const swap = (el, v) => { D.update(row.id, { ccOpen: v }); const n = ccTab(D.live(row.id) || row, info); el.replaceWith(n); };
+  if (!open) {
+    const box = h('div', { class: 'ccadd' },
+      h('button', { type: 'button', class: 'ccbtn primary ccaddbtn', onclick: () => swap(box, true) }, icon('plus', 16), has ? 'Show Connection Charge' : 'Add Connection Charge'),
+      has ? h('p', { class: 'muted' }, 'Total: ' + rm(res.total + extrasSum(w))) : h('p', { class: 'muted' }, 'No connection charge on this project yet.'));
+    box.dataset.row = row.id; return box;
+  }
+  const hide = h('div', { class: 'cchide' }, h('button', { type: 'button', class: 'ccbtn', onclick: () => swap(outer, false) }, icon('chevup', 15), 'Hide Connection Charge'));
   const wrap = h('div', { class: 'ccgrid' }, left(row, info, w, res), right(row, info, w, res));
   wrap.dataset.row = row.id;
-  return wrap;
+  const outer = h('div', { class: 'ccopen' }, hide, wrap);
+  return outer;
 }
 /** while typing a quantity: update that row's amount, the formulas and the total, but not the box you are typing in */
 function refreshTotals(row, box, id) {
@@ -241,8 +253,9 @@ function right(row, info, w, res) {
     extrasCard(row, info, w), h('div', { class: 'ccbottom' }, totalBox(res, w)), // the Calculation Formula card was merged into the breakdown (its rows show the same working)
     actions(row, info, w, res));
 }
-const money = n => Number(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtQ = q => Number(q).toLocaleString('en-MY', { maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(+q) ? 0 : 2 });
+const NF2 = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), NFQ0 = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+const money = n => NF2.format(Number(n));
+const fmtQ = q => (Number.isInteger(+q) ? NFQ0 : NF2).format(Number(q));
 function totalBox(res, w) {
   const ok = res.complete && !res.na, ex = w ? extrasSum(w) : 0, nx = w ? extrasRes(w).length : 0;
   return h('section', { class: 'hcard cctotal' + (ok ? '' : ' inc') }, h('h3', {}, icon('layers', 16), 'Total Connection Charge'),
@@ -435,26 +448,36 @@ function isResidential(row) {
   if (t) return /domestic|residential/i.test(t);
   return guessSide(c ? g(c, 'premise', '') : '', '') === 'residential';
 }
-/** the front title of the Long Text: Residential BTU-D-SF (100% subsidy) / BTU-D-S7 (70% subsidy) / BTU-D- (normal); Commercial BTU-C- */
+/** the front title of the Long Text, by Type of Development (Sarawak Energy WBS title table):
+ *  Domestic BTU-D- (BTU-D-SF 100% subsidy, BTU-D-S7 70% subsidy) · Government agency (non-local, e.g. JKR Federal) BTU-G- ·
+ *  Mix / Commercial / Industrial / Local Government (BDA, JKR Sarawak): Full (or B to B tax exemption) BTU-B-, Portion (CDP to seek, 6% SST) BTU-C- */
 export function ltPrefix(f, row, totals) {
   let res;
   const a = String(f.appType || '');
   if (f.layout === 'ntk') res = (NTK_TYPES[f.ntkType] || {}) === NTK_TYPES.residential;
   else res = /commercial|industrial|\bc1\b/i.test(a) ? false : /domestic|residential/i.test(a) || f.layout === 'subsidy' ? true : isResidential(row);
-  if (!res) return 'BTU-C-';
-  const pct = f.layout === 'subsidy' ? +(totals && totals.pct) || 0 : 0;
-  return pct === 100 ? 'BTU-D-SF' : pct === 70 ? 'BTU-D-S7' : 'BTU-D-';
+  if (res) { const pct = f.layout === 'subsidy' ? +(totals && totals.pct) || 0 : 0; return pct === 100 ? 'BTU-D-SF' : pct === 70 ? 'BTU-D-S7' : 'BTU-D-'; }
+  if ((f.layout === 'ntk' && f.ntkType === 'jkrf') || /PERSEKUTUAN|FEDERAL|KEMENTERIAN/i.test(String(f.client || ''))) return 'BTU-G-'; // government agency (not local government)
+  const portion = +(totals && totals.cdpSeek) > 0.004 && !f.sstExempt; // the customer pays a portion (CDP for the rest), with 6% SST
+  return portion ? 'BTU-C-' : 'BTU-B-';
 }
-const PREFIX_RE = /^\s*BTU-(?:D-(?:SF|S7)?|C-)\s*/i; // only the front titles themselves, so a code typed right after (BTU-C-LTSC) is kept
+const PREFIX_RE = /^\s*BTU-(?:D-(?:SF|S7)?|[BCG]-(?:TP)?)\s*/i; // only the front titles themselves, so a code typed right after (BTU-C-LTSC) is kept
 /** put (or swap) the front title at the start of Short title and Project title; true when something changed */
 function ltApplyPrefix(f, row, totals) {
   const pre = ltPrefix(f, row, totals); let changed = false;
   for (const k of ['shortTitle', 'title']) {
-    const cur = String(f[k] ?? ''), rest = cur.replace(PREFIX_RE, ''), want = pre + (/-S[7F]$/.test(pre) ? ' ' : '') + rest; // BTU-C- / BTU-D- run straight on; BTU-D-S7 / BTU-D-SF take one space
+    const cur = String(f[k] ?? ''), rest = cur.replace(PREFIX_RE, ''), want = pre + (/-(S[7F]|TP)$/.test(pre) ? ' ' : '') + rest; // BTU-C- / BTU-D- run straight on; BTU-D-S7 / BTU-D-SF take one space
     if (cur !== want) { f[k] = want; changed = true; }
   }
   return changed;
 }
+/** the front of both titles: BTU-C- / BTU-D- / BTU-D-SF / BTU-D-S7 / BTU-C-TP, then the work code (UOS/SC, TOS/SL, LTSL, HTLT, ST LIGHT…) */
+function ltHead(f, row, res, totals) { const pre = ltPrefix(f, row, totals), code = ltCode(f, res);
+  if (f.layout === 'tk2') return pre + (code ? code + ' TP' : 'TP'); // Turnkey Stage 2: BTU-C-HTLT TP / BTU-C-LTSL TP / BTU-C-SC TP / BTU-C-ST LIGHT TP
+  return pre + (code ? (/-$/.test(pre) ? '' : ' ') + code : ''); }
+const CODE_RE = /^(?:(?:UOS|TOS)(?:\/(?:ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC))?|ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC)(?:\s+TP)?(?=\s|$)|TP(?=\s|$)/i;
+/** a title with Folio's front part and the rest exactly as typed */
+function ltWithHead(text, head) { const rest = String(text || '').replace(PREFIX_RE, '').replace(CODE_RE, '').replace(/^\s+/, ''); return rest ? head + (/-$/.test(head) ? '' : ' ') + rest : head; }
 /** the Short title Folio writes: front title + work code + TO + first customer name + AT + short address (40 characters at most) */
 function ltAutoShort(f, row, info, res, totals) {
   const P = n => DB.propByName(DB.kpiDb(), n), at = String(f.title || '').toUpperCase().match(/\sAT\s+(.+)$/s);
@@ -483,7 +506,19 @@ const ltGrowAll = root => requestAnimationFrame(() => root.querySelectorAll('tex
 /** work code for the titles; Upgrading of Supply / Temporary Supply go in front: UOS/SL, TOS/LTSC (UOS / TOS alone when there are no items yet) */
 /** public lighting is known from the Type of use (PUBLIC LIGHTING / STREET LIGHTING), whatever Connection Charge items it has */
 const isPubLight = f => /PUBLIC\s*LIGHT|STREET\s*LIGHT/i.test(String(f.use || ''));
-function ltCode(f, res) { const c = isPubLight(f) ? 'ST LIGHT' : workCode(res.lines), k = { uos: 'UOS', tos: 'TOS' }[f.layout]; return k ? k + (c ? '/' + c : '') : c; }
+/** work code from the Site Survey's Technical findings — only these boxes count:
+ *  Transformer Size (kVA) → HT · HT / LT (p/span) → HT / LT · HV / LV Underground Cable → HV = HT, LV = LT ·
+ *  SL (span) / SC (m) → SL / SC · Public Light (ea) → ST LIGHT */
+const tfFilled = v => { const t = String(v ?? '').trim().toUpperCase(); return !!t && !/^(N\/?A|NIL|NONE|NO|-|—|0+(\.0+)?)$/.test(t); };
+function findingsCode(row) {
+  const wk = E.work(row), t = k => String(g(wk, k) || '').toUpperCase();
+  if (tfFilled(t('tfPl'))) return 'ST LIGHT';
+  const span = t('tfSpan'), ug = t('tfUg'), ss = t('tfSlSc');
+  const ht = tfFilled(t('tfTx')) || /\bHT\b/.test(span) || /\bHV\b/.test(ug), lt = /\bLT\b/.test(span) || /\bLV\b/.test(ug);
+  if (ht && lt) return 'HTLT';
+  return [ht && 'HT', lt && 'LT', /\bSL\b|SERVICE LINE/.test(ss) && 'SL', /\bSC\b|SERVICE CABLE/.test(ss) && 'SC'].filter(Boolean).join('');
+}
+function ltCode(f, res) { const c = isPubLight(f) ? 'ST LIGHT' : String(f.tfCode || workCode(res.lines) || '').replace(/^HTLT(?:SL|SC)+$/, 'HTLT'), /* Technical findings first (LT + SL = LTSL), else the Connection Charge items */ k = { uos: 'UOS', tos: 'TOS' }[f.layout]; return k ? k + (c ? '/' + c : '') : c; }
 /** a longhouse (several customers on one ECX): the total units from the calculator, else the number of applicants; 0 for one customer */
 function ltUnits(info, row) {
   if (!E.isMultiApplicant(info.title)) return 0;
@@ -500,15 +535,17 @@ function appTitleFromLt(f, row, res, text) {
   if (!hasAppTitle(row)) return; const c = E.customerOf(row); if (!c) return;
   let rest = String(text || '').replace(PREFIX_RE, '').trim(); const code = ltCode(f, res);
   if (code && rest.toUpperCase().startsWith(code.toUpperCase() + ' ')) rest = rest.slice(code.length + 1).trim();
+  rest = rest.replace(/^TP(?:\s+|$)/i, '').trim(); // Turnkey Stage 2's TP
   if (rest && rest !== String(g(c, 'appTitle') || '')) E.setCustomer(c, 'appTitle', rest);
 }
 function ltAutoTitle(f, row, info, res, totals) {
   const at = appTitleOf(row);
   if (at && /ST LIGHT/.test(ltCode(f, res))) { const pre = ltPrefix(f, row, totals); return (pre + (/-$/.test(pre) ? '' : ' ') + at.toUpperCase()).trim(); } // public lighting: BTU-C-<APPLICATION TITLE>
-  if (at) { const pre = ltPrefix(f, row, totals), code = ltCode(f, res), head = pre + (code ? (/-S[7F]$/.test(pre) ? ' ' : '') + code : ''); // BTU-C-LT BINA BARU DEWAN …
+  if (at) { const head = ltHead(f, row, res, totals); // BTU-C-LT BINA BARU DEWAN … · Turnkey Stage 2: BTU-C-LTSL TP BINA BARU …
     return (head + (/-$/.test(head) ? '' : ' ') + at.toUpperCase()).trim(); }
   const P = DB.propByName(DB.kpiDb(), 'Address'), address = P ? String(DB.value(row, P) || '') : '';
-  return autoProjectTitle({ prefix: ltPrefix(f, row, totals), code: ltCode(f, res), name: E.isMultiApplicant(info.title) ? info.title : (E.splitNameIc(f.client || info.title).name || info.title), address, units: ltUnits(info, row) });
+  const code0 = ltCode(f, res), code = f.layout === 'tk2' ? (code0 ? code0 + ' TP' : 'TP') : code0; // Turnkey Stage 2: TP after the code
+  return autoProjectTitle({ prefix: ltPrefix(f, row, totals), code, name: E.isMultiApplicant(info.title) ? info.title : (E.splitNameIc(f.client || info.title).name || info.title), address, units: ltUnits(info, row) });
 }
 function ltDefaults(row, info, w, res) {
   const c = E.customerOf(row), P = n => DB.propByName(DB.kpiDb(), n), pv = n => P(n) ? DB.value(row, P(n)) : '';
@@ -519,7 +556,7 @@ function ltDefaults(row, info, w, res) {
     ntkType: D.val(row, 'ntkType') || ntkTypeFor(info.title, tariff), // the NTK type shown with the category on the Overview
     // SST: 6% for everyone except Residential (0%); an SST relief letter makes it 0% — same for NTK, SAL100KW, UOS and TOS
     costOH: '', costNoOH: '', sst: (info.category || []).includes('Non Turnkey') ? (NTK_TYPES[D.val(row, 'ntkType')] || NTK_TYPES[ntkTypeFor(info.title, tariff)]).sst : isResidential(row) ? '0' : '6', subsidy: tariff === 'Commercial' || sub === 'No' ? 'none' : sub === 'Yes' && g(c, 'subsidyPct') ? (g(c, 'subsidyPct') === '70%' ? '70' : '100') : 'auto',
-    subsidyBV: ltRemember('subsidyBV') || 'PLS-260221', cdpBV: ltRemember('cdpBV') || 'PLS-260205', source: '', feeder: 'RYB', r: '', y: '', b: '',
+    subsidyBV: ltRemember('subsidyBV') || 'PLS-260221', cdpBV: ltRemember('cdpBV') || 'PLS-260205', source: '', feeder: '', r: '', y: '', b: '',
     submittedBy: ltRemember('submittedBy') || LBL('profile.name', ''), date: d.toLocaleString('en-GB', { month: 'long', year: 'numeric' }).toUpperCase(), remarks: '', desc: {},
     // layout by project category (TK2 / TOS / UOS / SAL100KW / NTK), and the fields only some layouts use
     layout: layoutFor(info.category || [], tariff, sub), ...upgradeLT(w.inputs), extras: [],
@@ -549,7 +586,7 @@ function longTextSheet(row, info, w) {
   if (f.clientSrc !== info.title) { f.client = info.title; f.clientSrc = info.title; } // the customer list changed: Long Text follows it
   // one customer: Developer / client is the name alone, IC / company no. is the Overview's Applicant ID (linked both ways)
   const ltCust = E.customerOf(row), single = !E.isMultiApplicant(info.title);
-  if (w.inputs.scope === 'ltnew' && /^ryb$/i.test(String(f.feeder || '').trim())) f.feeder = ''; // new substation: no 'RYB' placeholder
+  if (/^ryb$/i.test(String(f.feeder || '').trim())) f.feeder = ''; // no 'RYB' placeholder any more: the feeder is keyed in by hand
   // Type of use ⇄ the Overview's Type of Use: the Overview wins when it has one; otherwise what was typed here fills it
   if (ltCust) { const u = E.g(ltCust, 'use'); if (u) f.use = u; else if (f.use) E.setCustomer(ltCust, 'use', f.use); }
   // Existing substation / Feeder ⇄ Site Survey's Substation / Feeder: the survey wins when it has a value; otherwise what was typed here fills it
@@ -570,12 +607,21 @@ function longTextSheet(row, info, w) {
   let edited = false;
   pre.addEventListener('input', () => { edited = true; });
   const relNote = h('div', { class: 'ltsof ltrel', role: 'status' }); // 3) Approval / Release by, under Route to Regional Costing
+  // typing: the preview and totals are worked out once you pause (not on every key), so the box keeps up with your fingers
+  let drawT = 0; const drawSoon = () => { clearTimeout(drawT); drawT = setTimeout(() => { drawT = 0; draw(); }, 140); };
+  const drawNow = () => { if (drawT) { clearTimeout(drawT); drawT = 0; draw(); } };
   const draw = () => {
     f.noRyb = w.inputs.scope === 'ltnew'; // new substation / HT extension: no R / Y / B readings
+    f.tfCode = findingsCode(row); // Technical findings: HT / LT, SL / SC
+    { const d = DB.kpiDb(), wp = d && DB.propByName(d, DB.WAYLEAVE); f.utilWayleave = needUtilWayleave(wp ? DB.value(row, wp) : ''); } // Site Survey's Wayleave names a utility → remark
     res = calculate(w); let out = longText(f, res);
     let ch = ltApplyPrefix(f, row, out.totals);
-    if (f.titleAuto) { const a = ltAutoTitle(f, row, info, res, out.totals); if (f.title !== a) { f.title = a; ch = true; } } // Folio writes the Project title until you type your own
-    if (f.shortAuto) { const a = ltAutoShort(f, row, info, res, out.totals); if (f.shortTitle !== a) { f.shortTitle = a; ch = true; } } // Folio writes the Short title until you type your own
+    // Folio keeps only the front of the titles up to date (BTU-D-SF SL, BTU-C-UOS/SC, BTU-C-TP HTLT…); the name and address after it are typed by hand.
+    // Categories with an Application Title keep their Project title linked to it.
+    const head = ltHead(f, row, res, out.totals);
+    if (f.titleAuto) { const a = ltAutoTitle(f, row, info, res, out.totals); if (f.title !== a) { f.title = a; ch = true; } } // Project title: Folio writes it (full name AT full address, or the Application Title)
+    else { const a = ltWithHead(f.title, head); if (f.title !== a) { f.title = a; ch = true; } }
+    { const a = ltWithHead(f.shortTitle, head); if (f.shortTitle !== a) { f.shortTitle = a; ch = true; } }
     if (ch) { out = longText(f, res); syncPrefixInputs(); }
     if (!edited) pre.value = out.text;
     fitPre();
@@ -601,7 +647,7 @@ function longTextSheet(row, info, w) {
   };
   let atT = 0; // typing a Project title: written back to the Application Title once typing pauses
   const set = (k, v) => { f[k] = v; if (k === 'appType') { clearTimeout(tarT); tarT = setTimeout(() => { const cu = E.customerOf(row), want = tariffOfType(f.appType); if (cu && want && String(g(cu, 'tariff') || '') !== want) E.setCustomer(cu, 'tariff', want); }, 400); } if (k === 'appType' && !f.sstExempt && f.layout !== 'ntk') { const want = sstForType(v); if (want != null && String(f.sst ?? '') !== want) { f.sst = want; setTimeout(syncPrefixInputs, 0); } } if (refProp[k]) { clearTimeout(refT); refT = setTimeout(() => { const P = refProp[k]; if (P && String(DB.value(D.live(row.id) || row, P) ?? '').trim() !== String(f[k] ?? '').trim()) D.update(row.id, { ['p:' + P.id]: String(f[k] ?? '').trim() || null }); }, 400); } if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
-    if (['subsidyBV', 'cdpBV', 'submittedBy'].includes(k)) ltKeep(k, v); if (k === 'ic' && single && ltCust) E.setCustomerIc(ltCust, v); if (k === 'use' && ltCust) E.setCustomer(ltCust, 'use', v); if (k === 'scheme') D.update(E.work(row).id, { 'p:findings': v }); if (k === 'source' || k === 'feeder') D.update(E.work(row).id, { ['p:' + (k === 'source' ? 'tfSub' : 'tfFeeder')]: v }); touch(w); edited = false; draw(); };
+    if (['subsidyBV', 'cdpBV', 'submittedBy'].includes(k)) ltKeep(k, v); if (k === 'ic' && single && ltCust) E.setCustomerIc(ltCust, v); if (k === 'use' && ltCust) E.setCustomer(ltCust, 'use', v); if (k === 'scheme') D.update(E.work(row).id, { 'p:findings': v }); if (k === 'source' || k === 'feeder') D.update(E.work(row).id, { ['p:' + (k === 'source' ? 'tfSub' : 'tfFeeder')]: v }); touch(w); edited = false; drawSoon(); };
   const inp = (k, label, o = {}) => h('label', { class: 'ltf' + (o.wide ? ' wide' : ''), 'data-k': k }, h('span', {}, label),
     o.area ? h('textarea', { class: 'field ltgrow ltarea', rows: o.rows || 3, value: f[k] ?? '', oninput: e => { set(k, e.target.value); ltGrow(e.target); } }, f[k] ?? '')
       : o.opts ? h('select', { class: 'field', onchange: e => set(k, e.target.value) }, o.opts.map(([v, l]) => h('option', { value: v, selected: String(f[k]) === v ? true : null }, l)))
@@ -614,7 +660,7 @@ function longTextSheet(row, info, w) {
   // fields that only some layouts use
   const only = (layouts, ...els) => els.map(el => { el.dataset.only = layouts; return el; });
   const vis = () => { body.querySelectorAll('[data-only]').forEach(el => { el.hidden = !el.dataset.only.split(' ').includes(f.layout); }); ltGrowAll(body); };
-  const txt = () => pre.value.replace(/\r?\n/g, '\r\n');
+  const txt = () => (drawNow(), pre.value).replace(/\r?\n/g, '\r\n');
   // the BTU-… front title was set from the project type / subsidy: show it in the Short title and Project title boxes
   const syncPrefixInputs = () => { for (const k of ['shortTitle', 'title', 'sst']) { let el = null; try { el = body.querySelector(`[data-k="${k}"] .field`); } catch { return; } if (!el || el.value === (f[k] ?? '')) continue;
     const focused = document.activeElement === el, pos = focused ? el.selectionStart : 0, delta = String(f[k] ?? '').length - el.value.length;
@@ -633,15 +679,15 @@ function longTextSheet(row, info, w) {
   let tarT = 0;
   // SST follows the type of application: Commercial / Industrial = 6%, Domestic = 0% (unless an SST relief letter is ticked)
   if (!f.sstExempt && f.layout !== 'ntk') { const want = sstForType(f.appType); if (want != null && String(f.sst ?? '') !== want) f.sst = want; }
-  if (f.autoV !== 2) { f.titleAuto = true; f.shortAuto = true; f.autoV = 2; } // every project (titles typed before the auto titles too) gets Folio's titles once; a title you type after that stays yours
+  if ((f.autoV || 0) < 3) { f.titleAuto = true; f.shortAuto = true; f.autoV = 3; } // Project title back to Folio's once (it was front-only for a while) // every project (titles typed before the auto titles too) gets Folio's titles once; a title you type after that stays yours
   if (f.titleAuto == null) f.titleAuto = !String(f.title || '').replace(PREFIX_RE, '').trim();
   const titleBox = () => { const el = inp('title', 'Project title', { wide: true, area: true, rows: 2 });
-    el.querySelector('span').append(' ', h('button', { type: 'button', class: 'ltauto', title: 'Let Folio write the Project title again', onclick: () => { f.titleAuto = true; touch(w); draw(); syncPrefixInputs(); } }, 'Auto')); return el; };
+    el.querySelector('span').append(' ', h('button', { type: 'button', class: 'ltauto', title: 'Let Folio write the Project title again', onclick: () => { f.titleAuto = true; touch(w); draw(); syncPrefixInputs(); } }, 'Auto')); return el; }; // Project title is written for you; only the Short title is typed by hand
   if (f.shortAuto == null) f.shortAuto = !String(f.shortTitle || '').replace(PREFIX_RE, '').trim(); // an older Short title you typed stays yours
   const shortBox = () => { const el = inp('shortTitle', 'Short title (max 40)'), lab = el.querySelector('span'), fld = el.querySelector('.field');
     el.classList.add('wide'); fld.maxLength = 40;
     const cnt = h('em', { class: 'ltcount' }), upd = () => { cnt.textContent = (fld.value || '').length + '/40'; };
-    lab.append(' ', cnt, h('button', { type: 'button', class: 'ltauto', title: 'Let Folio write the Short title again', onclick: () => { f.shortAuto = true; touch(w); draw(); syncPrefixInputs(); upd(); } }, 'Auto'));
+    lab.append(' ', cnt); // no Auto: Folio keeps the front (BTU-…, work code) and you type the name and address
     fld.addEventListener('input', upd); requestAnimationFrame(upd); el._upd = upd; return el; };
   const name = () => (String(f.shortTitle || f.ref || info.title).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Connection charge') + ' Long Text.txt';
   const body = h('div', { class: 'ltwrap' },

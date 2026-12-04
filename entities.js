@@ -442,6 +442,41 @@ export function rejectEcx(row, x, date, reason, { cat = '', correction = '', rem
     log(row, 'ECX', ecxName(x) + ' rejected.' + (reason ? ' ' + reason : ''), { ecx: x.id, ev: 'rejected', date, reason, cat, correction });
   } finally { ecxOp = false; }
 }
+// project table ⇄ the latest ECX application, both ways, on every project:
+//   Date Completed ⇄ ECX Completed Date (from the table: Archive only, so marking a live project Done never closes its ECX)
+//   ECX Rejected   ⇄ ECX Rejection Date (from the table it works like typing it on the ECX card: the application is marked Rejected)
+let dcOp = false;
+const ECX_LINKS = [{ prop: 'Date Completed', key: 'submitted', archiveOnly: true }, { prop: 'ECX Rejected', key: 'rejected' }];
+const linkProp = l => { const d = DB.kpiDb(); return d && DB.propByName(d, l.prop); };
+const iso0 = v => (v ? toISODate(v) : '') || '';
+D.onChange(info => {
+  if (dcOp || info.type !== 'update' || !info.fields) return;
+  const x = D.getRec(info.id); if (!x || x.k !== 'ecx') return;
+  const row = D.live(D.val(x, 'project')); if (!row) return;
+  const xs = ecxOf(row.id); if (xs[xs.length - 1]?.id !== x.id) return; // only the latest application
+  for (const l of ECX_LINKS) {
+    const p = linkProp(l); if (!p || !info.fields.includes('p:' + l.key)) continue;
+    const v = iso0(g(x, l.key)); if (iso0(D.val(row, 'p:' + p.id)) === v) continue;
+    dcOp = true; try { D.update(row.id, { ['p:' + p.id]: v || null }); } finally { dcOp = false; }
+  }
+});
+D.onChange(info => {
+  if (dcOp || info.type !== 'update' || !info.fields) return;
+  const row = D.getRec(info.id), d = DB.kpiDb(); if (!row || row.k !== 'row' || !d || D.val(row, 'db') !== d.id) return;
+  for (const l of ECX_LINKS) {
+    const p = linkProp(l); if (!p || !info.fields.includes('p:' + p.id)) continue;
+    if (l.archiveOnly) { const ap = DB.propByName(d, 'Archive'); if (!ap || D.val(row, 'p:' + ap.id) !== true) continue; }
+    const xs = ecxOf(row.id), x = xs[xs.length - 1]; if (!x) continue;
+    const v = iso0(D.val(row, 'p:' + p.id)); if (iso0(g(x, l.key)) === v) continue;
+    const id = x.id, key = l.key; queueMicrotask(() => { const y = D.live(id); if (!y || iso0(g(y, key)) === v) return; dcOp = true; try { D.update(id, { ['p:' + key]: v || null }); } finally { dcOp = false; } }); // after, so the ECX card's own rules run on it
+  }
+});
+/** start-up: fill the table's Date Completed / ECX Rejected from the latest ECX where it has the date */
+function dateCompletedFromEcx() {
+  const d = DB.kpiDb(); if (!d) return;
+  for (const l of ECX_LINKS) { const p = linkProp(l); if (!p) continue;
+    for (const row of DB.rows(d.id)) { const xs = ecxOf(row.id), x = xs[xs.length - 1]; const v = x && iso0(g(x, l.key)); if (v && iso0(D.val(row, 'p:' + p.id)) !== v) { dcOp = true; try { D.update(row.id, { ['p:' + p.id]: v }); } finally { dcOp = false; } } } }
+}
 // ECX card ⇄ rejection: typing a Rejection Date marks the application Rejected and records it in its Rejection history
 // (like the Reject button); editing the reason or category afterwards updates that history entry
 D.onChange(info => {
@@ -705,6 +740,7 @@ function ensureAll0() {
   try { splitCustomerIcs(); } catch (e) { console.error(e); }
   try { migrateSupplyType(); } catch (e) { console.error(e); }
   try { singleCategory(); } catch (e) { console.error(e); }
+  try { dateCompletedFromEcx(); } catch (e) { console.error(e); }
   try { ensureStdTasks(); } catch (e) { console.error(e); }
   try { moveLoading(); } catch (e) { console.error(e); }
   try { syncRefs(); } catch (e) { console.error(e); }

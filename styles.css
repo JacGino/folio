@@ -1625,7 +1625,9 @@ button.vm { cursor: pointer; } button.vm.sel { box-shadow: 0 0 0 2px var(--brown
 .gtop span { position: absolute; top: 3px; font-size: calc(12px * var(--ts, 1)); font-weight: 600; padding-left: 6px; white-space: nowrap; overflow: hidden; border-left: 0.5px solid var(--line); box-sizing: border-box; }
 .gbot span { position: absolute; top: 0; height: 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: calc(11px * var(--ts, 1)); color: var(--ink2); border-left: 0.5px solid var(--line); box-sizing: border-box; overflow: hidden; white-space: nowrap; }
 .gbot span b { font-size: calc(12px * var(--ts, 1)); font-weight: 600; color: var(--ink); } .gbot span small { font-size: calc(10.5px * var(--ts, 1)); } .gbot span.we { background: color-mix(in srgb, var(--bg2) 50%, transparent); }
-.gtoday { position: absolute; top: 2px; transform: translateX(-50%); z-index: 3; padding: 1px 6px; border-radius: 6px; background: #E5484D; color: #fff; font-size: calc(10.5px * var(--ts, 1)); font-weight: 600; display: flex; flex-direction: column; align-items: center; line-height: 1.15; } .gtoday small { font-size: calc(9.5px * var(--ts, 1)); font-weight: 500; }
+.gtoday { position: absolute; top: 2px; transform: translateX(-50%); z-index: 3; padding: 0 6px; height: 16px; border-radius: 8px; background: #E5484D; color: #fff; font-size: calc(10.5px * var(--ts, 1)); font-weight: 600; display: flex; gap: 4px; align-items: center; white-space: nowrap; line-height: 1; } .gtoday small { font-size: calc(9.5px * var(--ts, 1)); font-weight: 500; } /* one line, inside the month row: it no longer covers the week / day label */
+.gtr:not(.ghd) > .gtrack::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: color-mix(in srgb, var(--line) 55%, transparent);
+  -webkit-mask: var(--glines) 0 0 / var(--gw) 100% no-repeat; mask: var(--glines) 0 0 / var(--gw) 100% no-repeat; }
 .gline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 0.5px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .gnow { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed #E5484D; z-index: 1; }
 .gbar { position: absolute; top: 11px; height: 24px; border-radius: 12px; border: 0; padding: 0 10px; display: flex; align-items: center; font: inherit; font-size: calc(12px * var(--ts, 1)); cursor: pointer; overflow: hidden; z-index: 1; box-sizing: border-box; }
@@ -1705,7 +1707,7 @@ button.vm { cursor: pointer; } button.vm.sel { box-shadow: 0 0 0 2px var(--brown
 
 .gtrack { isolation: isolate; z-index: 0; }
 .gleft { z-index: 6; } .ghd { z-index: 9; } .ghd .gleft { z-index: 10; }
-.ghd { height: 54px; } .ghd .gleft { height: 54px; align-self: stretch; } .ghd .gtrack { height: 54px; }
+.ghd { height: 54px; padding: 0; } .ghd .gleft { height: 54px; align-self: stretch; } .ghd .gtrack { height: 54px; }
 .kban { grid-auto-columns: minmax(150px, 1fr); }
 .kprog .kpbar { flex: 1; height: 5px; border-radius: 3px; background: var(--bg2); overflow: hidden; } .kprog .kpbar i { display: block; height: 100%; background: var(--vblue); border-radius: 3px; }
 .kcard { padding: 8px 9px; } .kcust { font-size: calc(13px * var(--ts, 1)); } .kact, .kdue { font-size: calc(11.5px * var(--ts, 1)); }
@@ -2645,3 +2647,11 @@ html.kbup .sheet.ltfull { height: calc(var(--vvh, 100vh) * .96 / var(--zoom, 1))
 .cfrange { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cfrange .glabel { display: flex; flex-direction: column; gap: 6px; }
 @media (max-width: 480px) { .cfrange { grid-template-columns: 1fr; } }
+.tline.full > li { content-visibility: auto; contain-intrinsic-size: auto 52px; } /* Recent Activity: 400 entries, only the ones on screen are drawn */
+
+/* Connection Charge tab: closed until Add Connection Charge is tapped */
+.ccadd { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px; border: 1px dashed var(--line); border-radius: 14px; text-align: center; }
+.ccadd .ccaddbtn { display: inline-flex; align-items: center; gap: 6px; }
+.ccadd p { margin: 0; }
+.cchide { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.cchide .ccbtn { display: inline-flex; align-items: center; gap: 6px; }

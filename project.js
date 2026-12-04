@@ -644,24 +644,22 @@ function tasksTab(row, info, n) {
   const add = async () => { const name = (await promptBox('New task', '', 'Task name'))?.trim(); if (!name) return; E.addTask(row, name); render(); };
   return h('div', { class: 'tabstack' }, checklistCard(row, info), h('section', { class: 'hcard pcard' },
     h('div', { class: 'phbar' }, h('h3', { class: 'ph' }, icon('listcheck', 17), 'Tasks', h('span', { class: 'hcount' }, list.length)), h('button', { class: 'hnew sm', onclick: add }, icon('plus', 15), h('span', {}, 'Add Task'))),
-    list.length ? h('div', { class: 'tlist' }, h('div', { class: 'trow thd' }, h('span'), h('span', {}, 'Task'), h('span', {}, 'Due Date'), h('span', {}, 'Priority'), h('span', {}, 'Status'), h('span')), list.map(t => taskRow(t, row, n)))
+    list.length ? h('div', { class: 'tlist' }, h('div', { class: 'trow thd' }, h('span'), h('span', {}, 'Task'), h('span', {}, 'Date Created'), h('span', {}, 'Priority'), h('span', {}, 'Status'), h('span')), list.map(t => taskRow(t, row, n)))
       : h('p', { class: 'hempty' }, 'No tasks yet. Add the first one, for example "Check documents".')));
 }
 function taskRow(t, row, n) {
-  const done = g(t, 'status') === 'Completed', days = E.taskDays(t, n), late = !done && days != null && days < 0;
-  const dueEl = h('button', { class: 'val fv' + (late ? ' late' : '') + (g(t, 'due') ? '' : ' empty'), 'aria-label': 'Due date', onclick: () => dateSheet('Due date', g(t, 'due'), v => { D.update(t.id, { 'p:due': v }); render(); }) },
-    g(t, 'due') ? dmy(g(t, 'due')) : 'Set date', late ? h('em', { class: 'otag' }, 'Overdue') : null);
+  const done = g(t, 'status') === 'Completed';
   const name = field(t, { key: 'name', label: 'Task name' });
   return h('div', { class: 'trow' + (done ? ' done' : '') },
     h('span', {}, h('input', { type: 'checkbox', class: 'hchk', checked: done ? true : null, 'aria-label': 'Mark ' + g(t, 'name', '') + ' completed', onchange: e => { E.completeTask(t, e.target.checked, n); render(); } })),
     h('div', { class: 'tname' }, name, g(t, 'remarks') ? h('small', { class: 'muted' }, g(t, 'remarks')) : null, done && g(t, 'done') ? h('small', { class: 'muted' }, 'Completed ' + dmy(g(t, 'done'))) : null),
-    h('span', { class: 'tdue' }, dueEl),
+    h('span', { class: 'tdue' }, h('span', { class: 'val tcreated' }, D.val(t, 'created') ? dmy(new Date(D.val(t, 'created'))) : '—')), // when the task was added
     h('span', {}, field(t, { key: 'priority', label: 'Priority', type: 'select', options: E.PRIORITY })),
     h('span', {}, h('button', { class: 'val fv', 'aria-label': 'Status: ' + g(t, 'status', ''), onclick: e => pick(e.currentTarget, E.TASK_STATUS, g(t, 'status'), s => { if (s === 'Completed') E.completeTask(t, true, n); else D.update(t.id, { 'p:status': s, 'p:done': null }); render(); }) }, badge(g(t, 'status') || 'Not Started'))),
     h('button', { class: 'c-act ebtn', 'aria-label': 'More for ' + g(t, 'name', 'task'), onclick: e => menu(e.currentTarget, [
       { label: 'Edit task name', icon: 'pencil', run: () => name.click() },
       { label: g(t, 'remarks') ? 'Edit remarks' : 'Add remarks', icon: 'text', run: () => { const at = e.target.closest('li, .trow, .ctask') || e.target; editInline(at, 'Remarks', g(t, 'remarks', ''), v => { D.update(t.id, { 'p:remarks': v.trim() }); render(); }, { single: false, ph: 'Remarks' }); } },
-      { label: 'Set due date', icon: 'date', run: () => dueEl.click() }, '-',
+      '-',
       { label: 'Delete task', icon: 'trash', danger: true, run: async () => { if (await confirmBox('Delete the task "' + g(t, 'name', '') + '"?', 'Delete task')) { D.trash(t.id); E.log(row, 'Task', 'Task deleted: ' + g(t, 'name', '')); render(); } } }]) }, icon('more', 18)));
 }
 

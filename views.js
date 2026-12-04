@@ -187,7 +187,7 @@ function tlScale(view, from, to, px) {
   const top = [], bot = [], X = d => Math.round((startOfDay(d) - from) / DAY * px);
   const push = (arr, d, e, text, cls = '') => arr.push({ x: X(d), w: X(e) - X(d), text, cls });
   if (view === 'day') {
-    for (let d = new Date(from); d < to; d = addDays(d, 1)) push(bot, d, addDays(d, 1), [formatDate(d, 'dd')[0], d.getDate()], d.getDay() === 0 || d.getDay() === 6 ? 'we' : '');
+    for (let d = new Date(from); d < to; d = addDays(d, 1)) push(bot, d, addDays(d, 1), [formatDate(d, 'ddd')[0], d.getDate()], d.getDay() === 0 || d.getDay() === 6 ? 'we' : '');
     for (let m = new Date(from.getFullYear(), from.getMonth(), 1); m < to; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) push(top, m < from ? from : m, new Date(m.getFullYear(), m.getMonth() + 1, 1) > to ? to : new Date(m.getFullYear(), m.getMonth() + 1, 1), formatDate(m, 'MMMM YYYY'));
   } else if (view === 'week') {
     for (let d = new Date(from); d < to; d = addDays(d, 7)) { const e = addDays(d, 6); push(bot, d, addDays(d, 7), ['W' + isoWeek(d), `${d.getDate()} ${d.getMonth() !== e.getMonth() ? formatDate(d, 'MMM') + ' ' : ''}– ${e.getDate()} ${formatDate(e, 'MMM')}`]); }
@@ -234,11 +234,12 @@ export function timelineScreen() {
       h('div', { class: 'gtop' }, top.map(c => h('span', { style: { left: c.x + 'px', width: c.w + 'px' } }, c.text))),
       h('div', { class: 'gbot' }, bot.map(c => h('span', { class: c.cls, style: { left: c.x + 'px', width: c.w + 'px' } }, ...[].concat(c.text).map((t, i) => i ? h('small', {}, t) : h('b', {}, t))))),
       inR(today) ? h('span', { class: 'gtoday', style: { left: tx + 'px' } }, 'Today', h('small', {}, formatDate(today, 'D MMM'))) : null));
+  // the column lines: one picture behind every row (a few thousand small elements were the slow part on Day view)
+  const glines = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${Math.max(1, Math.ceil(W))}' height='1'>${bot.map(c => `<rect x='${Math.round(c.x)}' width='1' height='1'/>`).join('')}</svg>`)}")`;
   const rows = list.map(f => {
     const open = () => go('#/project/' + f.id);
     const start = f.assigned || startOfDay(new Date(D.val(f.row, 'created', n))), end = f.done ? (f.completed || f.due || start) : (f.due || null);
     const track = h('div', { class: 'gtrack', style: { width: W + 'px' } });
-    for (const c of bot) track.append(h('i', { class: 'gline', style: { left: c.x + 'px' } }));
     if (end && end >= from && start < to) {
       const x1 = Math.max(0, X(start)), x2 = Math.min(W, X(addDays(end, 1)));
       const cls = 'gbar ' + ({ Completed: 'done', Overdue: 'late', 'Due ≤ 2 Days': 'soon' }[f.state] || 'ok');
@@ -259,7 +260,7 @@ export function timelineScreen() {
       track);
   });
   const gantt = h('div', { class: 'hcard gantt', role: 'table', 'aria-label': 'Project timeline' }, vars(h('div', { class: 'gin' }, head2, ...rows,
-    rows.length ? null : h('p', { class: 'hempty' }, TL.q || TL.cat || TL.st ? 'No project matches these filters.' : 'No projects to show.')), { '--gw': W + 'px' }));
+    rows.length ? null : h('p', { class: 'hempty' }, TL.q || TL.cat || TL.st ? 'No project matches these filters.' : 'No projects to show.')), { '--gw': W + 'px', '--glines': glines }));
   const leg = h('div', { class: 'glegend' }, [['ok', 'On track'], ['soon', 'Due ≤ 2 days'], ['late', 'Overdue'], ['done', 'Completed']].map(([c, l]) => h('span', {}, h('i', { class: 'lb ' + c }), l)),
     ...[['survey', 'Site survey'], ['report', 'Report'], ['ecpar', 'ECPAR'], ['ecx', 'ECX'], ['reject', 'Rejection'], ['done', 'Completed']].map(([c, l]) => h('span', {}, h('i', { class: 'gms static ' + MS_CLS[c] }), l)), h('span', {}, h('i', { class: 'lnow' }), 'Today'));
   wrap.append(gantt, leg);
