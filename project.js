@@ -369,7 +369,7 @@ export function projectScreen(id, tab = 'overview') {
   const n0 = NOW(), alerts = DB.kpiDb() ? DB.kpiTasks(n0).filter(t => t.days != null && t.days <= 0).length + E.dueTasks(n0).length : 0;
   const wrap = h('div', { class: 'wrap home pdetail' },
     // same round buttons as every other page (menu ← → left, bell ⋯ right), without a cover photo
-    h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' }, ...undoButtons(),
+    h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' }, h('button', { class: 'hbtn glass pdedit', 'aria-label': 'Edit Project', onclick: () => editProjectSheet(row) }, icon('pencil', 19)), ...undoButtons(),
       h('button', { class: 'hbtn glass', 'aria-label': alerts ? `Notifications, ${alerts} due or overdue` : 'Notifications', onclick: () => go('#/inbox') }, icon('bell', 19), alerts ? h('i', { class: 'hdot' }) : null),
       h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19)))),
     h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/projects' }, icon('folder', 16), 'Projects'), icon('chevr', 14), h('span', {}, 'Project Details')),

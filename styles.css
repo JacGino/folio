@@ -2664,3 +2664,22 @@ html.kbup .sheet.ltfull { height: calc(var(--vvh, 100vh) * .96 / var(--zoom, 1))
 :root { --btnc: var(--btn, #A27E62); }
 .hnew { background: linear-gradient(180deg, color-mix(in srgb, var(--btnc) 86%, #fff), var(--btnc)) !important; }
 .gbtn.primary, .ccbtn.primary { background: var(--btnc); border-color: var(--btnc); }
+/* menu drawer: on the Duo outer screen it no longer fills the screen (the × sits beside the title, away from the camera) */
+body[data-layout="rail"] #side { width: min(320px, 84vw) !important; padding-right: 10px !important; box-shadow: none; }
+body.side-open[data-layout="rail"] #side { box-shadow: 8px 0 30px rgba(0,0,0,0.18); }
+/* the × centred in its circle */
+#side .nclose { display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: none; line-height: 0; }
+#side .nclose svg { display: block; margin: 0; }
+#side .nbrand { gap: 10px; }
+#side .nbrand > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Duo outer (rail), Project Details: undo, redo, bell and ⋯ float in a column under the camera / Wi-Fi strip, same size as ‹ Back, and stay while scrolling */
+body[data-layout="rail"] .pdnav { min-height: 0 !important; height: 0; margin: 0 0 -6px !important; }
+body[data-layout="rail"] .pdnav .pdnav-a { position: fixed; z-index: 45; right: max(14px, calc(var(--sair, 0px) / 2 - 25px)); top: calc(env(safe-area-inset-top) + 244px);
+  flex-direction: column; gap: 10px; margin: 0; }
+body[data-layout="rail"] .pdnav .pdnav-a .hbtn { width: 50px !important; height: 50px !important; border-radius: 50%; }
+body[data-layout="rail"] .pdnav .pdnav-a .hbtn svg { width: 22px; height: 22px; }
+body.side-open[data-layout="rail"] .pdnav .pdnav-a { display: none; }
+/* Edit Project: in the floating column on the Duo outer screen (not under the camera strip); in the header elsewhere */
+.pdnav .pdedit { display: none !important; }
+body[data-layout="rail"] .pdnav .pdedit { display: inline-flex !important; align-items: center; justify-content: center; }
+body[data-layout="rail"] .pdhead .hactions { display: none !important; }

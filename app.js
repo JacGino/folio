@@ -375,6 +375,16 @@ function recIcon(rec, size = 20) {
 
 // ---------- left menu (Notion style); the Duo outer screen has none ----------
 const sideOpenSecs = { recents: false, favs: true, private: true };
+/** swipe left on the open menu (or the dimmed page beside it) to close it */
+function sideSwipe(el) {
+  let x0 = null, y0 = 0, dx = 0;
+  el.addEventListener('touchstart', e => { if (layoutMode() === 'wide' || !document.body.classList.contains('side-open')) return; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; }, { passive: true });
+  el.addEventListener('touchmove', e => { if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (Math.abs(dy) > Math.abs(dx) * 1.2) { x0 = null; const s = document.getElementById('side'); if (s) s.style.transform = ''; return; } // scrolling the list
+    if (dx < 0) { const s = document.getElementById('side'); if (s) { s.style.transition = 'none'; s.style.transform = `translateX(${dx}px)`; } } }, { passive: true });
+  const end = () => { if (x0 == null) return; x0 = null; const s = document.getElementById('side'); if (s) { s.style.transition = ''; s.style.transform = ''; } if (dx < -60) toggleSide(false); };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+}
 export function toggleSide(force) {
   const b = document.body;
   if (layoutMode() === 'wide') { b.classList.toggle('side-closed', force === undefined ? undefined : !force); try { localStorage.setItem('folio-side', b.classList.contains('side-closed') ? 'closed' : 'open'); } catch {} }
@@ -698,6 +708,7 @@ function trashScreen() {
 export async function boot() {
   try { if (localStorage.getItem('folio-side') === 'closed') document.body.classList.add('side-closed'); } catch {}
   document.body.append(h('div', { id: 'app' }, h('div', { id: 'scrim', onclick: () => toggleSide(false) }), h('nav', { id: 'side', 'aria-label': 'Workspace' }), h('main', { id: 'main' }), h('div', { id: 'divider', role: 'separator', 'aria-label': 'Drag to resize. Drag to the edge to open full.', onpointerdown: dragDivider }), h('section', { id: 'pane', 'aria-label': 'Selected task' })), h('div', { id: 'fnav' }));
+  sideSwipe(document.getElementById('side')); sideSwipe(document.getElementById('scrim'));
   window.__folioStep = 'storage'; await D.load(); S.persist(); await loadFont(); E.ensureAll(); D.clearHistory();
   // changes arriving from another device wait while you are typing or have an editor open, so nothing closes under your finger
   const editing = () => { const a = document.activeElement; return !!(a && a !== document.body && (a.matches('input, textarea, select, [contenteditable="true"]'))) || !!document.querySelector('.cellpop, .sheet, .menu, .gmodal'); };
