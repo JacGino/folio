@@ -355,7 +355,14 @@ function actions(row, info, w, res) {
     btn('export', 'Export PDF', () => exportPdf(row, info, w)),
     btn('page', 'Long Text (.txt)', () => longTextSheet(row, info, w)),
     btn('history', `Calculation History (${n})`, () => historySheet(row, info)),
-    btn('pages', 'Duplicate', () => { w.loadedId = null; touch(w); toast('Copied as a new unsaved calculation'); render(); }));
+    btn('pages', 'Duplicate', () => { w.loadedId = null; touch(w); toast('Copied as a new unsaved calculation'); render(); }),
+    // Reset: a clean calculator from the customer's details (charge items, quantities and additional items cleared); saved calculations and the Long Text you typed stay
+    btn('undo', 'Reset', async () => {
+      if (!await confirmBox('Reset the calculator? The charge items, quantities and additional items are cleared. Saved calculations and the Long Text stay.', 'Reset')) return;
+      const fresh = fromCustomer(row); if (w.inputs.lt) fresh.inputs.lt = w.inputs.lt;
+      // what the Overview shows from here (Applied Load, No of Unit, existing capacity) stays as it is: Reset only touches the calculator
+      for (const k of ['applied', 'existing', 'upgrade', 'units', 'unitsAuto']) if (w.inputs[k] !== undefined) fresh.inputs[k] = w.inputs[k]; fresh.inputs.extras = []; fresh.loadedId = null; touch(fresh);
+      WORK.set(row.id, fresh); toast('Calculator reset'); render(); }));
 }
 const label = c => c ? `v${D.val(c, 'version')} · ${D.val(c, 'status')}` : '';
 function save(row, info, w, status) {

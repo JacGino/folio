@@ -21,7 +21,7 @@ import { focusScreen, focusCounts, ecparArchiveScreen } from './focus.js';
 import { setKpiRules } from './kpi.js';
 import { timelineScreen, boardScreen, reportsScreen, kpiScreen, pageHead } from './views.js';
 import { projectsScreen, projectScreen, newProjectSheet, dueTaskList } from './project.js';
-import { homeScreen, activityScreen, soonScreen } from './home.js';
+import { homeScreen, activityScreen, soonScreen, QUICK } from './home.js';
 
 export const state = { route: [], pane: null, ctx: {} };
 
@@ -76,8 +76,9 @@ function textRow() {
 }
 
 // ---------- button colour (per device, ⋯ → Button colour): the main action buttons (Save, Create project, Confirm…) ----------
-export const BTN_COLOURS = [['blue', 'Blue', '#1F72C4'], ['brown', 'Brown', '#7B5B45'], ['green', 'Green', '#2E7D4F'], ['teal', 'Teal', '#0F7477'],
-  ['purple', 'Purple', '#6A4DB0'], ['rose', 'Rose', '#B23F68'], ['orange', 'Orange', '#B0560B'], ['graphite', 'Graphite', '#3A3A3C']];
+// medium shades (not dark), still readable with white text
+export const BTN_COLOURS = [['blue', 'Blue', '#3D8BD9'], ['brown', 'Brown', '#A27E62'], ['green', 'Green', '#3F9E68'], ['teal', 'Teal', '#2A9799'],
+  ['purple', 'Purple', '#8C70CF'], ['rose', 'Rose', '#CF5E88'], ['orange', 'Orange', '#D9792B'], ['graphite', 'Graphite', '#76767C']];
 let btnColour = ''; try { btnColour = localStorage.getItem('folio-btn') || ''; } catch {}
 function applyBtn() { const c = BTN_COLOURS.find(x => x[0] === btnColour); const st = document.documentElement.style; if (c) st.setProperty('--btn', c[2]); else st.removeProperty('--btn'); }
 applyBtn();
@@ -133,6 +134,7 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
   };
   const photo = (field, label) => () => pickImage(async f => { const ref = await Sync.addFile(null, f); Sync.soon(); D.update(rec.id, { [field]: ref }); render(); }, { max: field === 'cover' ? 2000 : 800 });
   const body = h('div', { class: 'actions' },
+    QUICK.hash === location.hash && QUICK.list.length ? grp(QUICK.list.map(q => act(q.icon, q.label, q.run))) : null, // the page's quick actions (New Project, Add ECX, Resubmit…)
     h('div', { class: 'agrp fonts' }, fontCard('default', 'Default', '-apple-system, sans-serif'), fontCard('serif', 'Serif', 'var(--serif)'), fontCard('mono', 'Mono', 'var(--mono)')),
     h('div', { class: 'agrp' }, textRow(), btnRow()),
     extra.length ? grp(extra.map(e => act(e.icon || 'chevr', e.label, e.run))) : null,

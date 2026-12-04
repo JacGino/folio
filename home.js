@@ -318,13 +318,15 @@ export function logSheet(row) {
     h('label', { class: 'flabel' }, h('span', {}, 'Type'), type), h('label', { class: 'flabel' }, h('span', {}, 'Description'), txt), h('button', { class: 'btn primary block', type: 'submit' }, 'Save')), { done: 'Cancel', float: true });
 }
 /** Quick Actions: small buttons at the top right of the page header (shared look with the Focus pages) */
-export const quickBtn = (ic, label, run) => h('button', { class: 'qs', type: 'button', title: label, 'aria-label': label, onclick: run }, icon(ic, 16), h('span', {}, label));
+export const quickBtn = (ic, label, run) => ({ icon: ic, label, run }); // shown inside ⋯ (More options), not as buttons in the header
+/** the page's quick actions, for the ⋯ menu (kept per page address) */
+export const QUICK = { hash: '', list: [] };
 /** menu, back and forward as round buttons in the cover (top-left), like the buttons on the right; replaces the floating bar on phones, the Duo inner screen and iPad */
 export const heroNav = () => h('div', { class: 'hnav', role: 'toolbar', 'aria-label': 'Navigation' },
   h('button', { class: 'hbtn glass', 'aria-label': 'Show or hide the menu', onclick: () => toggleSide() }, icon('sidebar', 19)),
   h('button', { class: 'hbtn glass', 'aria-label': 'Back', onclick: () => back() }, icon('arrowl', 19)),
   h('button', { class: 'hbtn glass', 'aria-label': 'Forward', onclick: () => history.forward() }, icon('arrowr', 19)));
-export const quickBar = btns => h('div', { class: 'qbar', role: 'toolbar', 'aria-label': 'Quick actions' }, btns);
+export const quickBar = btns => { QUICK.hash = location.hash; QUICK.list = btns.filter(Boolean); return null; };
 function quickActions() {
   const qa = quickBtn;
   return quickBar([

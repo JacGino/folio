@@ -2655,3 +2655,12 @@ html.kbup .sheet.ltfull { height: calc(var(--vvh, 100vh) * .96 / var(--zoom, 1))
 .ccadd p { margin: 0; }
 .cchide { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .cchide .ccbtn { display: inline-flex; align-items: center; gap: 6px; }
+/* floating navigation: thin icons; the selected one wears the button colour (brown, like + New Project) */
+#fnav .b svg, #fnav .b svg * { stroke-width: 1.5 !important; }
+#fnav .b[aria-current="page"], #fnav .b.on, body #fnav .b[aria-current="page"] { background: linear-gradient(180deg, color-mix(in srgb, var(--btnc) 86%, #fff), var(--btnc)) !important; color: #fff !important; box-shadow: 0 1px 3px rgba(80, 50, 30, 0.25), inset 0 1px 1px rgba(255,255,255,0.22) !important; }
+@media (prefers-color-scheme: dark) { #fnav .b[aria-current="page"], #fnav .b.on { background: linear-gradient(180deg, color-mix(in srgb, var(--btnc) 86%, #fff), var(--btnc)) !important; color: #fff !important; } }
+
+/* one button colour everywhere (Button colour in ⋯ picks it; medium brown when none is picked) */
+:root { --btnc: var(--btn, #A27E62); }
+.hnew { background: linear-gradient(180deg, color-mix(in srgb, var(--btnc) 86%, #fff), var(--btnc)) !important; }
+.gbtn.primary, .ccbtn.primary { background: var(--btnc); border-color: var(--btnc); }
