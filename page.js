@@ -218,7 +218,7 @@ function adjust(el, rec, kind) {
   const bar = h('div', { class: 'adjbar glass' }, h('span', {}, isCover ? 'Drag to move · drag the bottom edge to resize' : 'Drag to move · drag the corner to resize'),
     h('button', { class: 'btn', type: 'button', onclick: e => { e.stopPropagation(); reset(); } }, 'Reset'),
     h('button', { class: 'btn primary', type: 'button', onclick: e => { e.stopPropagation(); done(); } }, 'Done'));
-  el.classList.add('adjust'); el.append(handle); (isCover ? el : el.parentElement).append(bar);
+  el.classList.add('adjust'); el.append(handle); if (document.body.dataset.layout === 'rail') { bar.classList.add('adjfloat'); document.body.append(bar); } else (isCover ? el : el.parentElement).append(bar); // Duo: the bar floats at the bottom, clear of the Wi-Fi strip
   const stopClick = e => { if (e.target.closest('.adjbar')) return; e.stopPropagation(); e.preventDefault(); };
   el.addEventListener('click', stopClick, true);
   const onDown = e => {

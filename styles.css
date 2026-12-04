@@ -2931,3 +2931,22 @@ body[data-layout="rail"] #main .cover .chg { top: calc(max(env(safe-area-inset-t
 body[data-layout="rail"] #main .hero > .cover .chg { left: 12px !important; }
 /* Long Text ✕: bottom right, where + sits on the other pages */
 body[data-layout="rail"] .sheet.ltfull .ltclose { top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 14px) !important; right: var(--fr, 22px) !important; }
+/* Duo screens (Dec 5): ‹ Back is gone (swipe to go back); the whole column sits at the bottom right, + on the same line as
+   the Long Text ✕ */
+body[data-layout="rail"] .topbar .tpill:has([aria-label="Back"]) { display: none !important; }
+#xprobe { top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 14px) !important; }
+#fplate { z-index: 40 !important; }
+body[data-layout="rail"] #main :is(.vtools, .hero-in, .hero-a, .fhead-in, .fhead-a, .chead, .hero, .fhead):has(.hbtn[aria-label="More options"], .vtools .hbtn, .ftools, .dfilter) { z-index: 50 !important; }
+body[data-layout="rail"] .pdnav, body[data-layout="rail"] .pdnav .pdnav-a { z-index: 50 !important; }
+/* the photo / cover adjust bar: at the bottom, left of the buttons, so Reset and Done are both easy to tap */
+body[data-layout="rail"] .adjbar.adjfloat { position: fixed !important; z-index: 95; left: 12px !important; right: calc(var(--fr, 22px) + 62px) !important; top: auto !important;
+  bottom: calc(env(safe-area-inset-bottom) + 14px) !important; transform: none !important; max-width: none !important; white-space: normal; flex-wrap: wrap; justify-content: flex-end; padding: 8px 8px 8px 14px; border-radius: 22px; }
+body[data-layout="rail"] .adjbar.adjfloat span { flex: 1 1 100%; white-space: normal; }
+body[data-layout="rail"] #main { isolation: isolate; } /* same layering on every browser: the plate and the buttons share the page's layer */
+/* Duo screens: Properties and Sort move into ⋯ too (kept hidden at ⋯'s spot so their menus open there); Filter stays in the pill */
+body[data-layout="rail"] #main :is(.vtools, .ftools) :is([aria-label="Properties"], [aria-label="Sort projects"]) { position: fixed !important; visibility: hidden !important; pointer-events: none !important; bottom: var(--pb) !important; top: auto !important; }
+body[data-layout="rail"] #main .vtools [aria-label="Filter projects"] { bottom: calc(var(--pb) + 46px) !important; border-radius: 25px 25px 0 0 !important; }
+body[data-layout="rail"]:has(#main .vtools [aria-label="Properties"]) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 108px) !important; }
+body[data-layout="rail"]:has(#main .ftools) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 108px) !important; }
+body[data-layout="rail"] #main .ftools { height: 50px !important; padding-top: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+body[data-layout="rail"][data-layout]:is(:has(#main .ftools), :has(#main .vtools [aria-label="Properties"])) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 108px) !important; }
