@@ -246,7 +246,14 @@ function layout() {
   // remember the inner screen once it is recognised, so a rotation that briefly reports odd sizes keeps the same layout
   try { const k = 'folio-duo-inner', mem = localStorage.getItem(k), key = sw + 'x' + sh; if (duoScreen) { if (mem !== key) localStorage.setItem(k, key); } else if (mem && mem === key) duoScreen = true; } catch {}
   const duoInner = (duoScreen && Math.max(w, hgt) >= 560) || (mode === 'split' && Math.max(w, hgt) < 1000 && Math.min(w, hgt) >= 600);
+  const wasRail = mode === 'rail';
   if (duoInner) mode = 'rail'; b.dataset.duo = duoInner ? 'inner' : (mode === 'rail' ? 'outer' : '');
+  // every device uses the Duo floating layout; the iPhone gets the floating buttons as a horizontal bar at the bottom
+  const iphone = !duoInner && sw > 0 && sw < 500 && sh / sw >= 1.8; // an iPhone (tall and narrow screen), held either way round
+  b.dataset.device = iphone ? 'phone' : duoInner || wasRail ? 'duo' : mode === 'phone' ? 'phone' : mode === 'split' ? 'pad' : 'pc';
+  if (iphone) b.dataset.duo = 'outer';
+  if (!duoInner && !wasRail && !iphone) b.dataset.duo = mode === 'phone' ? 'outer' : 'inner'; // iPad and PC look like the Duo inner screen, the iPhone like its outer screen
+  mode = 'rail';
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
     b.dataset.layout = mode; b.dataset.orient = hgt > w ? 'portrait' : 'landscape';
     // Duo outer screen and Duo inner screen held upright: actions top-right, menu as a bar at the bottom
@@ -289,7 +296,7 @@ export function openTask(id) {
   const focus = ['list', 'db', 'archive', 'tracker'].includes(state.route[0]);
   if (!focus && rec && kd && rec.k === 'row' && D.val(rec, 'db') === kd.id) { go('#/project/' + id); return; }
   const m = layoutMode();
-  if ((m === 'split' || m === 'wide' || document.body.dataset.duo === 'inner') && ['list', 'db', 'archive', 'tracker'].includes(state.route[0])) { state.pane = id; render(); }
+  if ((m === 'split' || m === 'wide' || document.body.dataset.duo === 'inner' || ['pad', 'pc'].includes(document.body.dataset.device)) && ['list', 'db', 'archive', 'tracker'].includes(state.route[0])) { state.pane = id; render(); }
   else go('#/r/' + id);
 }
 export function back() { if (history.length > 1) history.back(); else go('#/home'); }
@@ -310,7 +317,7 @@ const PLATE_SEL = '#fnav .pill:has([aria-label="Menu"]), #fnav .colmore, .pdnav 
  *  the strip's room comes from the screen's safe area, so when iOS changes it the column follows on the next check */
 function placeBack() {
   const B = document.body;
-  if (B.dataset.layout !== 'rail') { B.style.removeProperty('--colshift'); return; }
+  if (B.dataset.layout !== 'rail' || B.dataset.device === 'phone') { B.style.removeProperty('--colshift'); return; }
   let probe = document.getElementById('xprobe'); if (!probe) { probe = document.createElement('i'); probe.id = 'xprobe'; probe.setAttribute('aria-hidden', 'true'); B.append(probe); }
   const target = probe.getBoundingClientRect().top, s0 = parseFloat(B.style.getPropertyValue('--colshift')) || 0;
   const plus = document.querySelector('#fnav .rcol > .pill:has([aria-label="Search"])')?.getBoundingClientRect(); // the lowest piece (🔍) sits on the line
@@ -323,8 +330,17 @@ function placePlate() {
   if (document.body.dataset.layout !== 'rail') { if (pl) pl.hidden = true; return; }
   placeBack();
   const W = innerWidth; let t = 1e9, b = -1e9, l = 0, w = 0;
-  document.querySelectorAll(PLATE_SEL).forEach(e => { const r = e.getBoundingClientRect(); const fr = parseFloat(getComputedStyle(document.body).getPropertyValue('--fr')) || 22; if (!r.width || !r.height || Math.abs(W - r.right - fr) > 4) return;
-    t = Math.min(t, r.top); b = Math.max(b, r.bottom); l = r.left; w = Math.max(w, r.width); });
+  const phone = document.body.dataset.device === 'phone';
+  if (phone) { // the iPhone bar is horizontal: the capsule spans every button sitting on the bottom line (🔍 stays on its own)
+    let L = 1e9, R = -1e9;
+    const srch = document.querySelector('#fnav .rcol > .pill:has([aria-label="Search"])')?.getBoundingClientRect();
+    document.querySelectorAll(PLATE_SEL).forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || (srch && Math.abs(r.bottom - srch.bottom) > 4)) return;
+      t = Math.min(t, r.top); b = Math.max(b, r.bottom); L = Math.min(L, r.left); R = Math.max(R, r.right); });
+    l = L; w = R - L;
+  } else {
+  const fr = parseFloat(getComputedStyle(document.body).getPropertyValue('--fr')) || 22; // read once, not per button
+  document.querySelectorAll(PLATE_SEL).forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || Math.abs(W - r.right - fr) > 4) return;
+    t = Math.min(t, r.top); b = Math.max(b, r.bottom); l = r.left; w = Math.max(w, r.width); }); }
   // inside the page's own layer (iOS makes the scrolling page one), so it sits under the buttons
   const host = document.getElementById('main') || document.body; if (!pl || pl.parentElement !== host) { pl = pl || document.createElement('div'); pl.id = 'fplate'; pl.setAttribute('aria-hidden', 'true'); host.append(pl); }
   if (b <= t || document.body.classList.contains('side-open')) { pl.hidden = true; return; }
@@ -413,7 +429,7 @@ function renderNow() {
   if (same) main.scrollTop = scroll;
   // side pane
   const pane = $('#pane'), m = layoutMode();
-  const paneOn = state.pane && D.live(state.pane) && (m === 'split' || m === 'wide' || document.body.dataset.duo === 'inner') && !['r', 'p', 'settings'].includes(r[0]); // the Duo inner screen keeps its split pane
+  const paneOn = state.pane && D.live(state.pane) && (m === 'split' || m === 'wide' || document.body.dataset.duo === 'inner' || ['pad', 'pc'].includes(document.body.dataset.device)) && !['r', 'p', 'settings'].includes(r[0]); // the Duo inner screen keeps its split pane
   app.classList.toggle('has-pane', !!paneOn);
   pane.replaceChildren(); if (paneOn) pane.append(renderRow(state.pane, { inPane: true }));
   renderSide(); renderNav();

@@ -3135,3 +3135,42 @@ body[data-layout="rail"] .sheet:not(.ltfull):not(.fviewfs) > header h2 { white-s
 @container cctable (max-width: 640px) { .ccxr { grid-template-columns: repeat(3, minmax(0, 1fr)) 34px !important; grid-template-areas: "d d d x" "r m q ." "u a a ." !important; } .ccxr .amt { text-align: right; } }
 /* top blur strip removed (it did not work on the device) */
 body[data-duo="inner"][data-orient="portrait"]::before { content: none !important; display: none !important; }
+/* no grey divider lines or gaps in pop-up menus */
+.menu .sep, body[data-layout] .menu .sep { display: none !important; height: 0 !important; background: none !important; border: 0 !important; margin: 0 !important; }
+.plpick button { border-bottom: 0 !important; }
+/* no grey divider lines between rows in pop-ups (sheets and menus) */
+:is(.sheet, .menu) :is(.arow + .arow, .eprow + .eprow) { box-shadow: none !important; }
+:is(.sheet, .menu) :is(.mlist li, .plpick button, hr.sep) { border-bottom: 0 !important; }
+:is(.sheet, .menu) hr { display: none !important; }
+:is(.sheet, .menu) :is(.grow, .hubitem, .hfeed li, .kv, .rel button, .trow, .rr, .dlist li, .alog li, .dtrow, .drow, .cday-list button, .flist, .frow, .ccr, .cchr, .cctable, .gtr, .rrow, .prw, .rjr, .pvrow, .crow, .ckl-i, .aplr, .earow, .task) { border-top: 0 !important; border-bottom: 0 !important; }
+:is(.sheet, .menu) .hfeed li + li { box-shadow: none !important; }
+
+/* ===== iPhone: the same floating layout as the Duo, with the floating buttons as a horizontal bar at the bottom =====
+   left → right: ☰ · ⋯ · +  (one capsule)  then 🔍 on its own */
+body[data-device="phone"] { --fr: 16px; --bb: calc(env(safe-area-inset-bottom) + 12px); --colshift: 0px !important; }
+body[data-device="phone"]:not(#z):not(#z) :is(#fnav .pill:has([aria-label="Menu"]), #fnav .colmore, #fnav .rcol > .colmore, #main .hbtn[aria-label="More options"], #main :is(.vtools, .ftools) :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Sort projects"], [aria-label="Year"]), #main .ftools, #main .chead .dfilter, #fnav .rcol > .pill:has([aria-label="New project"]), #fnav .rcol > .pill:has([aria-label="Search"])) {
+  position: fixed !important; top: auto !important; left: auto !important; bottom: var(--bb) !important; translate: none !important; transform: none !important;
+  width: 50px !important; height: 50px !important; margin: 0 !important; flex-direction: row !important; }
+body[data-device="phone"]:not(#z):not(#z) #fnav .rcol > .pill:has([aria-label="Search"]) { right: var(--fr) !important; border-radius: 25px !important; }
+body[data-device="phone"]:not(#z):not(#z) #fnav .rcol > .pill:has([aria-label="New project"]) { right: calc(var(--fr) + 62px) !important; border-radius: 0 25px 25px 0 !important; }
+body[data-device="phone"]:not(#z):not(#z) :is(#fnav .colmore, #fnav .rcol > .colmore, #main .hbtn[aria-label="More options"], #main :is(.vtools, .ftools) :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Sort projects"], [aria-label="Year"]), #main .ftools, #main .chead .dfilter) { right: calc(var(--fr) + 112px) !important; border-radius: 0 !important; }
+body[data-device="phone"]:not(#z):not(#z) #fnav .pill:has([aria-label="Menu"]) { right: calc(var(--fr) + 162px) !important; border-radius: 25px 0 0 25px !important; }
+body[data-device="phone"] #fplate { border-radius: 25px !important; }
+/* the page scrolls clear of the bar */
+body[data-device="phone"] #main { padding-bottom: calc(env(safe-area-inset-bottom) + 84px) !important; }
+body[data-device="phone"] #main .ccsave, body[data-device="phone"] .sheet.ltfull .ccsave { padding-right: 0 !important; }
+/* menus and pop-ups open above the bar, full width */
+body[data-device="phone"]:not(#z) .menu { left: 12px !important; right: 12px !important; width: auto !important; min-width: 0 !important; top: auto !important; translate: none !important;
+  bottom: calc(var(--bb) + 60px) !important; max-height: calc(100dvh - env(safe-area-inset-top) - var(--bb) - 90px) !important; overflow-y: auto; }
+body[data-device="phone"]:not(#z) .sheet-back:not(.ltfullback), body[data-device="phone"]:not(#z) .sheet-back.float { padding-left: 12px !important; padding-right: 12px !important; padding-bottom: calc(var(--bb) + 60px) !important; }
+body[data-device="phone"] #qsearch { left: 12px !important; right: 12px !important; translate: none !important; width: auto !important; bottom: calc(var(--bb) + 60px) !important; }
+body[data-device="phone"] .adjbar.adjfloat { right: 12px !important; }
+/* project pages: their own ☰ and ⋯ sit in the same capsule */
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdnav-a { position: fixed !important; top: auto !important; left: auto !important; right: calc(var(--fr) + 112px) !important; bottom: var(--bb) !important;
+  flex-direction: row !important; gap: 0 !important; translate: none !important; transform: none !important; height: 50px !important; }
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdnav-a > * { position: static !important; margin: 0 !important; width: 50px !important; height: 50px !important; translate: none !important; }
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdmenu { border-radius: 25px 0 0 25px !important; }
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdpill { border-radius: 0 !important; }
+/* iPhone: while the keyboard is up the bar steps aside, so it never sits on the shortcut bar or the field you type in */
+html.kbup body[data-device="phone"]:not(#z):not(#z) :is(#fnav, #fplate, .pdnav .pdnav-a) { visibility: hidden !important; pointer-events: none !important; }
+html.kbup body[data-device="phone"] #qsearch { bottom: calc(env(safe-area-inset-bottom) + 12px) !important; }

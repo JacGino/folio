@@ -210,7 +210,7 @@ export function menu(anchor, items, { width = 240 } = {}) {
   closeMenus();
   const r = anchor.getBoundingClientRect();
   const m = h('div', { class: 'menu', role: 'menu', style: { width: width + 'px' } },
-    items.map(it => it === '-' ? h('div', { class: 'sep' }) : it.el ? it.el :
+    items.filter(it => it && it !== '-').map(it => it === '-' ? h('div', { class: 'sep' }) : it.el ? it.el :
       h('button', { role: 'menuitem', class: it.danger ? 'danger' : '', onclick: () => { closeMenus(); it.run(); } },
         it.icon ? icon(it.icon, 16) : null, h('span', {}, it.label), it.checked ? icon('check', 16, 'chk') : null)));
   document.body.append(m);
