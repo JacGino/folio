@@ -171,6 +171,9 @@ export async function editRejectionFlow(rec, reasons) {
 // =====================================================================================
 // Projects page
 // =====================================================================================
+/** search the projects table by customer, reference or address (the 🔍 button) */
+export function setProjectQuery(q) { pq = q; pshow = 50; }
+export const projectQuery = () => pq;
 export function setProjectFilter({ cat = '' } = {}) { pcat = cat; ptab = 'all'; pq = ''; pstat = ''; pdue = ''; pfil = []; }
 let pq = '', ptab = 'all', pcat = '', pstat = '', pdue = '', psort = 'due', pshow = 50, pcol = null, pfil = [], pyear = 'all';
 // the chosen sort (menu or column header) is kept on this device, so it stays after closing and reopening the app
@@ -304,12 +307,13 @@ function projectMenu(anchor, row) {
     ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' ? [ // Duo screens: Undo and Redo live here
       ...(D.canUndo() ? [{ label: 'Undo', icon: 'undo', run: doUndo }] : []), ...(D.canRedo() ? [{ label: 'Redo', icon: 'redo', run: doRedo }] : []), ...(D.canUndo() || D.canRedo() ? ['-'] : [])] : []),
     ...(state.route[0] === 'project' ? [{ label: 'Notifications', icon: 'bell', run: () => go('#/inbox') }, '-'] : []),
-    ...(state.route[0] === 'project' ? (pa => (pa = pa.filter(a => a.label.toLowerCase() !== 'edit project')).length ? [...pa.map(a => ({ el: h('button', { role: 'menuitem', class: a.danger ? 'danger' : '', onclick: () => { closeMenus(); setTimeout(a.run, 60); } }, (a.svg.setAttribute('width', 16), a.svg.setAttribute('height', 16), a.svg), h('span', {}, a.label)) })), '-'] : [])(pageActs()) : []), // Duo: this tab's own buttons
-    ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' && state.route[2] !== 'survey' ? [{ label: 'Open site survey', icon: 'target', run: () => go(`#/project/${row.id}/survey`) }] : []), // Duo: moved here from the Overview's Project Progress
-    { label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) },
+    ...(state.route[0] === 'project' ? (pa => (pa = pa.filter(a => a.label.toLowerCase() !== 'edit project')).length ? [...pa.map(a => ({ el: h('button', { role: 'menuitem', class: a.danger ? 'danger' : '', disabled: a.off ? true : null, title: a.off ? 'Choose the Category, Method and Scope first' : null, onclick: () => { closeMenus(); setTimeout(a.run, 60); } }, (a.svg.setAttribute('width', 16), a.svg.setAttribute('height', 16), a.svg), h('span', {}, a.label)) })), '-'] : [])(pageActs()) : []), // Duo: this tab's own buttons
+    ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' && !(state.route[2] && state.route[2] !== 'overview') ? [{ label: 'Open site survey', icon: 'target', run: () => go(`#/project/${row.id}/survey`) }] : []), // Duo: moved here from the Overview's Project Progress
+    ...(state.route[0] === 'project' && state.route[2] && state.route[2] !== 'overview' ? [] : [ // inside a project: only on the Overview tab
+    ...(state.route[0] === 'project' ? [] : [{ label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) }]),
     { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) },
-    { label: info.archived ? 'Restore from archive' : 'Archive', icon: 'archive', run: () => { archive(row, !info.archived); toast(info.archived ? 'Restored' : 'Archived. Its history is kept.'); render(); } },
-    { label: 'Notes and comments page', icon: 'page', run: () => go('#/r/' + row.id) }, '-',
+    { label: info.archived ? 'Restore from archive' : 'Archive', icon: 'archive', run: () => { archive(row, !info.archived); toast(info.archived ? 'Restored' : 'Archived. Its history is kept.'); render(); } }, ]),
+    '-',
     { label: 'Move to Trash', icon: 'trash', danger: true, run: async () => { if (await confirmBox('Move ' + DB.title(row) + ' to Trash? You can restore it from Trash.', 'Move to Trash')) { D.trash(row.id); render(); } } }]);
 }
 

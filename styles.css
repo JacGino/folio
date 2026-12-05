@@ -3022,7 +3022,7 @@ body[data-layout="rail"] #main .msurvey { display: none !important; } /* Duo: "O
 body[data-layout="rail"]:not(.tedit) #main .tabstack .phbar .hnew, body[data-layout="rail"]:not(.tedit) #main .tlist .trow .c-act[aria-label^="More for"] { display: none !important; }
 body[data-layout="rail"] #main .ssdone { display: none !important; } /* Duo: Mark completed lives in ⋯ on the Site Survey tab */
 /* Duo screens: page and section buttons live in ⋯ (bottom right); the page shows none of them */
-body[data-layout="rail"] #main :is(.phbar button, .hnew, .ccsave button, .ccacts button, .rbtn, .pcard .sbtn, .aplhead .apladd, .icloud .btn, .vtools .sbtn, .ccinfo .link) { display: none !important; }
+body[data-layout="rail"] #main :is(.phbar button:not(.val):not(.fv):not(.ebtn):not(.tag):not(.ecxno):not([aria-label^="ECX"]):not([aria-label^="ECPAR"]), .hnew, .ccsave button, .ccacts button, .rbtn, .pcard .sbtn, .aplhead .apladd, .icloud .btn, .vtools .sbtn, .ccinfo .link) { display: none !important; }
 body[data-layout="rail"] #main :is(.ccsave, .ccacts) { display: none !important; }
 body[data-layout="rail"] #main .c-act[aria-label^="More for"] { display: none !important; }
 body[data-layout="rail"] #main .pcard [aria-label="Add file"] { display: none !important; }
@@ -3046,3 +3046,62 @@ body[data-layout="rail"] .sheet.has-sacts header .link { visibility: hidden; }
 body[data-layout="rail"] .sheet.float .sheet-body .sacts { position: sticky; bottom: 6px; z-index: 3; }
 body[data-layout="rail"] .sheet.float .sheet-body .sacts > :last-child { position: static !important; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 body[data-layout="rail"] .sacts > .sclose { align-self: stretch; height: auto !important; min-height: 0; box-shadow: 0 6px 18px rgba(0,0,0,.12); font-weight: 600; }
+/* floating pop-ups: never taller than ~80% of the screen; the form scrolls, the Close / main buttons sit in a footer below it */
+.sheet.has-sacts { display: flex; flex-direction: column; }
+.sheet.has-sacts > .sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sheet.has-sacts > .sacts { flex: none; padding: 10px 20px 16px; }
+.sheet.has-sacts > .sacts > :last-child { width: auto; }
+body[data-layout="rail"] .sheet-back.float .sheet { max-height: 80vh !important; max-height: 80dvh !important; }
+body[data-layout="rail"] .sheet.float .sheet-body .sacts { position: static; }
+body[data-layout="rail"] .sheet.has-sacts header { grid-template-columns: 0 1fr 0 !important; padding-left: 20px !important; }
+.menu button[disabled], .arow[disabled] { opacity: .4; pointer-events: none; }
+.sheet.has-sacts > .sacts { padding: 10px 16px 16px !important; }
+/* Duo inner screen held upright: a frosted strip under the status bar, so the page blurs as it scrolls beneath it (like the Claude app) */
+body[data-duo="inner"][data-orient="portrait"]::before { content: ''; position: fixed; z-index: 70; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 14px); pointer-events: none;
+  background: linear-gradient(180deg, rgba(248,248,250,.72) 0%, rgba(248,248,250,.45) 70%, rgba(248,248,250,0) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 65%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 65%, transparent 100%); }
+@media (prefers-color-scheme: dark) { body[data-duo="inner"][data-orient="portrait"]::before { background: linear-gradient(180deg, rgba(20,20,22,.7) 0%, rgba(20,20,22,.4) 70%, rgba(20,20,22,0) 100%); } }
+body.side-open[data-duo="inner"]::before { display: none; }
+/* Duo: a page without its own ⋯ gets one in the column, at the same spot (above 🔍); page tools (Add block, Attach file, Undo) live in it */
+body[data-layout="rail"] #fnav .ptools { display: none !important; }
+#fnav .colmore { display: none; }
+body[data-layout="rail"] #fnav .rcol > .colmore { display: flex !important; position: fixed !important; right: var(--fr, 22px) !important; bottom: var(--pb) !important; height: 46px !important; width: 50px !important;
+  padding: 0 !important; margin: 0 !important; align-items: center; justify-content: center; border-radius: 0 !important; translate: 0 var(--colshift, 0px);
+  background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body[data-layout="rail"]:has(#main .hbtn[aria-label="More options"], .pdnav) #fnav .rcol > .colmore { display: none !important; }
+@media print {
+  #ccprint.budget { font: 10.5pt/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1b1b1b; }
+  #ccprint.budget .bhead { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2pt solid #1b1b1b; padding-bottom: 8pt; margin-bottom: 10pt; }
+  #ccprint.budget h1 { font-size: 20pt; letter-spacing: .2pt; margin: 0; } #ccprint.budget .sub { color: #555; font-size: 10.5pt; }
+  #ccprint.budget .stamp { border: 1.5pt solid #9a2b2b; color: #9a2b2b; font-weight: 700; font-size: 10pt; padding: 4pt 8pt; border-radius: 4pt; text-align: center; }
+  #ccprint.budget .stamp small { display: block; font-weight: 500; font-size: 8pt; }
+  #ccprint.budget table.meta th { width: 14%; color: #555; font-weight: 600; border: 0; padding: 2pt 4pt; } #ccprint.budget table.meta td { border: 0; padding: 2pt 4pt; width: 36%; }
+  #ccprint.budget .intro { margin: 10pt 0; }
+  #ccprint.budget .items th { background: #f2f0ec; border-bottom: 1pt solid #999; } #ccprint.budget .items .n { width: 7%; text-align: center; color: #555; }
+  #ccprint.budget .items .grp td { font-weight: 700; background: #fafaf8; padding-top: 6pt; } #ccprint.budget .items .q { color: #666; font-size: 9pt; }
+  #ccprint.budget .tot { width: 100%; } #ccprint.budget .tot .g th { text-align: right; font-size: 12pt; } #ccprint.budget .tot .g td { width: 22%; font-size: 13pt; }
+  #ccprint.budget .notes { margin-top: 12pt; font-size: 9pt; color: #333; } #ccprint.budget .notes h2 { font-size: 10.5pt; margin: 0 0 3pt; } #ccprint.budget .notes ol { padding-left: 14pt; margin: 0; }
+  #ccprint.budget .sign { display: flex; gap: 30pt; margin-top: 28pt; } #ccprint.budget .sign div { flex: 1; } #ccprint.budget .sign span { font-size: 9pt; color: #555; } #ccprint.budget .sign i { display: block; border-bottom: .75pt solid #333; height: 22pt; }
+}
+/* 🔍 quick search: a floating field at the bottom that filters the projects table as you type */
+#qsearch { position: fixed; z-index: 96; left: 12px; right: calc(var(--fr, 22px) + 62px); bottom: calc(env(safe-area-inset-bottom) + 14px); height: 50px; border-radius: 25px;
+  display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; background: var(--cb-bg, rgba(255,255,255,.8)); border: 1px solid var(--cb-line, rgba(0,0,0,.08));
+  box-shadow: var(--cb-shadow, 0 6px 18px rgba(0,0,0,.1)); -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%); color: var(--ink2); }
+body:not([data-layout="rail"]) #qsearch { left: 50%; right: auto; width: min(520px, calc(100vw - 32px)); translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 84px); }
+#qsearch .qsin { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; color: var(--ink); outline: none; -webkit-appearance: none; }
+#qsearch .qsx { width: 38px; height: 38px; border-radius: 19px; border: 0; background: rgba(120,120,128,.14); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+/* the ⋯ pop-up menus are a bit wider on the Duo */
+body[data-layout="rail"] .menu { min-width: min(340px, calc(100vw - 32px)) !important; }
+#qsearch .qsin::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+#qsearch { background: rgba(255,255,255,.9) !important; }
+@media (prefers-color-scheme: dark) { #qsearch { background: rgba(44,44,46,.92) !important; } }
+/* Duo column, top to bottom: one capsule ☰ · ⋯ · + — then 🔍 on its own at the very bottom */
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="New project"]) { bottom: calc(var(--pb) - 50px) !important; height: 50px !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]) { bottom: calc(var(--pb) - 112px) !important; height: 50px !important; border-radius: 25px !important;
+  background: var(--cb-bg) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow), var(--cb-shine) !important; box-sizing: border-box !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important; backdrop-filter: blur(24px) saturate(190%) !important; }
+@media print { #ccprint.budget table.meta th { width: 19%; } #ccprint.budget table.meta td { width: 31%; } #ccprint.budget table.meta tr > * { padding-top: 3pt; padding-bottom: 3pt; } }
+/* the floating ⋯ sits inside the cover; lift the cover's layer so tables below (tracker grid) never cover the button */
+body[data-layout="rail"] #main :is(.cover, .fcover, .hero, .fhead, .pdnav):has(.hbtn[aria-label="More options"], .vtools .hbtn, .ftools, .dfilter, .pdnav-a) { z-index: 50 !important; }

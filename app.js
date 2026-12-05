@@ -10,7 +10,6 @@ import { renderDb } from './table.js';
 import { popEdit } from './popedit.js';
 import { renderSettings, startupSync } from './settings.js';
 import { initLock } from './lock.js';
-import { renderSearch } from './search.js';
 import { startNotifier } from './notify.js';
 import * as Inbox from './inbox.js';
 import * as Push from './push.js';
@@ -20,7 +19,7 @@ import * as E from './entities.js';
 import { focusScreen, focusCounts, ecparArchiveScreen } from './focus.js';
 import { setKpiRules } from './kpi.js';
 import { timelineScreen, boardScreen, reportsScreen, kpiScreen, pageHead } from './views.js';
-import { projectsScreen, projectScreen, newProjectSheet, dueTaskList } from './project.js';
+import { projectsScreen, projectScreen, newProjectSheet, dueTaskList, setProjectQuery, projectQuery } from './project.js';
 import { homeScreen, activityScreen, soonScreen, QUICK } from './home.js';
 
 export const state = { route: [], pane: null, ctx: {} };
@@ -137,7 +136,7 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
   const photo = (field, label) => () => pickImage(async f => { const ref = await Sync.addFile(null, f); Sync.soon(); D.update(rec.id, { [field]: ref }); render(); }, { max: field === 'cover' ? 2000 : 800 });
   const body = h('div', { class: 'actions' },
     grp(act('bell', 'Notifications', () => go('#/inbox'), { value: alertCount() ? String(alertCount()) : '', chev: true })), // the bell lives here now
-    (() => { const pa = pageActs(); return pa.length ? grp(pa.map(a => h('button', { class: 'arow' + (a.danger ? ' danger' : ''), type: 'button', onclick: () => { s.close(); setTimeout(a.run, 220); } }, (a.svg.setAttribute('width', 20), a.svg.setAttribute('height', 20), a.svg), h('span', {}, a.label)))) : null; })(),
+    (() => { const pa = pageActs(); return pa.length ? grp(pa.map(a => h('button', { class: 'arow' + (a.danger ? ' danger' : ''), type: 'button', disabled: a.off ? true : null, onclick: () => { s.close(); setTimeout(a.run, 220); } }, (a.svg.setAttribute('width', 20), a.svg.setAttribute('height', 20), a.svg), h('span', {}, a.label)))) : null; })(),
     (() => { if (document.body.dataset.layout !== 'rail') return null; // Duo screens: Properties, Sort and Year live in ⋯ (the page keeps them hidden)
       const q = l => document.querySelector(`#main :is(.vtools, .ftools) [aria-label="${l}"]`);
       const pr = q('Properties'), so = q('Sort projects'), yb = q('Year'), later = b => () => setTimeout(() => b.click(), 220);
@@ -243,7 +242,9 @@ function layout() {
   // iPhone Duo inner screen (portrait 669×951 / landscape 951×669): same floating layout as the outer screen
   // iOS can hand the web view a smaller height in landscape (status bar on the side), so also go by the screen itself
   const sw = Math.min(screen.width || 0, screen.height || 0), sh = Math.max(screen.width || 0, screen.height || 0);
-  const duoScreen = sh > 860 && sh < 1060 && sw >= 600 && sw < 760; // the Duo inner screen (portrait or landscape — iOS can report either way round)
+  let duoScreen = sh > 860 && sh < 1100 && sw >= 600 && sw < 800; // the Duo inner screen (portrait or landscape — iOS can report either way round); iPad mini (744×1133) stays out
+  // remember the inner screen once it is recognised, so a rotation that briefly reports odd sizes keeps the same layout
+  try { const k = 'folio-duo-inner', mem = localStorage.getItem(k), key = sw + 'x' + sh; if (duoScreen) { if (mem !== key) localStorage.setItem(k, key); } else if (mem && mem === key) duoScreen = true; } catch {}
   const duoInner = (duoScreen && Math.max(w, hgt) >= 560) || (mode === 'split' && Math.max(w, hgt) < 1000 && Math.min(w, hgt) >= 600);
   if (duoInner) mode = 'rail'; b.dataset.duo = duoInner ? 'inner' : (mode === 'rail' ? 'outer' : '');
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
@@ -304,7 +305,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (renderLater &
 let rendering = false, renderAgain = false;
 /** Duo screens: the floating pill is made of separate buttons (Filter, Properties, ⋯, 🔍…). One thin outline + soft shadow
  *  is drawn around them all so they read as one glass capsule, like the Claude app's buttons. */
-const PLATE_SEL = '#fnav .pill:has([aria-label="Menu"]), .pdnav .pdmenu, #main .vtools .hbtn, #main .ftools, #main .chead .dfilter, #main .hbtn[aria-label="More options"], .pdnav .pdpill, #fnav .rcol > .pill:has([aria-label="Search"])';
+const PLATE_SEL = '#fnav .pill:has([aria-label="Menu"]), #fnav .colmore, .pdnav .pdmenu, #main .vtools .hbtn, #main .ftools, #main .chead .dfilter, #main .hbtn[aria-label="More options"], .pdnav .pdpill, #fnav .rcol > .pill:has([aria-label="New project"])';
 /** Duo screens: the whole column (‹, ☰, the pill, +) starts right under the Wi-Fi / clock strip and moves with it:
  *  the strip's room comes from the screen's safe area, so when iOS changes it the column follows on the next check */
 function placeBack() {
@@ -312,7 +313,7 @@ function placeBack() {
   if (B.dataset.layout !== 'rail') { B.style.removeProperty('--colshift'); return; }
   let probe = document.getElementById('xprobe'); if (!probe) { probe = document.createElement('i'); probe.id = 'xprobe'; probe.setAttribute('aria-hidden', 'true'); B.append(probe); }
   const target = probe.getBoundingClientRect().top, s0 = parseFloat(B.style.getPropertyValue('--colshift')) || 0;
-  const plus = document.querySelector('#fnav .rcol > .pill:has([aria-label="New project"])')?.getBoundingClientRect();
+  const plus = document.querySelector('#fnav .rcol > .pill:has([aria-label="Search"])')?.getBoundingClientRect(); // the lowest piece (🔍) sits on the line
   if (!plus || !plus.height) return;
   const sh = Math.round(target - (plus.bottom - s0)); // + sits on the same line as the Long Text ✕; everything else stacks above it
   if (sh !== s0) B.style.setProperty('--colshift', sh + 'px');
@@ -327,20 +328,30 @@ function placePlate() {
   // inside the page's own layer (iOS makes the scrolling page one), so it sits under the buttons
   const host = document.getElementById('main') || document.body; if (!pl || pl.parentElement !== host) { pl = pl || document.createElement('div'); pl.id = 'fplate'; pl.setAttribute('aria-hidden', 'true'); host.append(pl); }
   if (b <= t || document.body.classList.contains('side-open')) { pl.hidden = true; return; }
-  pl.hidden = false; Object.assign(pl.style, { top: t + 'px', left: l + 'px', width: w + 'px', height: (b - t) + 'px' });
+  pl.hidden = false; const css = `top:${t}px;left:${l}px;width:${w}px;height:${b - t}px`; if (pl.dataset.at !== css) { pl.dataset.at = css; Object.assign(pl.style, { top: t + 'px', left: l + 'px', width: w + 'px', height: (b - t) + 'px' }); } // write only when it moved
 }
-addEventListener('resize', () => requestAnimationFrame(placePlate)); setInterval(() => { if (document.body.dataset.layout === 'rail') placePlate(); }, 400);
+// light check: never while the page is scrolling (no layout reads mid-scroll), never in the background
+let scrollingUntil = 0; addEventListener('scroll', () => { scrollingUntil = Date.now() + 250; }, { capture: true, passive: true });
+addEventListener('resize', () => requestAnimationFrame(placePlate));
+setInterval(() => { if (document.body.dataset.layout === 'rail' && document.visibilityState === 'visible' && Date.now() > scrollingUntil) placePlate(); }, 600);
 /** Duo screens: every page / section action button is hidden from the page and offered in ⋯ instead (each page lists its own) */
-export const PAGE_ACTS = ['.phbar button', '.hnew', '.ccsave button', '.ccacts button', '.rbtn', '.pcard .sbtn', '.aplhead .apladd', '.icloud .btn', '.vtools .sbtn', '.ccinfo .link', '.c-act[aria-label^="More for"]', '.pcard [aria-label="Add file"]'].map(x => '#main ' + x).join(', ');
+export const PAGE_ACTS = '#fnav .ptools button, ' + ['.phbar button:not(.val):not(.fv):not(.ebtn):not(.tag):not(.ecxno):not([aria-label^="ECX"]):not([aria-label^="ECPAR"])', '.hnew', '.ccsave button', '.ccacts button', '.rbtn', '.pcard .sbtn', '.aplhead .apladd', '.icloud .btn', '.vtools .sbtn', '.ccinfo .link', '.c-act[aria-label^="More for"]', '.pcard [aria-label="Add file"]'].map(x => '#main ' + x).join(', ');
 export function pageActs() {
   if (document.body.dataset.layout !== 'rail') return [];
   const seen = new Set();
-  return [...document.querySelectorAll(PAGE_ACTS)].filter(b => !b.disabled && !b.closest('.sheet, .menu')).map(b => {
+  const all = [...document.querySelectorAll(PAGE_ACTS)].filter(b => !b.closest('.sheet, .menu'));
+  const nameOf = b => (b.getAttribute('aria-label') || b.textContent || b.title || '').replace(/\s+/g, ' ').trim();
+  const sect = b => { if (b.closest('.ccsave, .ccacts')) return ''; const c = b.closest('.card, .pcard, .cccard, section'); const t = c && c.querySelector('h2, h3, .cct, .phbar b, .phbar strong'); return t ? t.textContent.replace(/^\s*\d+\.\s*/, '').trim() : ''; };
+  return all.map(b => {
     const label = (b.getAttribute('aria-label') || b.textContent || b.title || '').replace(/\s+/g, ' ').trim();
     let lb = label; const mf = /^More for (this )?(.*)$/i.exec(label); if (mf) lb = mf[2].replace(/^./, c => c.toUpperCase()) + ' options'; // a row's ⋯ → "<name> options"
+    if (lb && all.filter(x => nameOf(x) === label).length > 1) { const sc = sect(b); if (sc) lb += ' (' + sc + ')'; } // the same button in two sections: say which
+    if (b.closest('.ccacts') && /^Reset/.test(lb)) return null; // Connection Charge: one Reset (the calculator's) is enough
+    if (b.closest('.ccsave') && /^Reset/.test(lb)) lb = 'Reset';
+    if (b.disabled && b.closest('.ccacts')) return { label: lb, svg: b.querySelector('svg')?.cloneNode(true) || icon('plus', 16), run: () => toast('Choose the Connection Charging Category, Charging Method and Scope of Work first — then Add Item opens the list.', 4200) };
     if (!lb || seen.has(lb)) return null; seen.add(lb);
     const svg = b.querySelector('svg');
-    return { label: lb, svg: svg ? svg.cloneNode(true) : icon('chevr', 16), run: () => b.click(), danger: b.classList.contains('rbtn') };
+    return { label: lb, svg: svg ? svg.cloneNode(true) : icon('chevr', 16), run: () => b.click(), danger: b.classList.contains('rbtn'), off: !!b.disabled };
   }).filter(Boolean);
 }
 export function render() {
@@ -378,7 +389,7 @@ function renderNow() {
       case 'p': main.append(renderPage(r[1])); break;
       case 'r': main.append(renderRow(r[1])); break;
       case 'pages': main.append(pagesScreen()); break;
-      case 'search': main.append(renderSearch()); break;
+      case 'search': location.replace('#/projects'); setTimeout(quickSearch, 50); return; // the Search page is gone: 🔍 searches the projects table
       case 'settings': main.append(renderSettings(r[1])); break;
       case 'trash': main.append(trashScreen()); break;
       case 'comments': main.append(commentsScreen()); break;
@@ -588,6 +599,23 @@ function topbar() {
 }
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; };
 
+// ---------- 🔍: search the projects table right away (customer name, reference no or address) ----------
+export function quickSearch() {
+  let bar = document.getElementById('qsearch');
+  if (bar) { bar.querySelector('input').focus(); return; }
+  const onTable = () => ['projects', 'tracker'].includes(state.route[0]);
+  const inp = h('input', { type: 'search', class: 'qsin', placeholder: 'Customer, reference no or address', 'aria-label': 'Search projects', enterkeyhint: 'search', autocomplete: 'off', value: projectQuery() || '' });
+  const close = (clear) => { if (clear) { setProjectQuery(''); if (onTable()) render(); } bar.remove(); document.body.classList.remove('qs-on'); };
+  let t;
+  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { setProjectQuery(inp.value.trim()); if (!onTable()) go('#/projects'); else render(); setTimeout(() => { const i = document.querySelector('#qsearch input'); if (i && document.activeElement !== i) i.focus({ preventScroll: true }); }, 30); }, 180); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') close(true); if (e.key === 'Enter') { inp.blur(); } });
+  bar = h('div', { id: 'qsearch', class: 'glass', role: 'search' }, icon('search', 18), inp,
+    h('button', { class: 'qsx', type: 'button', 'aria-label': 'Close search', onclick: () => close(true) }, icon('close', 16)));
+  document.body.append(bar); document.body.classList.add('qs-on');
+  if (!onTable()) go('#/projects');
+  requestAnimationFrame(() => inp.focus());
+}
+
 // ---------- floating navigation ----------
 function nb(label, ic, onclick, on = false) { return h('button', { class: 'b', 'aria-label': label, title: label, onclick, 'aria-current': on ? 'page' : null }, icon(ic, 20)); }
 export function renderNav() {
@@ -598,7 +626,7 @@ export function renderNav() {
     nb('Home', 'home', () => go('#/home'), r === 'home'), nb('Due Today', 'today', () => go('#/today'), r === 'today'), nb('Pending Site Survey', 'target', () => go('#/survey'), r === 'survey'),
     nb('Rejected ECPAR', 'ecpar', () => go('#/ecpar'), r === 'ecpar'), nb('Rejected ECX', 'ecxs', () => go('#/ecx'), r === 'ecx'),
     nb('Projects', 'folder', () => go('#/projects'), ['projects', 'project', 'tracker', 'archive', 'db', 'board', 'timeline'].includes(r)),
-    nb('Search', 'search', () => go('#/search'), r === 'search'));
+    nb('Search', 'search', () => quickSearch()));
   const newPill = pill(nb('New project', 'plus', () => { if (DB.kpiDb()) newProjectSheet(); else go('#/p/' + newPage().id); }));
   const ctx = state.ctx;
   const actions = pill(nb('Export: PDF, Markdown or share', 'export', e => ctx.export ? ctx.export(e.currentTarget) : window.print()), nb('More options', 'more', e => (ctx.more || (a => moreMenu(a)))(e.currentTarget)));
@@ -607,8 +635,9 @@ export function renderNav() {
   const tools = ctx.tools ? [pill(...ctx.tools)] : [];
   if (mode === 'rail') { // iPhone Duo outer screen, like Notion: ☰ on the left, menu in the middle, + on the right
     const menuBtn = pill(nb('Menu', 'menu', () => toggleSide(true)));
-    const rightCol = h('div', { class: 'rcol' }, newPill, pill(nb('Search', 'search', () => go('#/search'), r === 'search'))); // + with 🔍 under it
-    bottom = [menuBtn, isPage && ctx.tools ? pill(...ctx.tools) : null, rightCol].filter(Boolean); bottomSplit = true; // no page-icon bar here: ☰ opens every page
+    const colMore = h('div', { class: 'pill glass colmore' }, nb('Page options', 'more', e => (ctx.more || (a => moreMenu(a)))(e.currentTarget))); // ⋯ for pages that have none of their own (Activity, notes pages…)
+    const rightCol = h('div', { class: 'rcol' }, newPill, pill(nb('Search', 'search', () => quickSearch())), colMore); // + with 🔍 under it
+    bottom = [menuBtn, isPage && ctx.tools ? h('div', { class: 'pill glass ptools' }, ctx.tools) : null, rightCol].filter(Boolean); bottomSplit = true; // no page-icon bar here: ☰ opens every page
   } else if (mode === 'wide') { bottom = isPage ? tools : []; }
   else { bottom = isPage ? tools : [menuPill, newPill]; } // phone, Duo inner screen, iPad upright
   nav.replaceChildren(h('div', { class: 'cl top' }, top), h('div', { class: 'cl bottom' + (bottomSplit ? ' spread' : '') }, bottom));
@@ -807,6 +836,10 @@ export async function boot() {
     toast(n ? (redo ? 'Redone' : 'Undone') : (redo ? 'Nothing to redo' : 'Nothing to undo')); if (n) render();
   });
   addEventListener('resize', layout); layout();
+  // iOS reports the new size a moment after a rotation: look again once it has settled
+  const relayout = () => [60, 200, 450, 900].forEach(t => setTimeout(layout, t));
+  addEventListener('orientationchange', relayout); window.visualViewport && visualViewport.addEventListener('resize', layout);
+  try { screen.orientation && screen.orientation.addEventListener('change', relayout); } catch {}
   addEventListener('orientationchange', () => settleViewport('rotate')); let lastOrient = innerWidth > innerHeight; addEventListener('resize', () => setTimeout(() => { const o = innerWidth > innerHeight; settleViewport(o !== lastOrient ? 'rotate' : undefined); lastOrient = o; }, 50));
   addEventListener('pageshow', () => settleViewport('resume')); addEventListener('focus', () => settleViewport());
   document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !a.matches('input, textarea, select, [contenteditable="true"]')) settleViewport(); }, 350)); // keyboard closed

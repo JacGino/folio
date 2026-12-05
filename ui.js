@@ -188,7 +188,9 @@ export function sheet(title, body, { done = 'Done', onDone, wide = false, float 
     h('div', { class: 'sheet-body' }, body));
   if (float) { // the main button gets a Close beside it (on its left); the Duo screens use that one instead of the corner ✕
     const main = [...panel.querySelectorAll('.sheet-body :is(form, div) > :is(button[type="submit"], .btn.primary.block):last-child')].pop();
-    if (main) { const row = h('div', { class: 'sacts' }); main.replaceWith(row); row.append(h('button', { class: 'btn sclose', type: 'button', onclick: close }, 'Close'), main); panel.classList.add('has-sacts'); }
+    if (main) { // a footer under the scrolling form, so the buttons never cover a field
+      const form = main.closest('form'); if (form && main.type === 'submit') { form.id = form.id || 'sf' + Math.random().toString(36).slice(2, 8); main.setAttribute('form', form.id); }
+      const row = h('div', { class: 'sacts' }); main.remove(); row.append(h('button', { class: 'btn sclose', type: 'button', onclick: close }, 'Close'), main); panel.append(row); panel.classList.add('has-sacts'); }
   }
   back.append(panel); document.body.append(back); document.addEventListener('keydown', key);
   requestAnimationFrame(() => back.classList.add('open'));

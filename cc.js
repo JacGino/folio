@@ -235,7 +235,7 @@ function right(row, info, w, res) {
       // quantity, unit and rate: separate columns on a wide screen, one line under the item on a narrow one
       h('span', { class: 'ccqur' }, h('span', { class: 'r' }, qtyCell(l)), h('span', { class: 'ccunit' }, l.unit),
         h('span', { class: 'r num ccrate' + (l.override ? ' ovr' : '') }, money(l.rate))), h('span', { class: 'r num amt' }, money(l.amount)),
-      l.auto ? h('span') : h('button', { class: 'c-act ebtn', 'aria-label': 'More for ' + l.desc, onclick: e => lineMenu(e.currentTarget, row, info, w, l) }, icon('more', 16)))),
+      l.auto ? h('span') : h('button', { class: 'c-act ebtn ccline', 'aria-label': 'Options for ' + l.desc, onclick: e => lineMenu(e.currentTarget, row, info, w, l) }, icon('more', 16)))),
     lines.length ? null : h('p', { class: 'hempty' }, 'No charge items yet. Use Add Item.'));
   const pending = m.comps.filter(c => c.mode === 'items' && !res.lines.some(l => l.comp === c.key));
   const comps = pending.length ? h('div', { class: 'ccpend' }, pending.map(c => {
@@ -418,24 +418,41 @@ function compareSheet(a, b) {
     rows.length ? h('div', { class: 'cctable' }, h('div', { class: 'ccr cmp cchd' }, h('span', {}, 'Item'), h('span', { class: 'r' }, label(b)), h('span', { class: 'r' }, label(a)), h('span', { class: 'r' }, 'Change')), rows) : h('p', { class: 'hempty' }, 'The charge items are the same.')), { done: 'Close', wide: true });
 }
 
-// ---------- PDF: Calculation Summary (printed through the system "Save as PDF") ----------
+// ---------- PDF: Budgetary Estimate for the customer (printed through the system "Save as PDF") ----------
 function exportPdf(row, info, w) {
   const res = calculate(w), c = w.loadedId && D.live(w.loadedId), I = w.inputs;
   const ref = P => DB.propByName(DB.kpiDb(), P);
   const pref = DB.projectRef(row);
-  const doc = h('div', { id: 'ccprint' },
-    h('h1', {}, 'Connection Charge — Calculation Summary'),
-    h('p', { class: 'cpn' }, 'Estimate prepared from ' + GUIDELINE.name + ' (' + GUIDELINE.rev + '). This is not an invoice or bill. Rates are reference values from this guideline version, exclusive of Service Tax and subject to review.'),
-    h('table', { class: 'kv' }, [['Customer', info.title], ['Project reference', pref || '—'], ['Project category', info.category.join(', ')], ['Connection charging category', CATS[I.cat] || '—'], ['Charging method', METHODS[I.method] || '—'], ['Scope of work', SCOPES[I.scope] || '—'],
-      ['Supply phase', I.phase === 1 ? 'Single Phase' : 'Three Phase'], ['Premise type', PREMISE[I.premise]?.label || '—'], ['Applied load', I.applied ? I.applied + ' kVA' : '—'], ['Load basis', I.basis === 'guideline' ? 'Guideline Section 5.2 / Table 5.1' : 'Your rule: 1-phase min 5 kVA, 3-phase min 10 kVA; Table 5.1 for Longhouse & upgrading'], ['Chargeable load', res.load && res.load.total != null ? res.load.total + ' kVA (' + res.load.ref + ')' : '—'],
-      ['Calculation', c ? label(c) : 'Unsaved'], ['Prepared', formatDate(new Date(NOW()), 'DD/MM/YYYY')]].map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, v)))),
-    h('table', { class: 'items' }, h('thead', {}, h('tr', {}, ['Charge component', 'Specification / Description', 'Qty', 'Unit', 'Rate (RM)', 'Amount (RM)', 'Source'].map(x => h('th', {}, x)))),
-      h('tbody', {}, res.lines.map(l => h('tr', {}, h('td', {}, COMPONENTS[l.comp]), h('td', {}, l.spec || l.desc, l.override ? h('div', { class: 'o' }, 'Rate overridden (guideline ' + money(l.catalogueRate) + '): ' + l.override.reason) : null), h('td', { class: 'r' }, fmtQ(l.qty)), h('td', {}, l.unit), h('td', { class: 'r' }, money(l.rate)), h('td', { class: 'r' }, money(l.amount)), h('td', {}, l.code + ' · ' + l.source))))),
-    h('table', { class: 'tot' }, h('tr', {}, h('th', {}, 'Subtotal'), h('td', {}, rm(res.subtotal))), ...res.adjustments.map(a => h('tr', {}, h('th', {}, a.label + ' — ' + a.rule), h('td', {}, rm(a.amount)))), ...extrasRes(w).map(x => h('tr', {}, h('th', {}, 'Additional item — ' + x.desc + ' (' + x.qty + ' ' + x.unit + ')'), h('td', {}, rm(x.amount)))), h('tr', { class: 'g' }, h('th', {}, 'Total Connection Charge'), h('td', {}, rm(res.total + extrasSum(w))))),
-    res.complete ? null : h('p', { class: 'warn' }, 'CALCULATION INCOMPLETE — not a final amount. Missing: ' + res.incomplete.join('; ')),
-    Object.keys(w.notRequired).length ? h('p', {}, 'Marked not required: ' + Object.entries(w.notRequired).map(([k, v]) => COMPONENTS[k] + ' (' + v + ')').join('; ')) : null,
-    h('h2', {}, 'Formulas'), h('ul', {}, res.lines.map(l => h('li', {}, COMPONENTS[l.comp] + ': ' + l.formula + ' — ' + l.source + (l.rule ? ' — ' + l.rule : '')))),
-    res.notes?.length ? h('ul', {}, res.notes.map(n => h('li', {}, n))) : null);
+  // a budgetary estimate to show the customer early on — for reference only, not a bill
+  const extras = extrasRes(w), today = formatDate(new Date(NOW()), 'DD/MM/YYYY');
+  const groups = {}; res.lines.forEach(l => { (groups[l.comp] = groups[l.comp] || []).push(l); });
+  let n = 0;
+  const bodyRows = [];
+  Object.entries(groups).forEach(([comp, ls]) => {
+    bodyRows.push(h('tr', { class: 'grp' }, h('td', { colspan: 3 }, COMPONENTS[comp] || comp)));
+    ls.forEach(l => { const calc = /×/.test(l.spec || '') || /\//.test(l.unit || ''); // a per-kVA charge: say what it is, not the working
+      bodyRows.push(h('tr', {}, h('td', { class: 'n' }, String(++n)), h('td', {}, calc ? (COMPONENTS[l.comp] || l.desc) : (l.spec || l.desc), calc ? h('span', { class: 'q' }, ' (' + fmtQ(l.qty) + ' kVA)') : l.qty && l.qty !== 1 ? h('span', { class: 'q' }, ' (' + fmtQ(l.qty) + ' ' + l.unit + ')') : null), h('td', { class: 'r' }, money(l.amount)))); });
+  });
+  if (extras.length) { bodyRows.push(h('tr', { class: 'grp' }, h('td', { colspan: 3 }, 'Additional works'))); extras.forEach(x => bodyRows.push(h('tr', {}, h('td', { class: 'n' }, String(++n)), h('td', {}, x.desc, h('span', { class: 'q' }, ' (' + x.qty + ' ' + x.unit + ')')), h('td', { class: 'r' }, money(x.amount))))); }
+  res.adjustments.forEach(a => bodyRows.push(h('tr', {}, h('td', { class: 'n' }, ''), h('td', {}, a.label), h('td', { class: 'r' }, money(a.amount)))));
+  const doc = h('div', { id: 'ccprint', class: 'budget' },
+    h('div', { class: 'bhead' }, h('div', {}, h('h1', {}, 'Budgetary Estimate'), h('div', { class: 'sub' }, 'Electricity supply connection charge')),
+      h('div', { class: 'stamp' }, 'FOR REFERENCE ONLY', h('small', {}, 'Not a bill or invoice'))),
+    h('table', { class: 'meta' },
+      // no customer name, address or reference: this goes straight to someone who has not applied yet
+      h('tr', {}, h('th', {}, 'Date'), h('td', {}, today), h('th', {}, 'Supply'), h('td', {}, I.phase === 1 ? 'Single phase' : 'Three phase')),
+      h('tr', {}, h('th', {}, 'Project category'), h('td', {}, info.category.join(', ') || '—'), h('th', {}, 'Charging method'), h('td', {}, METHODS[I.method] || '—')),
+      h('tr', {}, h('th', {}, 'Connection charging category'), h('td', {}, CATS[I.cat] || '—'), h('th', {}, 'Scope of work'), h('td', {}, SCOPES[I.scope] || '—')),
+      h('tr', {}, h('th', {}, 'Premise type'), h('td', {}, PREMISE[I.premise]?.label || '—'), h('th', {}, 'Chargeable load'), h('td', {}, res.load && res.load.total != null ? res.load.total + ' kVA' : '—'))),
+    h('p', { class: 'intro' }, 'Below is an early budgetary estimate of the connection charge for the proposed electricity supply, so you can plan ahead. The final amount will only be confirmed in the official Connection Charge bill after an application is submitted and the design is completed.'),
+    h('table', { class: 'items' }, h('thead', {}, h('tr', {}, h('th', { class: 'n' }, 'No.'), h('th', {}, 'Description'), h('th', { class: 'r' }, 'Amount (RM)'))), h('tbody', {}, bodyRows)),
+    h('table', { class: 'tot' }, h('tr', { class: 'g' }, h('th', {}, 'Estimated connection charge'), h('td', {}, rm(res.total + extrasSum(w))))),
+    res.complete ? null : h('p', { class: 'warn' }, 'Estimate incomplete — some items are not yet known: ' + res.incomplete.join('; ')),
+    h('div', { class: 'notes' }, h('h2', {}, 'Please note'), h('ol', {},
+      h('li', {}, 'This is a budgetary estimate for your reference only. It is not a bill, an invoice or an offer, and no payment should be made against it.'),
+      h('li', {}, 'Amounts exclude Service Tax and follow the ' + GUIDELINE.name + ' (' + GUIDELINE.rev + ').'),
+      h('li', {}, 'The final charge may differ after the site survey, the final design and the approved load.'),
+      Object.keys(w.notRequired).length ? h('li', {}, 'Not included: ' + Object.entries(w.notRequired).map(([k, v]) => COMPONENTS[k] + ' (' + v + ')').join('; ') + '.') : null)));
   document.getElementById('ccprint')?.remove(); document.body.append(doc); document.body.classList.add('cc-printing');
   const done = () => { document.body.classList.remove('cc-printing'); doc.remove(); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done); setTimeout(() => window.print(), 50); setTimeout(done, 60000);
