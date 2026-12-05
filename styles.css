@@ -2950,3 +2950,58 @@ body[data-layout="rail"]:has(#main .vtools [aria-label="Properties"]) #fnav .pil
 body[data-layout="rail"]:has(#main .ftools) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 108px) !important; }
 body[data-layout="rail"] #main .ftools { height: 50px !important; padding-top: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 body[data-layout="rail"][data-layout]:is(:has(#main .ftools), :has(#main .vtools [aria-label="Properties"])) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 108px) !important; }
+/* iOS (WebKit) clips fixed buttons inside a rounded box with overflow:hidden once that box is raised (z-index) — that hid
+   ⋯ and Filter on the Duo. The cover keeps its curves through its own layers instead, so the box itself no longer clips. */
+body[data-layout="rail"] #app:not(.has-pane) #main :is(.hero, .fhead), body[data-layout="rail"] #app.has-pane #main :is(.hero, .fhead) { overflow: visible !important; }
+body[data-layout="rail"] #main :is(.hero, .fhead) > :is(.cover, .hero-bg, .fcover) { overflow: hidden; }
+/* more see-through glass */
+body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(250,250,252,0.2) 100%); }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgba(92,92,98,0.36) 0%, rgba(52,52,56,0.26) 100%); } }
+/* the adjust bar sits right under the cover and photo (its top is set when it opens) */
+body[data-layout="rail"] .adjbar.adjfloat { bottom: auto !important; right: 12px !important; }
+/* Duo screens: no Share / ⋯ circles at the top — ⋯ lives in the column above 🔍 (Share is inside ⋯) */
+body[data-layout="rail"] .topbar .tpill:has([aria-label="Share or export"], [aria-label="More options"]) { display: none !important; }
+/* Long Text on the Duo: Copy / Share / Save keep clear of the ✕ in the corner */
+body[data-layout="rail"] .sheet.ltfull .ccsave { padding-right: calc(var(--fr, 22px) + 50px) !important; justify-content: flex-start !important; flex-wrap: wrap; }
+/* Search: a clear ✕ inside the box */
+.sbox { position: relative; } .sbox .field { padding-right: 44px; }
+.sbox .sclear { position: absolute; right: 8px; bottom: 50%; transform: translateY(calc(50% + 10px)); width: 32px; height: 32px; border-radius: 16px; border: 0; background: var(--bg2); color: var(--ink2); display: flex; align-items: center; justify-content: center; }
+.sbox .sclear[hidden] { display: none; }
+/* the current page's button in the pill (🔍 on Search) stays readable on the glass */
+body[data-layout="rail"] #fnav .rcol .b[aria-current="page"], body[data-layout="rail"] #fnav .rcol .b.on { background: rgba(120,120,128,0.18) !important; color: var(--ink) !important; box-shadow: none !important; }
+.sbox { margin-top: 20px; } .sbox .field { margin-top: 0 !important; }
+.sbox .sclear { top: 50%; bottom: auto; transform: translateY(-50%); }
+.sbox .sclear { top: 6px; transform: none; }
+/* Duo screens: pop-up sheets (Actions and the like) float — 8pt from every edge, all four corners curved like the screen's */
+body[data-layout="rail"] .sheet-back:not(.float):not(.ltfullback) { padding: var(--side-gap, 8px); padding-bottom: max(var(--side-gap, 8px), calc(env(safe-area-inset-bottom) - 6px)); }
+body[data-layout="rail"] .sheet-back:not(.float):not(.ltfullback) .sheet { width: 100%; max-width: none; max-height: calc(100dvh - 2 * var(--side-gap, 8px));
+  border-radius: calc(var(--scr-r, 52px) - var(--side-gap, 8px)); padding-bottom: 18px; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 16px 44px rgba(0,0,0,0.22), 0 2px 8px rgba(0,0,0,0.08); border: 1px solid var(--cb-line, rgba(0,0,0,0.06)); }
+body[data-layout="rail"] .sheet-back:not(.float):not(.ltfullback) .sheet .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; flex: 1 1 auto; }
+/* keep Done clear of the Wi-Fi / clock strip on the right (outer screen and inner landscape) */
+body[data-layout="rail"]:not([data-duo="inner"][data-orient="portrait"]) .sheet:not(.ltfull) header { grid-template-columns: 70px 1fr 70px; padding-right: 66px; padding-left: 66px; }
+body[data-layout="rail"] .sheet:not(.ltfull) header { padding-left: 4px; }
+/* Duo screens: the Connection Charge buttons stay clear of the floating column */
+body[data-layout="rail"] #main .ccsave { padding-right: calc(var(--fr, 22px) + 54px); }
+/* Duo screens: ↶ ↷ live in ⋯; ☰ joins the pill (one capsule: ☰, Filter, ⋯, 🔍), + stays on its own */
+body[data-layout="rail"] .pdnav .pdpill .hundo { display: none !important; }
+body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"] .pdnav .pdmenu { margin-bottom: -12px !important; border-radius: 25px 25px 0 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body[data-layout="rail"] .pdnav .pdmenu { margin-bottom: 0 !important; }
+body[data-layout="rail"] .pdnav .pdnav-a { gap: 0 !important; }
+body[data-layout="rail"] .pdnav .pdpill { border-radius: 0 !important; }
+/* the piece right under ☰ is no longer the top of the capsule */
+body[data-layout="rail"] :is(#main .ftools, #main .chead .dfilter, #main .vtools [aria-label="Filter projects"], #main .hbtn[aria-label="More options"]) { border-radius: 0 !important; }
+/* only Projects' Filter / Properties / Year / Sort float; other page tools in .vtools (Calendar ‹ ›, Reports period arrows) stay in place */
+body[data-layout="rail"] #main .vtools .hbtn:not([aria-label="Filter projects"]):not([aria-label="Properties"]):not([aria-label="Year"]):not([aria-label="Sort projects"]) {
+  right: auto !important; left: auto !important; top: auto !important; bottom: auto !important; translate: none !important; }
+/* the floating cover starts 8pt from the very top of the screen on every Duo screen (under the status bar on the inner screen too) */
+body[data-layout="rail"] #app:not(.has-pane) #main :is(.hero, .fhead), body[data-layout="rail"] #app.has-pane #main :is(.hero, .fhead) {
+  margin-top: calc(var(--side-gap, 8px) - 70px - env(safe-area-inset-top)) !important; }
+body[data-layout="rail"] #app:not(.has-pane) #main .fhead, body[data-layout="rail"] #app.has-pane #main .fhead { padding-top: calc(62px + env(safe-area-inset-top)) !important; }
+body[data-layout="rail"] #main .hero > .cover { height: calc(var(--cover-h, 170px) + 62px + env(safe-area-inset-top)) !important; }
+/* Duo screens (all pages): Filter moves into ⋯ as well — the capsule is just ☰, ⋯, 🔍 */
+body[data-layout="rail"] #main :is(.vtools [aria-label="Filter projects"], .ftools, .chead .dfilter) { visibility: hidden !important; pointer-events: none !important; bottom: var(--pb) !important; top: auto !important; }
+body[data-layout="rail"] #main .ftools * { visibility: hidden !important; }
+body[data-layout="rail"][data-layout] #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"][data-layout]:is(:has(#main .ftools), :has(#main .chead .dfilter), :has(#main .vtools [aria-label="Properties"])) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 58px) !important; }
+body[data-layout="rail"] #main .hbtn[aria-label="More options"] { border-radius: 0 !important; }

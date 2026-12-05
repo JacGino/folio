@@ -350,7 +350,6 @@ function actions(row, info, w, res) {
   const btn = (ic, l, run, extra = {}) => h('button', { class: 'ccbtn', onclick: run, ...extra }, icon(ic, 17), h('span', {}, l));
   return h('div', { class: 'ccsave' },
     w.dirty ? h('span', { class: 'ccdirty' }, 'Unsaved changes') : w.loadedId ? h('span', { class: 'ccdirty saved' }, 'Showing ' + label(D.live(w.loadedId))) : null,
-    btn('page', 'Save as Draft', () => save(row, info, w, 'Draft')),
     btn('star', 'Save Final', () => save(row, info, w, 'Final')),
     btn('export', 'Export PDF', () => exportPdf(row, info, w)),
     btn('page', 'Long Text (.txt)', () => longTextSheet(row, info, w)),
@@ -367,7 +366,7 @@ function actions(row, info, w, res) {
 const label = c => c ? `v${D.val(c, 'version')} · ${D.val(c, 'status')}` : '';
 function save(row, info, w, status) {
   const res = calculate(w);
-  if (status === 'Final' && (!res.complete || res.na)) { toast('Calculation Incomplete — complete it before saving as Final. Save as Draft keeps your work.', 4200); return; }
+  if (status === 'Final' && (!res.complete || res.na)) { status = 'Draft'; setTimeout(() => toast('Calculation incomplete — kept as a draft. Complete it, then Save Final again.', 4200), 50); } // one Save button: an unfinished calculation is kept as a draft
   const loaded = w.loadedId && D.live(w.loadedId);
   const meta = { projectId: row.id, projectCategory: info.category.join(', '), chargingCategory: CATS[w.inputs.cat] || '', method: METHODS[w.inputs.method] || '', scope: SCOPES[w.inputs.scope] || '', premise: PREMISE[w.inputs.premise]?.label || '', appliedLoad: w.inputs.applied, status };
   const snap = snapshot(w, res, meta), t = Date.now();
@@ -386,7 +385,7 @@ function resetUnsaved(row, info) {
 function historySheet(row, info) {
   const list = calcsOf(row.id);
   const body = h('div', { class: 'cchist' });
-  if (!list.length) body.append(h('p', { class: 'hempty' }, 'No saved calculations yet. Save as Draft or Save Final to keep a version.'));
+  if (!list.length) body.append(h('p', { class: 'hempty' }, 'No saved calculations yet. Save Final to keep a version.'));
   list.forEach((c, i) => {
     const s = D.val(c, 'snap'), prev = list[i + 1] && D.val(list[i + 1], 'snap');
     const delta = prev ? s.total - prev.total : null;
@@ -725,8 +724,8 @@ function longTextSheet(row, info, w) {
     h('div', { class: 'ltout' }, sums, sof, route, relNote, warn, h('div', { class: 'lthead' }, h('b', {}, 'Preview'), h('small', {}, 'You can edit the text here before saving. Changing a field above rebuilds it.')), pre,
       h('div', { class: 'ccsave' },
         h('button', { class: 'ccbtn', onclick: () => { navigator.clipboard.writeText(txt()).then(() => toast('Copied'), () => toast('Could not copy')); } }, icon('pages', 17), h('span', {}, 'Copy')),
-        navigator.share ? h('button', { class: 'ccbtn', onclick: () => { const file = new File([txt()], name(), { type: 'text/plain' }); (navigator.canShare && navigator.canShare({ files: [file] }) ? navigator.share({ files: [file], title: name() }) : navigator.share({ title: name(), text: txt() })).catch(() => {}); } }, icon('export', 17), h('span', {}, 'Share')) : null,
-        h('button', { class: 'ccbtn primary', onclick: () => { download(name(), txt(), 'text/plain;charset=utf-8'); E.log(row, 'Connection charge', 'Long text saved as .txt: ' + name()); toast('Saved ' + name()); } }, icon('export', 17), h('span', {}, 'Save .txt')))));
+        navigator.share ? h('button', { class: 'ccbtn primary', onclick: () => { const file = new File([txt()], name(), { type: 'text/plain' }); (navigator.canShare && navigator.canShare({ files: [file] }) ? navigator.share({ files: [file], title: name() }) : navigator.share({ title: name(), text: txt() })).catch(() => {}); } }, icon('export', 17), h('span', {}, 'Share')) : null,
+        navigator.share ? null : h('button', { class: 'ccbtn primary', onclick: () => { download(name(), txt(), 'text/plain;charset=utf-8'); E.log(row, 'Connection charge', 'Long text saved as .txt: ' + name()); toast('Saved ' + name()); } }, icon('export', 17), h('span', {}, 'Save .txt')))));
   draw(); vis();
   const sh = sheet('Long Text — ' + shortApplicants(E.splitNameIc(info.title).name), body, { done: 'Close', wide: true, onDone: () => render() });
   sh.panel.classList.add('ltfull'); { const cb = sh.panel.querySelector('header .link'); if (cb) { cb.textContent = ''; cb.classList.add('ltclose'); cb.setAttribute('aria-label', 'Close'); cb.append(h('span', { class: 'ltclose-t' }, 'Close'), icon('close', 20)); } } sh.panel.parentElement.classList.add('ltfullback'); fitPre(); const onRs = () => { if (!sh.panel.isConnected) return removeEventListener('resize', onRs); fitPre(); ltGrowAll(body); }; addEventListener('resize', onRs); ltGrowAll(body); // the whole screen; the preview shows all of its text (no box to scroll inside)

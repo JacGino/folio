@@ -301,6 +301,8 @@ export function archive(row, on) { const p = P('Archive'); if (!row || !p) retur
 function projectMenu(anchor, row) {
   const info = DB.kpiInfo(row, DB.kpiDb());
   menu(anchor, [
+    ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' ? [ // Duo screens: Undo and Redo live here
+      ...(D.canUndo() ? [{ label: 'Undo', icon: 'undo', run: doUndo }] : []), ...(D.canRedo() ? [{ label: 'Redo', icon: 'redo', run: doRedo }] : []), ...(D.canUndo() || D.canRedo() ? ['-'] : [])] : []),
     ...(state.route[0] === 'project' ? [{ label: 'Notifications', icon: 'bell', run: () => go('#/inbox') }, '-'] : []),
     { label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) },
     { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) },

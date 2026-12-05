@@ -34,5 +34,7 @@ export function renderSearch() {
   }
   const clip = (t, q) => { const i = t.toLowerCase().indexOf(q); return (i > 30 ? '…' : '') + t.slice(Math.max(0, i - 30), i + q.length + 50) + '…'; };
   setTimeout(() => { inp.focus(); if (last) run(); }, 30);
-  return h('div', { class: 'wrap home' }, pageHead(elabel('title.search', 'Search', 'span'), 'Projects, customers, references and pages', 'search', { crumb: 'Search' }), inp, res);
+  const clr = h('button', { class: 'sclear', type: 'button', 'aria-label': 'Clear search', hidden: last ? null : true, onclick: () => { inp.value = ''; last = ''; clr.hidden = true; res.replaceChildren(); inp.focus(); } }, icon('close', 16));
+  inp.addEventListener('input', () => { clr.hidden = !inp.value; });
+  return h('div', { class: 'wrap home' }, pageHead(elabel('title.search', 'Search', 'span'), 'Projects, customers, references and pages', 'search', { crumb: 'Search' }), h('div', { class: 'sbox' }, inp, clr), res);
 }

@@ -140,7 +140,8 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
     (() => { if (document.body.dataset.layout !== 'rail') return null; // Duo screens: Properties, Sort and Year live in ⋯ (the page keeps them hidden)
       const q = l => document.querySelector(`#main :is(.vtools, .ftools) [aria-label="${l}"]`);
       const pr = q('Properties'), so = q('Sort projects'), yb = q('Year'), later = b => () => setTimeout(() => b.click(), 220);
-      return grp(pr ? act('sliders', 'Properties', later(pr), { chev: true }) : null, so ? act('sort', 'Sort', later(so), { chev: true }) : null,
+      const fi = document.querySelector('#main .vtools [aria-label="Filter projects"], #main .ftools [aria-label="Filters and sorting"], #main .chead .dfilter');
+      return grp(fi ? act('filter', fi.getAttribute('aria-label') === 'Filter projects' ? 'Filter' : 'Filter and sort', later(fi), { chev: true }) : null, pr ? act('sliders', 'Properties', later(pr), { chev: true }) : null, so ? act('sort', 'Sort', later(so), { chev: true }) : null,
         yb ? act('cal', 'Year', later(yb), { value: yb.dataset.year || '', chev: true }) : null); })(),
     QUICK.hash === location.hash && QUICK.list.length ? grp(QUICK.list.map(q => act(q.icon, q.label, q.run))) : null, // the page's quick actions (New Project, Add ECX, Resubmit…)
     h('div', { class: 'agrp fonts' }, fontCard('default', 'Default', '-apple-system, sans-serif'), fontCard('serif', 'Serif', 'var(--serif)'), fontCard('mono', 'Mono', 'var(--mono)')),
@@ -241,8 +242,8 @@ function layout() {
   // iPhone Duo inner screen (portrait 669×951 / landscape 951×669): same floating layout as the outer screen
   // iOS can hand the web view a smaller height in landscape (status bar on the side), so also go by the screen itself
   const sw = Math.min(screen.width || 0, screen.height || 0), sh = Math.max(screen.width || 0, screen.height || 0);
-  const duoScreen = sh > 880 && sh < 1000 && sw >= 600 && sw < 720;
-  const duoInner = (mode === 'split' || (duoScreen && mode !== 'wide')) && Math.max(w, hgt) < 1000 && (Math.min(w, hgt) >= 600 || (duoScreen && Math.min(w, hgt) >= 500 && w >= 600));
+  const duoScreen = sh > 860 && sh < 1060 && sw >= 600 && sw < 760; // the Duo inner screen (portrait or landscape — iOS can report either way round)
+  const duoInner = (duoScreen && Math.max(w, hgt) >= 560) || (mode === 'split' && Math.max(w, hgt) < 1000 && Math.min(w, hgt) >= 600);
   if (duoInner) mode = 'rail'; b.dataset.duo = duoInner ? 'inner' : (mode === 'rail' ? 'outer' : '');
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
     b.dataset.layout = mode; b.dataset.orient = hgt > w ? 'portrait' : 'landscape';
@@ -302,7 +303,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (renderLater &
 let rendering = false, renderAgain = false;
 /** Duo screens: the floating pill is made of separate buttons (Filter, Properties, ⋯, 🔍…). One thin outline + soft shadow
  *  is drawn around them all so they read as one glass capsule, like the Claude app's buttons. */
-const PLATE_SEL = '#main .vtools .hbtn, #main .ftools, #main .chead .dfilter, #main .hbtn[aria-label="More options"], .pdnav .pdpill, #fnav .rcol > .pill:has([aria-label="Search"])';
+const PLATE_SEL = '#fnav .pill:has([aria-label="Menu"]), .pdnav .pdmenu, #main .vtools .hbtn, #main .ftools, #main .chead .dfilter, #main .hbtn[aria-label="More options"], .pdnav .pdpill, #fnav .rcol > .pill:has([aria-label="Search"])';
 /** Duo screens: the whole column (‹, ☰, the pill, +) starts right under the Wi-Fi / clock strip and moves with it:
  *  the strip's room comes from the screen's safe area, so when iOS changes it the column follows on the next check */
 function placeBack() {
