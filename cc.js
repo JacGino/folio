@@ -135,8 +135,7 @@ function applicantLoads(I, p, w, row, info) {
   if (units < 2) { I.perApplicant = false; return [h('div', { class: 'ccapl-solo' }, add)]; }
   I.perApplicant = true;
   const name = i => ap[i] ? ap[i].name : 'Applicant ' + (i + 1);
-  return [h('div', { class: 'ccapl' }, h('p', { class: 'ccapl-h' }, h('b', {}, `Applied load of each applicant (${units})`),
-      h('small', {}, 'Each applicant is charged at the Table 5.1 minimum, or their own load if higher. The total is used for the capacity charge. Empty boxes use the Applied Load above.')),
+  return [h('div', { class: 'ccapl' }, h('p', { class: 'ccapl-h' }, h('b', {}, `Applied load of each applicant (${units})`)),
     ...Array.from({ length: units }, (_, i) =>
       h('div', { class: 'ccapl-r' }, h('span', { class: 'ccapl-n' }, (i + 1) + ')'), h('span', { class: 'ccapl-name' }, name(i)),
         numBox(I.loads[i] ?? '', `Applied Load, applicant ${i + 1}`, v => { I.loads[i] = v; touch(w); refreshResults(row, info); }, 'kVA'),
@@ -144,7 +143,7 @@ function applicantLoads(I, p, w, row, info) {
     add)];
 }
 const tog = (on, set, label) => h('button', { class: 'cctog' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': label, onclick: () => set(!on) }, h('i'));
-const frow = (label, control, hint) => h('div', { class: 'ccrow' }, h('span', { class: 'ccl' }, label, hint ? h('small', {}, hint) : null), h('div', { class: 'ccc' }, control));
+const frow = (label, control, hint) => h('div', { class: 'ccrow' }, h('span', { class: 'ccl' }, label), h('div', { class: 'ccc' }, control));
 
 function left(row, info, w, res) {
   const I = w.inputs, m = res.method;
@@ -158,12 +157,10 @@ function left(row, info, w, res) {
     h('h3', { class: 'ccsh' }, h('span', { class: 'ccn' }, '1'), 'Charging Configuration'),
     frow('Project Category', h('div', { class: 'ccro' }, eligibleCats.map(c => optPill('Project Category', c)))),
     frow('Connection Charging Category', pickBtn('Connection Charging Category', I.cat ? String(I.cat) : '', Object.entries(CATS), v => set('cat', +v), 'Choose the category of this application')),
-    h('p', { class: 'cchint' }, 'Choose from the actual application — the project category does not decide the charging category.'),
     frow('Charging Method', segs([['normal', 'Normal'], ['turnkey', 'Turnkey']], I.method, v => set('method', v), 'Charging Method')),
     frow('Scope of Work', pickBtn('Scope of Work', I.scope, Object.entries(SCOPES), v => set('scope', v))),
     frow('Supply Phase', segs([[1, 'Single Phase'], [3, 'Three Phase']], I.phase, v => set('phase', v), 'Supply Phase')),
     frow('Premise Type', pickBtn('Premise Type', I.premise, PREMISES.map(p => [p.key, p.label + (p.mal ? ` — ${p.mal}kVA` : '')]), v => set('premise', v))),
-    PREMISE[I.premise]?.fn ? h('p', { class: 'cchint' }, TABLE51_NOTES[PREMISE[I.premise].fn]) : null,
     frow(I.premise === 'publight' ? 'Number of LED 70W units' : +I.cat === 2 ? 'Number of houses / units' : 'Number of premises / units', numBox(I.units, 'Number of units', v => { I.units = v; { const c = E.customerOf(row); if (c) D.update(c.id, { 'p:units': v === '' ? null : v }); } syncMeters(w, v); touch(w); refreshResults(row, info); })),
     has('perhouse') ? frow('House type', pickBtn('House type (Per House Fee)', I.houseType || '', houseTypes, v => set('houseType', v)), 'Table 4.2') : null,
     showDedicated ? frow('Dedicated new substation', tog(!!I.dedicated, v => set('dedicated', v), 'Dedicated new substation'), 'Footnote [1] · Section 3.1.3') : null,
@@ -190,7 +187,6 @@ function loadSection(row, info, w, res) {
     ...applicantLoads(I, p, w, row, info),
     frow('Supply upgrading (existing customer)', tog(!!I.upgrade, v => { I.upgrade = v; if (v) I.existing = I.applied ?? ''; touch(w); render(); }, 'Supply upgrading')), // on: Existing capacity starts as the Applied Load
     I.upgrade && upgradeMin(I, p) == null ? frow('Existing capacity', numBox(I.existing, 'Existing capacity', v => { I.existing = v; I.applied = v; mirrorBox('Applied Load', v); { const c = E.customerOf(row); if (c) D.update(c.id, { 'p:load': v === '' ? null : v }); } touch(w); refreshResults(row, info); }, 'kVA'), 'No Table 5.1 minimum for this premise: charged on the difference') : null,
-    I.upgrade && upgradeMin(I, p) != null ? h('p', { class: 'muted small note' }, `Upgrading is charged on Applied Load − Minimum Assigned Load (${upgradeMin(I, p)} kVA per unit).`) : null,
     // special case (e.g. an upgrading customer): capacity charge RM 0.00 — not a waiver; only Temporary Supply is waived
     !I.tos && (needs || I.waiveCap) ? frow('Capacity charge RM 0.00', tog(!!I.waiveCap, v => { I.waiveCap = v; touch(w); render(); }, 'Capacity charge RM 0.00')) : null,
     !I.tos && I.waiveCap ? frow('Reason', h('input', { class: 'field', value: I.waiveReason || '', placeholder: 'Optional', 'aria-label': 'RM 0.00 reason', oninput: e => { I.waiveReason = e.target.value; touch(w); refreshResults(row, info); } }), 'Shown in the calculator notes and the PDF') : null,
@@ -211,7 +207,7 @@ function right(row, info, w, res) {
   const head = h('header', { class: 'ccbh' }, h('span', { class: 'ccic sm' }, icon('layers', 18)), h('h2', {}, '3. Charge Breakdown'),
     h('div', { class: 'ccacts' }, h('button', { class: 'sbtn', onclick: e => addItemSheet(row, info, w, res) , disabled: m.na || m.missing ? true : null }, icon('plus', 14), 'Add Item'),
       h('button', { class: 'sbtn', onclick: () => resetUnsaved(row, info) }, icon('undo', 14), 'Reset')));
-  if (m.missing) return h('div', { class: 'ccright' }, h('section', { class: 'hcard pcard ccpanel' }, head, h('p', { class: 'hempty' }, 'Choose the Connection Charging Category, Charging Method and Scope of Work to see the charges that apply.')), actions(row, info, w, res));
+  if (m.missing) return h('div', { class: 'ccright' }, h('section', { class: 'hcard pcard ccpanel' }, head, h('p', { class: 'hempty' }, 'No charges yet.')), actions(row, info, w, res));
   if (res.na) return h('div', { class: 'ccright' }, h('section', { class: 'hcard pcard ccpanel' }, head, h('p', { class: 'ccna' }, icon('xcircle', 16), res.na)), actions(row, info, w, res));
   const lines = [...res.lines].sort((a, b) => COMP_ORDER.indexOf(a.comp) - COMP_ORDER.indexOf(b.comp));
   const sel = w.sel || (w.sel = new Set());
@@ -249,7 +245,7 @@ function right(row, info, w, res) {
   const excluded = res.excluded.length ? h('div', { class: 'ccwarn' }, icon('info', 14), h('span', {}, `${res.excluded.length} item${res.excluded.length > 1 ? 's are' : ' is'} not counted: ` + res.excluded.map(x => `${x.desc} (${x.why})`).join('; '), ' ', h('button', { class: 'link sm', onclick: () => { const ids = new Set(res.excluded.map(x => x.id)); w.lines = w.lines.filter(l => !ids.has(l.id)); touch(w); render(); } }, 'Remove them'))) : null;
   return h('div', { class: 'ccright' },
     h('section', { class: 'hcard pcard ccpanel' }, head, bulk, table, comps, excluded,
-      res.notes?.length ? h('ul', { class: 'ccnotes' }, res.notes.map(n => h('li', {}, n))) : null, ...res.warnings.map(x => h('p', { class: 'ccinfo amber' }, icon('info', 14), x))),
+      ...res.warnings.map(x => h('p', { class: 'ccinfo amber' }, icon('info', 14), x))),
     extrasCard(row, info, w), h('div', { class: 'ccbottom' }, totalBox(res, w)), // the Calculation Formula card was merged into the breakdown (its rows show the same working)
     actions(row, info, w, res));
 }
@@ -261,8 +257,8 @@ function totalBox(res, w) {
   return h('section', { class: 'hcard cctotal' + (ok ? '' : ' inc') }, h('h3', {}, icon('layers', 16), 'Total Connection Charge'),
     h('div', { class: 'cctot' }, rm(res.total + ex)),
     h('dl', {}, h('dt', {}, 'Charge items'), h('dd', {}, String(res.lines.length)), h('dt', {}, 'Subtotal'), h('dd', {}, rm(res.subtotal)),
-      ...res.adjustments.flatMap(a => [h('dt', {}, a.label, a.rule ? h('small', {}, a.rule) : null), h('dd', {}, rm(a.amount))]),
-      ...(nx ? [h('dt', {}, 'Additional items (' + nx + ')', h('small', {}, 'not in the Guidelines')), h('dd', {}, rm(ex))] : [])),
+      ...res.adjustments.flatMap(a => [h('dt', {}, a.label), h('dd', {}, rm(a.amount))]),
+      ...(nx ? [h('dt', {}, 'Additional items (' + nx + ')'), h('dd', {}, rm(ex))] : [])),
     ok ? h('p', { class: 'ccok' }, icon('okcircle', 14), 'Complete · ' + GUIDELINE.id) : h('div', { class: 'ccincomplete' }, h('b', {}, 'Calculation Incomplete'), h('span', {}, 'Not a final amount. Missing:'), h('ul', {}, res.incomplete.map(x => h('li', {}, x)))));
 }
 
@@ -285,7 +281,6 @@ function extrasCard(row, info, w) {
   return h('section', { class: 'hcard pcard ccpanel ccextras' },
     h('div', { class: 'ccbh' }, h('span', { class: 'ccic sm' }, icon('plus', 18)), h('h2', {}, 'Additional Items'),
       h('div', { class: 'ccacts' }, h('button', { class: 'sbtn', 'aria-label': 'Add Additional Item', onclick: () => { list.push({ desc: '', rate: '', markup: '115', qty: '', unit: 'meter', group: 'lt' }) /* description and rate typed in each time */; touch(w); render(); } }, icon('plus', 14), 'Add Item'))),
-    h('p', { class: 'muted small' }, 'Items not in the Guidelines (e.g. road reinstatement, HDD): rate × mark-up × quantity. Added to the Total Connection Charge and to the connection cost in the Long Text.'),
     list.length ? h('div', { class: 'ccxlist' }, h('div', { class: 'ccxr cchd' }, ...['Description', 'Rate (RM)', 'Mark-up %', 'Qty', 'Unit', 'Group', 'Amount (RM)', ''].map(t => h('span', {}, t))), ...list.map(rowEl))
       : h('p', { class: 'hempty' }, 'No additional items.'));
 }
@@ -300,11 +295,11 @@ function addItemSheet(row, info, w, res, onlyComp) {
     list.replaceChildren(...comps.map(c => {
       const items = itemsFor(c.key, w.inputs).filter(r => !s || (r.desc + ' ' + r.code + ' ' + r.unit).toLowerCase().includes(s));
       return items.length ? h('div', { class: 'ccag' }, h('h4', {}, c.label + (c.required ? '' : ' (where applicable)')), items.map(r => h('button', { class: 'ccai', onclick: () => { sh.close(); addItem(row, info, w, res, c, r); } },
-        h('span', {}, r.desc, h('small', {}, `${r.code} · ` + (r.src || `Table ${r.table}, page ${r.page}`))), h('span', { class: 'ccar' }, money(r.rate), h('small', {}, r.unit))))) : null;
+        h('span', {}, r.desc), h('span', { class: 'ccar' }, money(r.rate), h('small', {}, r.unit))))) : null;
     }).filter(Boolean));
     if (!list.childElementCount) list.append(h('p', { class: 'hempty' }, 'No applicable items match.'));
   };
-  const sh = sheet('Add Item', h('div', {}, h('p', { class: 'muted small' }, 'Only items that apply to this methodology are listed. Rates: ' + GUIDELINE.id + '.'), q, list), { done: 'Close', wide: true });
+  const sh = sheet('Add Item', h('div', {}, q, list), { done: 'Close', wide: true });
   draw();
 }
 async function addItem(row, info, w, res, c, r) {
@@ -410,7 +405,7 @@ function compareSheet(a, b) {
   const rows = keys.map(k => { const la = ma.get(k), lb = mb.get(k), x = la?.[0] || lb[0];
     const qa = sum(la, l => +l.qty), qb = sum(lb, l => +l.qty), aa = sum(la, l => l.amount), ab = sum(lb, l => l.amount);
     if (aa === ab && qa === qb) return null;
-    return h('div', { class: 'ccr cmp' }, h('span', {}, x.desc, h('small', {}, x.code)), h('span', { class: 'r' }, lb ? fmtQ(qb) + ' × ' + money(lb[0].rate) : '—'), h('span', { class: 'r' }, la ? fmtQ(qa) + ' × ' + money(la[0].rate) : '—'), h('b', { class: 'r' }, (aa - ab >= 0 ? '+' : '') + money(aa - ab))); }).filter(Boolean);
+    return h('div', { class: 'ccr cmp' }, h('span', {}, x.desc), h('span', { class: 'r' }, lb ? fmtQ(qb) + ' × ' + money(lb[0].rate) : '—'), h('span', { class: 'r' }, la ? fmtQ(qa) + ' × ' + money(la[0].rate) : '—'), h('b', { class: 'r' }, (aa - ab >= 0 ? '+' : '') + money(aa - ab))); }).filter(Boolean);
   const inp = ['chargingCategory', 'method', 'scope', 'premise', 'appliedLoad', 'chargeableLoad'].filter(k => String(A[k] ?? '') !== String(B[k] ?? '')).map(k => h('li', {}, `${k.replace(/([A-Z])/g, ' $1').toLowerCase()}: ${B[k] ?? '—'} → ${A[k] ?? '—'}`));
   sheet(`Compare ${label(b)} → ${label(a)}`, h('div', { class: 'cchist' },
     h('div', { class: 'cmpt' }, h('span', {}, label(b), h('b', {}, rm(B.total))), icon('chevr', 16), h('span', {}, label(a), h('b', {}, rm(A.total))), h('b', { class: A.total - B.total > 0 ? 'up' : 'down' }, (A.total - B.total >= 0 ? '+' : '') + rm(A.total - B.total))),

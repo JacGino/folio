@@ -3132,6 +3132,6 @@ body[data-layout="rail"] .sheet:not(.ltfull):not(.fviewfs) > header h2 { white-s
 .ccxr { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr) minmax(0, .9fr) minmax(0, 1fr) 34px; }
 .ccxr .field, .ccxr .amt { font-size: calc(14px * var(--ts, 1)) !important; }
 .ccxr .field { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }
-@container cctable (max-width: 640px) { .ccxr { grid-template-areas: "d d d x" "r m q ." "u a a ." !important; } }
+@container cctable (max-width: 640px) { .ccxr { grid-template-columns: repeat(3, minmax(0, 1fr)) 34px !important; grid-template-areas: "d d d x" "r m q ." "u a a ." !important; } .ccxr .amt { text-align: right; } }
 /* top blur strip removed (it did not work on the device) */
 body[data-duo="inner"][data-orient="portrait"]::before { content: none !important; display: none !important; }
