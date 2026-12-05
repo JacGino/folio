@@ -3105,3 +3105,12 @@ body[data-layout="rail"] #fnav .rcol > .pill:has([aria-label="Search"]) { bottom
 @media print { #ccprint.budget table.meta th { width: 19%; } #ccprint.budget table.meta td { width: 31%; } #ccprint.budget table.meta tr > * { padding-top: 3pt; padding-bottom: 3pt; } }
 /* the floating ⋯ sits inside the cover; lift the cover's layer so tables below (tracker grid) never cover the button */
 body[data-layout="rail"] #main :is(.cover, .fcover, .hero, .fhead, .pdnav):has(.hbtn[aria-label="More options"], .vtools .hbtn, .ftools, .dfilter, .pdnav-a) { z-index: 50 !important; }
+/* Duo: pop-up menus open beside the floating buttons — just left of the column, bottom lined up with the capsule, never over the buttons */
+body[data-layout="rail"] .menu { left: auto !important; top: auto !important; translate: none !important;
+  right: calc(var(--fr, 22px) + 62px) !important; bottom: calc(env(safe-area-inset-bottom) + 76px) !important;
+  width: min(340px, calc(100vw - var(--fr, 22px) - 62px - 12px)) !important; min-width: 0 !important;
+  max-height: calc(100dvh - env(safe-area-inset-bottom) - 76px - max(12px, env(safe-area-inset-top))) !important; overflow-y: auto !important; transform-origin: 100% 100%; }
+/* Duo: floating pop-ups (New project, Edit project…) sit beside the floating buttons and the Wi-Fi strip, never over them */
+body[data-layout="rail"] .sheet-back.float { padding-left: 12px !important; padding-right: calc(var(--fr, 22px) + 62px) !important;
+  padding-top: max(12px, env(safe-area-inset-top)) !important; padding-bottom: calc(env(safe-area-inset-bottom) + 14px) !important; align-items: flex-end !important; justify-content: flex-end !important; }
+body[data-layout="rail"] .sheet-back.float .sheet { max-height: 100% !important; }

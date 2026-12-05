@@ -352,7 +352,13 @@ export function pageActs() {
     if (!lb || seen.has(lb)) return null; seen.add(lb);
     const svg = b.querySelector('svg');
     return { label: lb, svg: svg ? svg.cloneNode(true) : icon('chevr', 16), run: () => b.click(), danger: b.classList.contains('rbtn'), off: !!b.disabled };
-  }).filter(Boolean);
+  }).filter(Boolean).reduce((acc, a) => { // every "… options" (a row's or a card's own ⋯) is gathered under one Options item
+    const m = / options$/.exec(a.label);
+    if (!m) { acc.push(a); return acc; }
+    let o = acc.find(x => x.opts); if (!o) { o = { label: 'Options', opts: [], svg: a.svg, run: null }; acc.push(o);
+      o.run = () => { const anc = [...document.querySelectorAll('.pdnav [aria-label="Project actions"], #main .hbtn[aria-label="More options"], #fnav .colmore button')].find(e => e.getBoundingClientRect().width) || document.body;
+        menu(anc, o.opts.map(x => ({ label: x.label.replace(/ options$/, ''), icon: 'more', run: () => setTimeout(x.run, 60) }))); }; }
+    o.opts.push(a); return acc; }, []);
 }
 export function render() {
   if (rendering) { renderAgain = true; return; }

@@ -284,7 +284,7 @@ function extrasCard(row, info, w) {
     h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Remove this item', onclick: () => { list.splice(i, 1); touch(w); render(); } }, icon('close', 16)));
   return h('section', { class: 'hcard pcard ccpanel ccextras' },
     h('div', { class: 'ccbh' }, h('span', { class: 'ccic sm' }, icon('plus', 18)), h('h2', {}, 'Additional Items'),
-      h('div', { class: 'ccacts' }, h('button', { class: 'sbtn', onclick: () => { list.push({ desc: 'Reinstate Road Surface for cable laying work', rate: '55', markup: '115', qty: '', unit: 'meter', group: 'lt' }); touch(w); render(); } }, icon('plus', 14), 'Add Item'))),
+      h('div', { class: 'ccacts' }, h('button', { class: 'sbtn', 'aria-label': 'Add Additional Item', onclick: () => { list.push({ desc: 'Reinstate Road Surface for cable laying work', rate: '55', markup: '115', qty: '', unit: 'meter', group: 'lt' }); touch(w); render(); } }, icon('plus', 14), 'Add Item'))),
     h('p', { class: 'muted small' }, 'Items not in the Guidelines (e.g. road reinstatement, HDD): rate × mark-up × quantity. Added to the Total Connection Charge and to the connection cost in the Long Text.'),
     list.length ? h('div', { class: 'ccxlist' }, h('div', { class: 'ccxr cchd' }, ...['Description', 'Rate (RM)', 'Mark-up %', 'Qty', 'Unit', 'Group', 'Amount (RM)', ''].map(t => h('span', {}, t))), ...list.map(rowEl))
       : h('p', { class: 'hempty' }, 'No additional items.'));

@@ -305,8 +305,8 @@ function projectMenu(anchor, row) {
   const info = DB.kpiInfo(row, DB.kpiDb());
   menu(anchor, [
     ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' ? [ // Duo screens: Undo and Redo live here
-      ...(D.canUndo() ? [{ label: 'Undo', icon: 'undo', run: doUndo }] : []), ...(D.canRedo() ? [{ label: 'Redo', icon: 'redo', run: doRedo }] : []), ...(D.canUndo() || D.canRedo() ? ['-'] : [])] : []),
-    ...(state.route[0] === 'project' ? [{ label: 'Notifications', icon: 'bell', run: () => go('#/inbox') }, '-'] : []),
+      { el: h('button', { role: 'menuitem', disabled: D.canUndo() ? null : true, onclick: () => { closeMenus(); doUndo(); } }, icon('undo', 16), h('span', {}, 'Undo')) }, // always listed; greyed out when there is nothing to undo / redo
+      { el: h('button', { role: 'menuitem', disabled: D.canRedo() ? null : true, onclick: () => { closeMenus(); doRedo(); } }, icon('redo', 16), h('span', {}, 'Redo')) }, '-'] : []),
     ...(state.route[0] === 'project' ? (pa => (pa = pa.filter(a => a.label.toLowerCase() !== 'edit project')).length ? [...pa.map(a => ({ el: h('button', { role: 'menuitem', class: a.danger ? 'danger' : '', disabled: a.off ? true : null, title: a.off ? 'Choose the Category, Method and Scope first' : null, onclick: () => { closeMenus(); setTimeout(a.run, 60); } }, (a.svg.setAttribute('width', 16), a.svg.setAttribute('height', 16), a.svg), h('span', {}, a.label)) })), '-'] : [])(pageActs()) : []), // Duo: this tab's own buttons
     ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' && !(state.route[2] && state.route[2] !== 'overview') ? [{ label: 'Open site survey', icon: 'target', run: () => go(`#/project/${row.id}/survey`) }] : []), // Duo: moved here from the Overview's Project Progress
     ...(state.route[0] === 'project' && state.route[2] && state.route[2] !== 'overview' ? [] : [ // inside a project: only on the Overview tab
