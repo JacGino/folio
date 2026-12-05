@@ -3174,3 +3174,5 @@ body[data-device="phone"]:not(#z):not(#z) .pdnav .pdpill { border-radius: 0 !imp
 /* iPhone: while the keyboard is up the bar steps aside, so it never sits on the shortcut bar or the field you type in */
 html.kbup body[data-device="phone"]:not(#z):not(#z) :is(#fnav, #fplate, .pdnav .pdnav-a) { visibility: hidden !important; pointer-events: none !important; }
 html.kbup body[data-device="phone"] #qsearch { bottom: calc(env(safe-area-inset-bottom) + 12px) !important; }
+/* pop-ups: the same gap below as above */
+body[data-layout="rail"]:not([data-device="phone"]) :is(.sheet-back.float, .sheet-back:not(.ltfullback)) { padding-bottom: max(12px, env(safe-area-inset-top)) !important; }
