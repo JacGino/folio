@@ -180,7 +180,7 @@ let pq = '', ptab = 'all', pcat = '', pstat = '', pdue = '', psort = 'due', psho
 try { const v = JSON.parse(localStorage.getItem('folio-psort') || 'null'); if (v) { if (['due', 'name', 'assigned'].includes(v.psort)) psort = v.psort; if (v.pcol && v.pcol.id) pcol = v.pcol; if (v.pyear) pyear = v.pyear; } } catch (e) {}
 const keepSort = () => { try { localStorage.setItem('folio-psort', JSON.stringify({ psort, pcol, pyear })); } catch (e) {} };
 const sel = new Set();
-const PTABS = [['all', 'All Projects'], ['progress', 'In Progress'], ['completed', 'Completed'], ['overdue', 'Overdue'], ['archived', 'Archived']];
+const PTABS = [['all', 'All Projects'], ['overdue', 'Overdue'], ['archived', 'Archived']]; // completed and rejected projects move to Archived on their own, so In Progress / Completed would only repeat All
 // Rejected projects go straight to the archive (their rejected ECX still shows on the Rejected ECX page)
 /** ⋯ menu: close a past year (its finished projects move to "Planning KPI Archive <year>"), open or bring back an archive */
 export function yearMenuItems(n) {

@@ -156,13 +156,13 @@ function left(row, info, w, res) {
   const houseTypes = Object.values(RATE).filter(r => r.comp === 'perhouse' && (!r.phase || r.phase === I.phase)).map(r => [r.code, r.desc]);
   const config = h('section', { class: 'ccsec' },
     h('h3', { class: 'ccsh' }, h('span', { class: 'ccn' }, '1'), 'Charging Configuration'),
-    frow('Project Category', h('div', { class: 'ccro' }, eligibleCats.map(c => optPill('Project Category', c)), h('small', {}, 'from the project'))),
+    frow('Project Category', h('div', { class: 'ccro' }, eligibleCats.map(c => optPill('Project Category', c)))),
     frow('Connection Charging Category', pickBtn('Connection Charging Category', I.cat ? String(I.cat) : '', Object.entries(CATS), v => set('cat', +v), 'Choose the category of this application')),
     h('p', { class: 'cchint' }, 'Choose from the actual application — the project category does not decide the charging category.'),
     frow('Charging Method', segs([['normal', 'Normal'], ['turnkey', 'Turnkey']], I.method, v => set('method', v), 'Charging Method')),
     frow('Scope of Work', pickBtn('Scope of Work', I.scope, Object.entries(SCOPES), v => set('scope', v))),
     frow('Supply Phase', segs([[1, 'Single Phase'], [3, 'Three Phase']], I.phase, v => set('phase', v), 'Supply Phase')),
-    frow('Premise Type', pickBtn('Premise Type', I.premise, PREMISES.map(p => [p.key, p.label + (p.mal ? ` — ${p.mal}kVA` : '')]), v => set('premise', v)), 'Table 5.1'),
+    frow('Premise Type', pickBtn('Premise Type', I.premise, PREMISES.map(p => [p.key, p.label + (p.mal ? ` — ${p.mal}kVA` : '')]), v => set('premise', v))),
     PREMISE[I.premise]?.fn ? h('p', { class: 'cchint' }, TABLE51_NOTES[PREMISE[I.premise].fn]) : null,
     frow(I.premise === 'publight' ? 'Number of LED 70W units' : +I.cat === 2 ? 'Number of houses / units' : 'Number of premises / units', numBox(I.units, 'Number of units', v => { I.units = v; { const c = E.customerOf(row); if (c) D.update(c.id, { 'p:units': v === '' ? null : v }); } syncMeters(w, v); touch(w); refreshResults(row, info); })),
     has('perhouse') ? frow('House type', pickBtn('House type (Per House Fee)', I.houseType || '', houseTypes, v => set('houseType', v)), 'Table 4.2') : null,
@@ -186,13 +186,13 @@ function loadSection(row, info, w, res) {
     h('h3', { class: 'ccsh' }, h('span', { class: 'ccn' }, icon('play', 13)), '2. Load / Capacity'),
     I.premise === 'publight' ? null : frow('Applied Load', numBox(I.applied, 'Applied Load', v => { I.applied = v; if (I.upgrade) { I.existing = v; mirrorBox('Existing capacity', v); } { const c = E.customerOf(row); if (c) D.update(c.id, { 'p:load': v === '' ? null : v }); } touch(w); refreshResults(row, info); }, 'kVA'), p && p.listed ? 'Per unit. Charged at the Table 5.1 minimum, or the applied load if higher' : 'Maximum demand declared by the customer (per unit)'),
     frow('Load basis', segs([['practice', 'Your rule'], ['guideline', 'Guideline 5.2']], I.basis === 'guideline' ? 'guideline' : 'practice', v => { I.basis = v; I.basisChosen = true; touch(w); render(); }, 'Load basis'),
-      I.basis === 'guideline' ? 'Table 5.1 / Section 5.2 as written' : '1-phase min 5 kVA · 3-phase min 10 kVA · Table 5.1 for Longhouse & upgrading'),
+      I.basis === 'guideline' ? 'Table 5.1 / Section 5.2 as written' : '1-phase min 5 kVA · 3-phase min 10 kVA'),
     ...applicantLoads(I, p, w, row, info),
-    frow('Supply upgrading (existing customer)', tog(!!I.upgrade, v => { I.upgrade = v; if (v) I.existing = I.applied ?? ''; touch(w); render(); }, 'Supply upgrading'), 'Section 5.2.3'), // on: Existing capacity starts as the Applied Load
+    frow('Supply upgrading (existing customer)', tog(!!I.upgrade, v => { I.upgrade = v; if (v) I.existing = I.applied ?? ''; touch(w); render(); }, 'Supply upgrading')), // on: Existing capacity starts as the Applied Load
     I.upgrade && upgradeMin(I, p) == null ? frow('Existing capacity', numBox(I.existing, 'Existing capacity', v => { I.existing = v; I.applied = v; mirrorBox('Applied Load', v); { const c = E.customerOf(row); if (c) D.update(c.id, { 'p:load': v === '' ? null : v }); } touch(w); refreshResults(row, info); }, 'kVA'), 'No Table 5.1 minimum for this premise: charged on the difference') : null,
     I.upgrade && upgradeMin(I, p) != null ? h('p', { class: 'muted small note' }, `Upgrading is charged on Applied Load − Minimum Assigned Load (${upgradeMin(I, p)} kVA per unit).`) : null,
     // special case (e.g. an upgrading customer): capacity charge RM 0.00 — not a waiver; only Temporary Supply is waived
-    !I.tos && (needs || I.waiveCap) ? frow('Capacity charge RM 0.00', tog(!!I.waiveCap, v => { I.waiveCap = v; touch(w); render(); }, 'Capacity charge RM 0.00'), 'Special case, e.g. upgrading customer: Substation & Line Capacity Charge = RM 0.00') : null,
+    !I.tos && (needs || I.waiveCap) ? frow('Capacity charge RM 0.00', tog(!!I.waiveCap, v => { I.waiveCap = v; touch(w); render(); }, 'Capacity charge RM 0.00')) : null,
     !I.tos && I.waiveCap ? frow('Reason', h('input', { class: 'field', value: I.waiveReason || '', placeholder: 'Optional', 'aria-label': 'RM 0.00 reason', oninput: e => { I.waiveReason = e.target.value; touch(w); refreshResults(row, info); } }), 'Shown in the calculator notes and the PDF') : null,
     loadResult(w, res),
     elig && needs ? frow('Apply SESCO Contribution', tog(!!I.contribution, v => { I.contribution = v; touch(w); render(); }, 'SESCO Contribution'), 'Section 3.1.17(a): capacity charges borne by SESCO') : null);
@@ -231,7 +231,7 @@ function right(row, info, w, res) {
     ...lines.map(l => h('div', { class: 'ccr' + (l.override ? ' ovr' : ''), role: 'row' },
       h('span', {}, l.auto ? h('span', { class: 'ccauto', title: 'Added by the methodology' }, icon('check', 13)) : h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select ' + l.desc, checked: sel.has(l.id) ? true : null, onchange: e => { e.target.checked ? sel.add(l.id) : sel.delete(l.id); render(); } })),
       h('b', { class: 'cci' }, COMPONENTS[l.comp] || l.comp),
-      h('span', { class: 'ccd' }, l.spec || l.desc, h('small', {}, l.code + ' · ' + l.source + (l.override ? ' · rate overridden: ' + l.override.reason : ''))),
+      h('span', { class: 'ccd' }, l.spec || l.desc, l.override ? h('small', {}, 'Rate overridden: ' + l.override.reason) : null),
       // quantity, unit and rate: separate columns on a wide screen, one line under the item on a narrow one
       h('span', { class: 'ccqur' }, h('span', { class: 'r' }, qtyCell(l)), h('span', { class: 'ccunit' }, l.unit),
         h('span', { class: 'r num ccrate' + (l.override ? ' ovr' : '') }, money(l.rate))), h('span', { class: 'r num amt' }, money(l.amount)),
@@ -284,7 +284,7 @@ function extrasCard(row, info, w) {
     h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Remove this item', onclick: () => { list.splice(i, 1); touch(w); render(); } }, icon('close', 16)));
   return h('section', { class: 'hcard pcard ccpanel ccextras' },
     h('div', { class: 'ccbh' }, h('span', { class: 'ccic sm' }, icon('plus', 18)), h('h2', {}, 'Additional Items'),
-      h('div', { class: 'ccacts' }, h('button', { class: 'sbtn', 'aria-label': 'Add Additional Item', onclick: () => { list.push({ desc: 'Reinstate Road Surface for cable laying work', rate: '55', markup: '115', qty: '', unit: 'meter', group: 'lt' }); touch(w); render(); } }, icon('plus', 14), 'Add Item'))),
+      h('div', { class: 'ccacts' }, h('button', { class: 'sbtn', 'aria-label': 'Add Additional Item', onclick: () => { list.push({ desc: '', rate: '', markup: '115', qty: '', unit: 'meter', group: 'lt' }) /* description and rate typed in each time */; touch(w); render(); } }, icon('plus', 14), 'Add Item'))),
     h('p', { class: 'muted small' }, 'Items not in the Guidelines (e.g. road reinstatement, HDD): rate × mark-up × quantity. Added to the Total Connection Charge and to the connection cost in the Long Text.'),
     list.length ? h('div', { class: 'ccxlist' }, h('div', { class: 'ccxr cchd' }, ...['Description', 'Rate (RM)', 'Mark-up %', 'Qty', 'Unit', 'Group', 'Amount (RM)', ''].map(t => h('span', {}, t))), ...list.map(rowEl))
       : h('p', { class: 'hempty' }, 'No additional items.'));

@@ -3114,3 +3114,24 @@ body[data-layout="rail"] .menu { left: auto !important; top: auto !important; tr
 body[data-layout="rail"] .sheet-back.float { padding-left: 12px !important; padding-right: calc(var(--fr, 22px) + 62px) !important;
   padding-top: max(12px, env(safe-area-inset-top)) !important; padding-bottom: calc(env(safe-area-inset-bottom) + 14px) !important; align-items: flex-end !important; justify-content: flex-end !important; }
 body[data-layout="rail"] .sheet-back.float .sheet { max-height: 100% !important; }
+/* Duo: every pop-up sheet sits beside the floating buttons (never under them or the Wi-Fi strip) and closes by tapping outside it — no Done / Cancel / Close at the top */
+body[data-layout="rail"] .sheet-back:not(.ltfullback) { padding-left: 12px !important; padding-right: calc(var(--fr, 22px) + 62px) !important;
+  padding-top: max(12px, env(safe-area-inset-top)) !important; padding-bottom: calc(env(safe-area-inset-bottom) + 14px) !important; align-items: flex-end !important; justify-content: flex-end !important; }
+body[data-layout="rail"] .sheet-back:not(.ltfullback) .sheet:not(.ltfull):not(.fviewfs) { width: 100% !important; max-width: none !important; margin: 0 !important; max-height: 100% !important; }
+body[data-layout="rail"] .sheet:not(.ltfull):not(.fviewfs) > header .link:not(.ltclose) { display: none !important; }
+body[data-layout="rail"] .sheet:not(.ltfull):not(.fviewfs) > .grab { display: none; }
+body[data-layout="rail"] .sheet-back:not(.float):not(.ltfullback) .sheet:not(.ltfull):not(.fviewfs):not(:has(.fview)) { max-height: 78dvh !important; height: auto !important; }
+body[data-layout="rail"] .sheet:not(.ltfull):not(.fviewfs) > header { grid-template-columns: 0 1fr 0 !important; padding-left: 16px !important; padding-right: 16px !important; }
+body[data-layout="rail"] .sheet:not(.ltfull):not(.fviewfs) > header h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* pop-up footer: Close + main button fill the width evenly, no extra space under them; title centred */
+.sheet.has-sacts { padding-bottom: 0 !important; }
+.sheet.has-sacts > .sacts { padding: 10px 16px 14px !important; margin: 0 !important; width: 100%; box-sizing: border-box; }
+.sheet.has-sacts > .sacts > :last-child { flex: 1 1 0 !important; max-width: none !important; width: auto !important; margin: 0 !important; }
+/* Additional Items: no Group picker (items count under LT in the Long Text); same text size as the Charge Breakdown items */
+.ccxr > .c-g, .ccxr.cchd > :nth-child(6) { display: none !important; }
+.ccxr { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr) minmax(0, .9fr) minmax(0, 1fr) 34px; }
+.ccxr .field, .ccxr .amt { font-size: calc(14px * var(--ts, 1)) !important; }
+.ccxr .field { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }
+@container cctable (max-width: 640px) { .ccxr { grid-template-areas: "d d d x" "r m q ." "u a a ." !important; } }
+/* top blur strip removed (it did not work on the device) */
+body[data-duo="inner"][data-orient="portrait"]::before { content: none !important; display: none !important; }
