@@ -184,8 +184,12 @@ export function sheet(title, body, { done = 'Done', onDone, wide = false, float 
   const key = e => { if (e.key === 'Escape') close(); };
   const panel = h('section', { class: 'sheet' + (wide ? ' wide' : '') + (float ? ' float' + (float === 'lg' ? ' lg' : '') : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'grab', 'aria-hidden': 'true' }),
-    h('header', {}, h('span'), h('h2', {}, title), h('button', { class: 'link', onclick: close }, done)),
+    h('header', {}, h('span'), h('h2', {}, title), h('button', { class: 'link' + (/^(Cancel|Close)$/.test(done) ? ' xclose' : ''), 'aria-label': done, onclick: close }, h('span', { class: 'xt' }, done), /^(Cancel|Close)$/.test(done) ? icon('close', 17) : null)), // Duo shows Cancel / Close as ✕
     h('div', { class: 'sheet-body' }, body));
+  if (float) { // the main button gets a Close beside it (on its left); the Duo screens use that one instead of the corner ✕
+    const main = [...panel.querySelectorAll('.sheet-body :is(form, div) > :is(button[type="submit"], .btn.primary.block):last-child')].pop();
+    if (main) { const row = h('div', { class: 'sacts' }); main.replaceWith(row); row.append(h('button', { class: 'btn sclose', type: 'button', onclick: close }, 'Close'), main); panel.classList.add('has-sacts'); }
+  }
   back.append(panel); document.body.append(back); document.addEventListener('keydown', key);
   requestAnimationFrame(() => back.classList.add('open'));
   setTimeout(() => (panel.querySelector('input,select,textarea,button:not(.link)') || panel.querySelector('button'))?.focus(), 60);

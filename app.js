@@ -137,6 +137,7 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
   const photo = (field, label) => () => pickImage(async f => { const ref = await Sync.addFile(null, f); Sync.soon(); D.update(rec.id, { [field]: ref }); render(); }, { max: field === 'cover' ? 2000 : 800 });
   const body = h('div', { class: 'actions' },
     grp(act('bell', 'Notifications', () => go('#/inbox'), { value: alertCount() ? String(alertCount()) : '', chev: true })), // the bell lives here now
+    (() => { const pa = pageActs(); return pa.length ? grp(pa.map(a => h('button', { class: 'arow' + (a.danger ? ' danger' : ''), type: 'button', onclick: () => { s.close(); setTimeout(a.run, 220); } }, (a.svg.setAttribute('width', 20), a.svg.setAttribute('height', 20), a.svg), h('span', {}, a.label)))) : null; })(),
     (() => { if (document.body.dataset.layout !== 'rail') return null; // Duo screens: Properties, Sort and Year live in ⋯ (the page keeps them hidden)
       const q = l => document.querySelector(`#main :is(.vtools, .ftools) [aria-label="${l}"]`);
       const pr = q('Properties'), so = q('Sort projects'), yb = q('Year'), later = b => () => setTimeout(() => b.click(), 220);
@@ -329,6 +330,19 @@ function placePlate() {
   pl.hidden = false; Object.assign(pl.style, { top: t + 'px', left: l + 'px', width: w + 'px', height: (b - t) + 'px' });
 }
 addEventListener('resize', () => requestAnimationFrame(placePlate)); setInterval(() => { if (document.body.dataset.layout === 'rail') placePlate(); }, 400);
+/** Duo screens: every page / section action button is hidden from the page and offered in ⋯ instead (each page lists its own) */
+export const PAGE_ACTS = ['.phbar button', '.hnew', '.ccsave button', '.ccacts button', '.rbtn', '.pcard .sbtn', '.aplhead .apladd', '.icloud .btn', '.vtools .sbtn', '.ccinfo .link', '.c-act[aria-label^="More for"]', '.pcard [aria-label="Add file"]'].map(x => '#main ' + x).join(', ');
+export function pageActs() {
+  if (document.body.dataset.layout !== 'rail') return [];
+  const seen = new Set();
+  return [...document.querySelectorAll(PAGE_ACTS)].filter(b => !b.disabled && !b.closest('.sheet, .menu')).map(b => {
+    const label = (b.getAttribute('aria-label') || b.textContent || b.title || '').replace(/\s+/g, ' ').trim();
+    let lb = label; const mf = /^More for (this )?(.*)$/i.exec(label); if (mf) lb = mf[2].replace(/^./, c => c.toUpperCase()) + ' options'; // a row's ⋯ → "<name> options"
+    if (!lb || seen.has(lb)) return null; seen.add(lb);
+    const svg = b.querySelector('svg');
+    return { label: lb, svg: svg ? svg.cloneNode(true) : icon('chevr', 16), run: () => b.click(), danger: b.classList.contains('rbtn') };
+  }).filter(Boolean);
+}
 export function render() {
   if (rendering) { renderAgain = true; return; }
   rendering = true;

@@ -3,9 +3,9 @@
 import * as D from './data.js';
 import * as DB from './db.js';
 import * as E from './entities.js';
-import { h, icon, menu, sheet, toast, confirmBox, promptBox, textbox } from './ui.js';
+import { h, icon, menu, sheet, toast, confirmBox, promptBox, textbox, closeMenus } from './ui.js';
 import { formatDate, toISODate, parseDate, dateAdd, startOfDay } from './dates.js';
-import { state, now as NOW, render, go, moreMenu, elabel, longPress, rowActions, browserUrl, exportList, toggleSide } from './app.js';
+import { state, now as NOW, render, go, moreMenu, elabel, longPress, rowActions, browserUrl, exportList, toggleSide, pageActs } from './app.js';
 import { popEdit, editInline } from './popedit.js';
 import { propEditor } from './page.js';
 import { ccTab, appliedOf, setApplied, unitsOf, setUnits } from './cc.js';
@@ -304,6 +304,8 @@ function projectMenu(anchor, row) {
     ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' ? [ // Duo screens: Undo and Redo live here
       ...(D.canUndo() ? [{ label: 'Undo', icon: 'undo', run: doUndo }] : []), ...(D.canRedo() ? [{ label: 'Redo', icon: 'redo', run: doRedo }] : []), ...(D.canUndo() || D.canRedo() ? ['-'] : [])] : []),
     ...(state.route[0] === 'project' ? [{ label: 'Notifications', icon: 'bell', run: () => go('#/inbox') }, '-'] : []),
+    ...(state.route[0] === 'project' ? (pa => (pa = pa.filter(a => a.label.toLowerCase() !== 'edit project')).length ? [...pa.map(a => ({ el: h('button', { role: 'menuitem', class: a.danger ? 'danger' : '', onclick: () => { closeMenus(); setTimeout(a.run, 60); } }, (a.svg.setAttribute('width', 16), a.svg.setAttribute('height', 16), a.svg), h('span', {}, a.label)) })), '-'] : [])(pageActs()) : []), // Duo: this tab's own buttons
+    ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' && state.route[2] !== 'survey' ? [{ label: 'Open site survey', icon: 'target', run: () => go(`#/project/${row.id}/survey`) }] : []), // Duo: moved here from the Overview's Project Progress
     { label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) },
     { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) },
     { label: info.archived ? 'Restore from archive' : 'Archive', icon: 'archive', run: () => { archive(row, !info.archived); toast(info.archived ? 'Restored' : 'Archived. Its history is kept.'); render(); } },
@@ -498,7 +500,7 @@ function overview(row, info, n) {
         h('ul', { class: 'mlist' }, ms.map(m => h('li', { class: m.done ? 'done' : '' },
           m.toggle ? h('button', { class: 'mchk', 'aria-pressed': m.done ? 'true' : 'false', 'aria-label': m.label, onclick: () => { const wk = E.work(row); D.update(wk.id, { ['p:' + m.key]: !m.done }); if (!m.done) E.log(row, m.key === 'docs' ? 'Document check' : 'Report', m.label + '.'); render(); } }, icon(m.done ? 'okcircle' : 'today', 18))
             : h('span', { class: 'mchk' }, icon(m.done ? 'okcircle' : 'today', 18)), h('span', {}, m.label),
-          m.key === 'survey' && !m.done ? h('button', { class: 'link sm', onclick: () => go(`#/project/${row.id}/survey`) }, 'Open') : null))),
+          m.key === 'survey' && !m.done ? h('button', { class: 'link sm msurvey', onclick: () => go(`#/project/${row.id}/survey`) }, 'Open') : null))),
         h('div', { class: 'kvs' }, kv('hourglass', 'KPI (within 7 days)', kd == null ? h('span', { class: 'muted' }, 'Needs Date Assigned') : h('span', { class: kd > 7 ? 'late' : '' }, (info.completed ? 'Done in ' + kd + ' days' : 'Day ' + kd + ' of 7') + (kd > 7 ? ', over KPI' : ''))))),
       ...relatedCards());
   const projInfo = () => h('section', { class: 'hcard pcard' },
@@ -684,7 +686,7 @@ function surveyTab(row, info, n) {
   // two cards: Site Survey (date, documents / report, address, pin…) and Technical findings
   return h('div', { class: 'tabstack' }, h('section', { class: 'hcard pcard' },
     h('div', { class: 'phbar' }, h('h3', { class: 'ph' }, icon('target', 17), 'Site Survey', st === 'done' ? badge('Completed') : st === 'pending' ? badge('Pending') : null),
-      st !== 'done' ? h('button', { class: 'hnew sm', onclick: async () => { const r = await glassModal({ title: 'Site survey completed', dateLabel: 'Survey date', textLabel: 'Findings (optional)', ok: 'Mark completed' }); if (!r) return;
+      st !== 'done' ? h('button', { class: 'hnew sm ssdone', onclick: async () => { const r = await glassModal({ title: 'Site survey completed', dateLabel: 'Survey date', textLabel: 'Findings (optional)', ok: 'Mark completed' }); if (!r) return;
         E.completeSurvey(row, r.date, n); if (r.text) { const wk = E.work(row); D.update(wk.id, { 'p:findings': [g(wk, 'findings'), r.text].filter(Boolean).join('\n') }); } render(); } }, icon('check', 15), h('span', {}, 'Mark completed')) : null),
     h('div', { class: 'kvs two' },
       kv('date', 'Survey date', wf('survey', 'Survey date', { type: 'date' })),

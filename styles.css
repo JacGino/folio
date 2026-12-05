@@ -3005,3 +3005,44 @@ body[data-layout="rail"] #main :is(.vtools [aria-label="Filter projects"], .ftoo
 body[data-layout="rail"] #main .ftools * { visibility: hidden !important; }
 body[data-layout="rail"][data-layout] #fnav .pill:has([aria-label="Menu"]), body[data-layout="rail"][data-layout]:is(:has(#main .ftools), :has(#main .chead .dfilter), :has(#main .vtools [aria-label="Properties"])) #fnav .pill:has([aria-label="Menu"]) { bottom: calc(var(--pb) + 58px) !important; }
 body[data-layout="rail"] #main .hbtn[aria-label="More options"] { border-radius: 0 !important; }
+/* Duo pop-up sheets: a bit smaller — never taller than ~78% of the screen, so they never run past the top */
+body[data-layout="rail"] .sheet-back:not(.float):not(.ltfullback) { padding-left: 14px; padding-right: 14px; align-items: flex-end; justify-content: center; }
+body[data-layout="rail"] .sheet-back:not(.float):not(.ltfullback) .sheet { max-height: 78vh !important; max-height: 78dvh !important; height: auto !important; margin-top: auto; }
+/* Duo screens: the attachment viewer fits inside the smaller pop-up — the page box takes the room left, the buttons stay in view */
+body[data-layout="rail"] .sheet-back:not(.float) .sheet:has(.fview):not(.fviewfs) { height: 78vh !important; height: 78dvh !important; }
+body[data-layout="rail"] .sheet:has(.fview) .sheet-body { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; overflow: hidden !important; }
+body[data-layout="rail"] .sheet:has(.fview) .fview { flex: 1 1 auto; min-height: 0; }
+body[data-layout="rail"] .sheet:has(.fview) :is(.fview-pdfwrap, .fview-pdf) { flex: 1 1 auto; height: auto !important; min-height: 0; }
+body[data-layout="rail"] .sheet:has(.fview) .fview-img { flex: 1 1 auto; min-height: 0; max-height: none !important; }
+body[data-layout="rail"] .sheet:has(.fview) .fview-bar { flex: none; padding-bottom: 4px; }
+/* Download / Rotate at the top keep clear of the Wi-Fi strip on the right */
+body[data-layout="rail"]:not([data-duo="inner"][data-orient="portrait"]) .sheet .pdfzoom { padding-right: 56px; }
+body[data-layout="rail"] #main .msurvey { display: none !important; } /* Duo: "Open" site survey lives in ⋯ */
+/* Duo, project Tasks: Add Task and each task's ⋯ are hidden until "Show task buttons" in the project ⋯ */
+body[data-layout="rail"]:not(.tedit) #main .tabstack .phbar .hnew, body[data-layout="rail"]:not(.tedit) #main .tlist .trow .c-act[aria-label^="More for"] { display: none !important; }
+body[data-layout="rail"] #main .ssdone { display: none !important; } /* Duo: Mark completed lives in ⋯ on the Site Survey tab */
+/* Duo screens: page and section buttons live in ⋯ (bottom right); the page shows none of them */
+body[data-layout="rail"] #main :is(.phbar button, .hnew, .ccsave button, .ccacts button, .rbtn, .pcard .sbtn, .aplhead .apladd, .icloud .btn, .vtools .sbtn, .ccinfo .link) { display: none !important; }
+body[data-layout="rail"] #main :is(.ccsave, .ccacts) { display: none !important; }
+body[data-layout="rail"] #main .c-act[aria-label^="More for"] { display: none !important; }
+body[data-layout="rail"] #main .pcard [aria-label="Add file"] { display: none !important; }
+/* the remove ✕ sits in front of each attachment */
+.fchip { display: inline-flex; align-items: center; }
+.fchip > .fdel { order: -1; margin-right: 2px; margin-left: 0; }
+/* Cancel / Close in a pop-up: the word everywhere, an ✕ circle on the Duo screens */
+.sheet header .xclose svg { display: none; }
+body[data-layout="rail"] .sheet header .xclose { width: 36px; height: 36px; padding: 0; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; justify-self: end; background: var(--bg2, rgba(120,120,128,.14)); color: var(--ink); }
+body[data-layout="rail"] .sheet header .xclose .xt { display: none; } body[data-layout="rail"] .sheet header .xclose svg { display: block; }
+/* Duo: floating pop-ups (New project and the like) are wider, and their main button stays in view while you scroll */
+body[data-layout="rail"] .sheet-back.float { padding-left: 14px !important; padding-right: 14px !important; }
+body[data-layout="rail"] .sheet-back.float .sheet { width: 100% !important; max-width: none !important; }
+body[data-layout="rail"] .sheet.float .sheet-body :is(form, div) > :is(button[type="submit"], .btn.primary.block):last-child { position: sticky; bottom: 6px; z-index: 3; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+/* pop-up main button with Close on its left (Duo); elsewhere Close stays in the corner */
+.sacts { display: flex; gap: 10px; align-items: stretch; }
+.sacts > :last-child { flex: 1 1 auto; margin: 0 !important; }
+.sacts > .sclose { display: none; }
+body[data-layout="rail"] .sacts > .sclose { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0 22px; border-radius: 14px; }
+body[data-layout="rail"] .sheet.has-sacts header .link { visibility: hidden; }
+body[data-layout="rail"] .sheet.float .sheet-body .sacts { position: sticky; bottom: 6px; z-index: 3; }
+body[data-layout="rail"] .sheet.float .sheet-body .sacts > :last-child { position: static !important; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+body[data-layout="rail"] .sacts > .sclose { align-self: stretch; height: auto !important; min-height: 0; box-shadow: 0 6px 18px rgba(0,0,0,.12); font-weight: 600; }
