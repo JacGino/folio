@@ -3421,3 +3421,10 @@ body:not(#z) #main button.link.sm:is(:not(.x)) { }
 /* Meter Fee etc.: Add / Not required… / Undo become small floating white buttons */
 body:not(#z) #main .ccpi .link.sm { background: #fff !important; border: 1px solid rgba(0,0,0,0.13) !important; border-radius: 999px !important; padding: 5px 12px !important; box-shadow: 0 3px 10px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05) !important; margin-left: 6px; white-space: nowrap; text-decoration: none !important; }
 @media (prefers-color-scheme: dark) { body:not(#z) #main .ccpi .link.sm { background: rgb(52 52 54) !important; border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important; } }
+/* project tabs match the CC calculator: soft tinted card, white boxes you type in */
+body:not(#z) #main .hcard.pcard { background: color-mix(in srgb, var(--cream) 35%, var(--bg)) !important; }
+body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .props.pv > .val),
+body:not(#z):not(#y) #main .kv .kvv .urlrow { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .props.pv > .val),
+  body:not(#z):not(#y) #main .kv .kvv .urlrow { background: rgb(44 44 46) !important; } }
