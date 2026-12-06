@@ -3428,3 +3428,38 @@ body:not(#z):not(#y) #main .kv .kvv .urlrow { background: #ffffff !important; }
 @media (prefers-color-scheme: dark) {
   body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .props.pv > .val),
   body:not(#z):not(#y) #main .kv .kvv .urlrow { background: rgb(44 44 46) !important; } }
+/* pick-from-a-list values (shown as a coloured chip) sit on the card without a white box */
+body:not(#z):not(#y) #main .kv .kvv :is(.val, .props.pv > .val):has(:is(.tag, .hp, .badge)) { background: transparent !important; box-shadow: none !important; padding-left: 0 !important; }
+
+/* ===== project tabs (Overview, Site Survey, ECX, ECPAR…): grouped list like iPhone Settings =====
+   one white card per section; label on the left, value on the right; thin inset lines between rows; empty shows "Add" */
+body:not(#z) #main .hcard.pcard { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .hcard.pcard { background: rgb(28 28 30) !important; } }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) { padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 0.5px solid rgba(60,60,67,0.18) !important; align-items: center; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide):last-child, body:not(#z):not(#y) #main .hcard .kv:not(.kvwide):has(+ :not(.kv)) { border-bottom: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) { border-bottom-color: rgba(255,255,255,0.12) !important; } }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv :is(.val.fv, .ebtn, .props.pv > .val, .val) {
+  background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 2px 0 !important; min-height: 0 !important; justify-content: flex-end !important; text-align: right !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv { justify-content: flex-end; text-align: right; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .props.pv { justify-items: end; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .urlrow { background: transparent !important; padding: 2px 0 !important; min-height: 0 !important; margin-left: 0 !important; justify-content: flex-end; }
+/* empty value: a faint "Add" */
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .val.empty { font-size: 0 !important; color: transparent !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .val.empty > * { display: none !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .val.empty::after { content: 'Add'; font-size: calc(16px * var(--ts, 1)); color: var(--ink3); }
+/* long text (Remark, Scheme of Supply) keeps a full-width typing box under its label */
+body:not(#z):not(#y) #main .hcard .kvwide .kvv .val.fv { background: rgba(120,120,128,0.08) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y) #main .hcard .kvwide .kvv .val.fv { background: rgba(255,255,255,0.07) !important; } }
+/* keep right-aligned values clear of the floating button column on narrow screens */
+@media (max-width: 700px) { body[data-layout="rail"]:not([data-device="phone"]):not(#z) #main .hcard .kv:not(.kvwide) .kvv { padding-right: 46px !important; } }
+body:not(#z):not(#y) #main .hcard .kv .kvv .urlrow .ulwrap { text-align: left !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .urlrow { padding: 8px 0 !important; }
+/* Charge Breakdown quantity boxes: white boxes you type in, like the rest of the calculator */
+body:not(#z):not(#y) #main :is(.ccnum, .ccnum.q, .ccqur .tbox, .ccqur [contenteditable]) { background: #ffffff !important; border-color: transparent !important; box-shadow: none !important; border-radius: 10px !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y) #main :is(.ccnum, .ccnum.q, .ccqur .tbox) { background: rgb(44 44 46) !important; } }
+/* fewer lines: rows in the grouped list are separated by space only */
+body:not(#z):not(#y):not(#x) #main .hcard .kv { border-top: 0 !important; border-bottom: 0 !important; }
+body:not(#z):not(#y):not(#x) #main .hcard .kv:not(.kvwide) { padding-top: 9px !important; padding-bottom: 9px !important; }
+body:not(#z):not(#y):not(#x) #main .hcard :is(.hsep, hr) { display: none !important; }
+body:not(#z):not(#y):not(#x) #main .hcard h3.ph { border-top: 0 !important; }
+@media (max-width: 700px) { body[data-layout="rail"]:not([data-device="phone"]):not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv:has(> .props.pv) { padding-right: 34px !important; } }
