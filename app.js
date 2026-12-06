@@ -82,7 +82,7 @@ function applyTheme() {
   const t = THEMES.find(x => x[0] === theme)?.[2]; let st = document.getElementById('themecss');
   if (!t) { st?.remove(); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#FFFFFF'); return; }
   if (!st) { st = document.createElement('style'); st.id = 'themecss'; document.head.appendChild(st); }
-  st.textContent = `:root { --btn: ${t.btn}; } @media (prefers-color-scheme: dark) { :root { --cream2: color-mix(in srgb, ${t.btn} 32%, #1c1c1e); } } @media (prefers-color-scheme: light) { :root { --cream2: color-mix(in srgb, ${t.btn} 16%, #ffffff); --bg: ${t.bg}; --bg2: ${t.bg2}; --bg3: ${t.bg3}; --rule: ${t.rule}; --cellsel: ${t.bg3}; --home-cover: ${t.cover}; } }`;
+  st.textContent = `:root { --btn: ${t.btn}; } @media (prefers-color-scheme: dark) { :root { --cream2: color-mix(in srgb, ${t.btn} 32%, #1c1c1e); } } @media (prefers-color-scheme: light) { :root { --cream2: color-mix(in srgb, ${t.btn} 16%, #ffffff); --card-tint: ${t.bg2}; --bg: ${t.bg}; --bg2: ${t.bg2}; --bg3: ${t.bg3}; --rule: ${t.rule}; --cellsel: ${t.bg3}; --home-cover: ${t.cover}; } }`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg);
 }
 applyTheme();

@@ -3463,3 +3463,32 @@ body:not(#z):not(#y):not(#x) #main .hcard .kv:not(.kvwide) { padding-top: 9px !i
 body:not(#z):not(#y):not(#x) #main .hcard :is(.hsep, hr) { display: none !important; }
 body:not(#z):not(#y):not(#x) #main .hcard h3.ph { border-top: 0 !important; }
 @media (max-width: 700px) { body[data-layout="rail"]:not([data-device="phone"]):not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv:has(> .props.pv) { padding-right: 34px !important; } }
+/* thin separator lines between rows are back (inset, very light) */
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) { border-bottom: 0.5px solid rgba(60,60,67,0.16) !important; }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide):last-child, body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide):has(+ :not(.kv)) { border-bottom: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) { border-bottom-color: rgba(255,255,255,0.12) !important; } }
+/* theme: the page underneath is white; the big cards take the theme's colour */
+@media (prefers-color-scheme: light) {
+  html, body, body #app, body #main, body .wrap { background-color: #ffffff !important; }
+  body:not(#z):not(#y):not(#x):not(#w) #main :is(.hcard, .group, .vpanel, .ccleft, .icloud, .kb:not(:is(.hcard, .group, .vpanel) .kb), .kstrip:not(:has(.kb))) { background: var(--card-tint, #F4F4F6) !important; }
+}
+/* grouped list on tinted cards: every value you can type in gets a compact white box (chips and read-only values stay plain) */
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow {
+  background: #ffffff !important; border-radius: 10px !important; padding: 7px 12px !important; min-height: 38px !important; box-sizing: border-box; width: 100%; }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; padding: 0 !important; min-height: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kvwide .kvv .val.fv { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+  body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow { background: rgb(44 44 46) !important; } }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow { margin-left: -6px !important; }
+/* cover photos: a sharper edge (stronger hairline drawn on top), shadow kept underneath only */
+body[data-layout="rail"]:not(#z):not(#y) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) {
+  border: 0 !important; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16), 0 10px 18px -8px rgba(0,0,0,0.18) !important; }
+body[data-layout="rail"]:not(#z):not(#y) #main :is(.hero, .fhead)::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16); }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z):not(#y) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16), 0 10px 18px -8px rgba(0,0,0,0.5) !important; } }
+/* cover photos: exactly the same crisp line and soft shadow as the other big cards */
+body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) {
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12), 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04) !important; }
+body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero, .fhead)::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 6px 20px rgba(0,0,0,0.35) !important; } }
