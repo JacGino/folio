@@ -785,24 +785,27 @@ function ecxTab(row, info, n) {
   const xs = E.ecxOf(row.id);
   const add = async () => { const no = await promptBox('New ECX application', '', 'ECX number (you can add it later)'); if (no == null) return; E.addEcx(row, no.trim()); render(); };
   return h('div', { class: 'xlist' },
-    h('div', { class: 'phbar out' }, h('h3', { class: 'ph' }, icon('filex', 17), 'ECX Applications', h('span', { class: 'hcount' }, xs.length)), h('button', { class: 'hnew sm', onclick: add }, icon('plus', 15), h('span', {}, 'Add ECX Application'))),
-    xs.length ? xs.map(x => ecxCard(row, x)) : h('section', { class: 'hcard pcard' }, h('p', { class: 'hempty' }, 'No ECX application yet. A project can have several; each keeps its own rejection history.')),
+    // one application: its title and status sit together like the ECPAR card; several: a list heading over one card each
+    xs.length === 1 ? null : h('div', { class: 'phbar out' }, h('h3', { class: 'ph' }, icon('filex', 17), 'ECX Applications', h('span', { class: 'hcount' }, xs.length)), h('button', { class: 'hnew sm', onclick: add }, icon('plus', 15), h('span', {}, 'Add ECX Application'))),
+    xs.length ? xs.map(x => ecxCard(row, x, xs.length === 1 ? add : null)) : h('section', { class: 'hcard pcard' }, h('p', { class: 'hempty' }, 'No ECX application yet. A project can have several; each keeps its own rejection history.')),
     // the project's ECX Link (moved here from Documents), at the bottom of the ECX tab
     h('section', { class: 'hcard pcard' }, h('div', { class: 'kvs' }, kv('link', 'ECX Link', propVal(row, 'ECX Link')))));
 }
-function ecxCard(row, x) {
+function ecxCard(row, x, single = null) {
   const s = g(x, 'status') || '', xf = (key, label, extra = {}) => field(x, { key, label, ...extra });
   const reject = async () => { if (await rejectEcxFlow(row, x)) render(); };
   const resub = async () => { if (await resubmitEcxFlow(row, x)) render(); };
   const act = E.ECX_ACTIVE.includes(s);
   return h('section', { class: 'hcard pcard xcard' },
-    h('div', { class: 'phbar' }, h('div', { class: 'ph' }, icon('filex', 17), xf('number', 'ECX number', { mono: true, ph: 'ECX number' }),
+    h('div', { class: 'phbar' }, h(single ? 'h3' : 'div', { class: 'ph' }, icon('filex', 17), single ? 'ECX Applications' : xf('number', 'ECX number', { mono: true, ph: 'ECX number' }),
       h('button', { class: 'val fv', 'aria-label': 'ECX status: ' + (s || 'Not submitted'), onclick: ev => pick(ev.currentTarget, E.ECX_STATUS, s, v => { if (v === 'Rejected' && !act) reject(); else if (v === 'Resubmitted' && act) resub(); else if (v === 'Closed') { E.closeEcx(row, x); render(); } else { E.setEcxStatus(row, x, v); render(); } }) }, s ? badge(s) : h('span', { class: 'muted' }, 'Not submitted'), icon('chevd', 14))),
       h('div', { class: 'wfacts' },
+        single ? h('button', { class: 'hnew sm', onclick: single }, icon('plus', 15), h('span', {}, 'Add ECX Application')) : null,
         act ? h('button', { class: 'sbtn', onclick: resub }, icon('redo', 13), 'Resubmit') : null,
         !act ? h('button', { class: 'rbtn', onclick: reject }, icon('close', 13), 'Reject') : null,
         h('button', { class: 'c-act ebtn', 'aria-label': 'More for this ECX application', onclick: e => menu(e.currentTarget, [{ label: 'Delete application', icon: 'trash', danger: true, run: async () => { if (await confirmBox('Delete this ECX application? Its log entries stay in the Activity Log.', 'Delete')) { D.trash(x.id); E.log(row, 'ECX', (g(x, 'number') || 'ECX application') + ' deleted.'); render(); } } }]) }, icon('more', 18)))),
     h('div', { class: 'kvs two' },
+      single ? kv('filex', 'ECX Number', xf('number', 'ECX number', { mono: true })) : null,
       kv('date', 'Completed Date', xf('submitted', 'Completed date', { type: 'date' })),
       // no Reassigned Date: a reassignment gives the project a new Date Assigned / Due Date (a new KPI count)
       kv('date', 'Rejection Date', xf('rejected', 'Rejection date', { type: 'date' })),

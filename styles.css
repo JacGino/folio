@@ -3568,3 +3568,58 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .re
 /* long customer names wrap inside their column instead of running into the Applicant ID */
 body:not(#z):not(#y) #main .aplr > .aplname > span{min-width:0!important;max-width:100%;overflow-wrap:anywhere!important}
 body:not(#z):not(#y):not(#x) #main .pbody .kl{gap:7px!important} body:not(#z):not(#y):not(#x) #main .pbody .kl > svg{flex:none}
+/* Due Today / focus pages: the filter chips stay on one row (slide sideways if they don't fit) */
+body:not(#z):not(#y):not(#x) #main .fbar .dchips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}
+body:not(#z):not(#y):not(#x) #main .fbar .dchips::-webkit-scrollbar{display:none}
+body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{flex:none;white-space:nowrap}
+/* file chips in Documents are white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody .fchip .tag{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 6px rgba(0,0,0,.05)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody .fchip .tag{background:rgb(58 58 60)!important;border-color:rgba(255,255,255,.12)!important} }
+/* card titles stay on one line; the status beside them too */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph{white-space:nowrap}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph > .val.fv{white-space:nowrap;flex:none}
+/* Due Today chips: a little tighter so all three fit on a phone */
+@media (max-width:520px){ body:not(#z):not(#y):not(#x) #main .fbar .dchips{gap:4px!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{padding:0 8px!important;gap:4px!important} }
+@media (max-width:520px){ body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{padding:0 7px!important;font-size:calc(12.5px * var(--ts, 1))!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip .dcount{margin-left:0!important;padding:0 5px!important;min-width:0!important} }
+/* attachment viewer: background follows the theme, buttons are white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview){background:color-mix(in srgb,var(--btn,#3D8BD9) 12%,#fff)!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview) :is(.shead,.sbody,.sfoot,.pdfview,.pdfbar,.pdfzoom){background:transparent!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview) .fview-bar .btn{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 8px rgba(0,0,0,.06)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview){background:color-mix(in srgb,var(--btn,#3D8BD9) 14%,rgb(28 28 30))!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview) .fview-bar .btn{background:rgb(58 58 60)!important;border-color:rgba(255,255,255,.12)!important} }
+/* Rejected ECPAR: Archive sits beside Overdue; Paste email goes to the right end */
+body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip.ecarchip{margin-left:0!important}
+body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip.ecpaste{margin-left:auto!important}
+@media (max-width:440px){ body:not(#z):not(#y):not(#x) #main .fbar .dchips{gap:3px!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{padding:0 6px!important;gap:3px!important;font-size:calc(12px * var(--ts, 1))!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip > svg{width:13px;height:13px} }
+/* Reports on a phone: header filters wrap onto their own lines instead of running off the cover */
+@media (max-width:600px){
+  body:not(#z):not(#y):not(#x) #main .vhead .vtools{flex-wrap:wrap!important;overflow:visible!important;row-gap:8px}
+  body:not(#z):not(#y):not(#x) #main .vhead .vtools > *{max-width:100%}
+  /* Project Details: the All / Within / > 7 Days switch gets its own full-width row under the title */
+  body:not(#z):not(#y):not(#x) #main .vtable .chead{flex-wrap:wrap!important}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth{flex:1 1 100%!important;order:9;margin:6px 0 0!important;justify-content:stretch!important;min-width:0}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;width:100%!important;margin:0!important}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg > .cseg{min-width:0;padding:0 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center}
+}
+@media (max-width:600px){
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg{grid-auto-columns:auto!important;justify-content:start;width:auto!important;max-width:100%}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg > .cseg{overflow:visible;text-overflow:clip;padding:0 9px!important;font-size:calc(12.5px * var(--ts, 1))!important}
+}
+@media (max-width:600px){ body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg{overflow-x:auto;scrollbar-width:none} }
+@media (max-width:600px){ body:not(#z):not(#y):not(#x):not(#w) #main .vtable .chead > .vth > .vseg{display:flex!important;flex-wrap:nowrap!important} body:not(#z):not(#y):not(#x):not(#w) #main .vtable .chead > .vth > .vseg > .cseg{flex:none!important;width:auto!important;max-width:none!important} }
+/* less colour: sections inside the big white card are white too; the boxes you type in get a thin line instead */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.hcard,.hcard.pcard), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid .hcard:not(.ccleft){background:#fff!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.hcard,.hcard.pcard)::before{background:transparent!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag,.hp,.badge))),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv .urlrow,
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea){background:#fff!important;border:1px solid rgba(0,0,0,.14)!important;box-shadow:none!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv .urlrow > :is(.val,.ulwrap){border:0!important}
+@media (prefers-color-scheme: dark){
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.hcard,.hcard.pcard), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid .hcard:not(.ccleft){background:rgb(28 28 30)!important}
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag,.hp,.badge))), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv .urlrow, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea){background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important}
+}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.ccsec,.ccsec.ccload){background:#fff!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec :is(.ccsel, label.ccinp, .tbox.ccnum, .ccout, .ccapl-add){background:#fff!important;border:1px solid rgba(0,0,0,.14)!important;box-shadow:none!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec label.ccinp :is(input, .tbox), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec label.ccinp .tbox.ccnum{border:0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccseg{background:rgba(120,120,128,.10)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.ccsec,.ccsec.ccload){background:rgb(28 28 30)!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec :is(.ccsel, label.ccinp, .tbox.ccnum, .ccout, .ccapl-add){background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important} }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hempty{background:transparent!important}

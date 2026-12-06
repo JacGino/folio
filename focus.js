@@ -111,7 +111,7 @@ const PAGES = {
     bars: { title: 'Priority Breakdown', icon: 'barchart', key: r => r.priority || 'Not set', order: ['High', 'Medium', 'Low', 'Not set'], colors: { High: '#E5484D', Medium: '#E5A50A', Low: '#3FA45B', 'Not set': '#B4B2AD' } },
     cols: ['eCX & WBS No', 'Customer', 'Project Type', 'Priority', 'Due Date', 'Status'] },
   survey: { title: 'Pending Site Survey', icon: 'target', desc: 'Site survey requests that are pending action, scheduling or completion.', records: surveyRecords, unit: 'Surveys',
-    tabs: [['all', 'All', null, () => true], ['to', 'To Schedule', 'date', r => r.status === 'To Schedule'], ['sch', 'Scheduled', 'okcircle', r => r.status === 'Scheduled'], ['over', 'Overdue', 'info', r => r.status === 'Overdue']],
+    tabs: [['all', 'All', null, () => true], ['to', 'To Schedule', 'date', r => r.status === 'To Schedule'], ['over', 'Overdue', 'info', r => r.status === 'Overdue']],
     metrics: rs => [['target', 'Total Pending', rs.length, null], ['date', 'To Schedule', rs.filter(r => r.status === 'To Schedule').length, 'blue'], ['okcircle', 'Scheduled', rs.filter(r => r.status === 'Scheduled').length, 'green'], ['info', 'Overdue', rs.filter(r => r.status === 'Overdue').length, 'red']],
     statuses: ['To Schedule', 'Scheduled', 'Overdue'], search: r => [r.no, r.cust, r.title, r.address, r.cats.join(' ')],
     dates: [['overdue', 'Past due date', r => r.days != null && r.days < 0], ['week', 'Survey in 7 days', r => r.sdays != null && r.sdays >= 0 && r.sdays <= 7], ['none', 'No survey date', r => !r.scheduled]],
