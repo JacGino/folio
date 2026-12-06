@@ -265,10 +265,13 @@ function layout() {
   if (duoInner) mode = 'rail'; b.dataset.duo = duoInner ? 'inner' : (mode === 'rail' ? 'outer' : '');
   // every device uses the Duo floating layout; the iPhone gets the floating buttons as a horizontal bar at the bottom
   const iphone = !duoInner && sw > 0 && sw < 500 && sh / sw >= 1.8; // an iPhone (tall and narrow screen), held either way round
-  b.dataset.device = iphone ? 'phone' : duoInner || wasRail ? 'duo' : mode === 'phone' ? 'phone' : mode === 'split' ? 'pad' : 'pc';
+  // a big touch screen (iPad Pro, iPad in landscape) is still a pad, not a computer
+  const touch = (navigator.maxTouchPoints || 0) > 0 || matchMedia('(pointer: coarse)').matches;
+  b.dataset.device = iphone ? 'phone' : duoInner || wasRail ? 'duo' : mode === 'phone' ? 'phone' : mode === 'split' || touch ? 'pad' : 'pc';
   if (iphone) b.dataset.duo = 'outer';
   if (!duoInner && !wasRail && !iphone) b.dataset.duo = mode === 'phone' ? 'outer' : 'inner'; // iPad and PC look like the Duo inner screen, the iPhone like its outer screen
-  mode = 'rail';
+  // a computer keeps the desktop layout (sidebar, toolbar, menus by their buttons); phones, the Duo and the iPad use the floating layout
+  mode = b.dataset.device === 'pc' ? 'wide' : 'rail';
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
     b.dataset.layout = mode; b.dataset.orient = hgt > w ? 'portrait' : 'landscape';
     // Duo outer screen and Duo inner screen held upright: actions top-right, menu as a bar at the bottom
