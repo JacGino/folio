@@ -3326,7 +3326,7 @@ body[data-layout="rail"]:not(#z) .sheet-back .sheet:has(.fview):not(.fviewfs) { 
 body[data-layout="rail"]:not(#z) .sheet:has(.fview):not(.fviewfs) .fview { flex: 1; min-height: 0; }
 /* fewer lines: only the outer cards keep the crisp line; everything inside a card (section cards, boxes, switches,
    small buttons, chips, tiles, notes) goes without, standing out by its fill instead */
-body:not(#z) #main :is(.hcard, .kstrip, .group, .vpanel, .ccleft) :is(.ccsec, .ccsel, .ccseg, .ccinp, .ccout, .ccref, .ccapl-add, .btn, .ctile, .dchip, .tperiod, .cseg, .cgrid, .cviews, .copen, .tbadge, .clock, .ccbtn, .kb, .icloud, .ccinfo, input, select, textarea) {
+body:not(#z) #main :is(.hcard, .kstrip, .group, .vpanel, .ccleft) :is(.ccsec, .ccsel, .ccseg, .ccinp, .ccout, .ccref, .ccapl-add, .btn, .ctile, .dchip, .tperiod, .cseg, .cgrid, .cviews, .tbadge, .clock, .ccbtn, .kb, .icloud, .ccinfo, input, select, textarea) {
   border-color: transparent !important; box-shadow: none !important; }
 body:not(#z) #main :is(.hcard, .ccleft) .ccref { background: rgba(250,238,218,0.7) !important; }
 /* one outline per titled group: the rows inside a group have no lines between them */
@@ -3346,3 +3346,46 @@ body:not(#z) #main .kb:not(:is(.hcard, .group, .vpanel) .kb) { box-shadow: 0 6px
 @media (prefers-color-scheme: dark) { body:not(#z) #main .kb:not(:is(.hcard, .group, .vpanel) .kb) { box-shadow: 0 6px 20px rgba(0,0,0,0.35) !important; } }
 body:not(#z) #main :is(.ccleft, .icloud) { box-shadow: 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04) !important; }
 @media (prefers-color-scheme: dark) { body:not(#z) #main :is(.ccleft, .icloud) { box-shadow: 0 6px 20px rgba(0,0,0,0.35) !important; } }
+/* the cover's light fade follows the cover's round corners (it showed as a square box behind the cover) */
+body:not(#z) :is(.fhead, .hero, .vhead)::after, body:not(#z) :is(.fhead, .hero, .vhead)::before { border-radius: inherit !important; }
+/* Open buttons in the tables: crisp thin line and a soft shadow underneath */
+body:not(#z) #main .copen { background: #fff !important; border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: 0 2px 6px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .copen { background: rgb(52 52 54) !important; border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 2px 6px rgba(0,0,0,0.35) !important; } }
+/* pop-up footers: no Close button (tap outside to close); the main button spans the full width */
+body:not(#z) .sheet .sacts > .sclose { display: none !important; }
+body:not(#z) .sheet .sacts > :not(.sclose) { flex: 1 1 auto !important; width: 100% !important; max-width: none !important; }
+body:not(#z) .sheet .sacts:not(:has(> :not(.sclose))) { display: none !important; }
+/* pop-up main buttons: pill shape, fully rounded at the left and right */
+body:not(#z) .sheet :is(.sacts > *, .btn.primary, .btn.danger) { border-radius: 999px !important; }
+/* Remark, Scheme of Supply and the other wide text boxes in cards: plain white boxes you can type in (no line) */
+body:not(#z) #main .kvwide .kvv .val.fv { background: #ffffff !important; border: 0 !important; box-shadow: none !important; border-radius: 14px !important; min-height: 64px; }
+body:not(#z) #main .kvwide .kvv .val.fv.empty { color: var(--ink3); }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kvwide .kvv .val.fv { background: rgb(44 44 46) !important; } }
+/* CC calculator: every box you can type in or pick from is a plain white box (no line); read-only answers stay grey */
+body:not(#z) #main :is(.ccleft, .ccgrid, .hcard) :is(.ccsel, .ccinp, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background: #ffffff !important; border-color: transparent !important; box-shadow: none !important; border-radius: 12px !important; }
+body:not(#z) #main :is(.ccleft, .ccgrid, .hcard) .ccinp :is(input, select) { background: transparent !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.ccleft, .ccgrid, .hcard) :is(.ccsel, .ccinp, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background: rgb(44 44 46) !important; } }
+/* Long Text: the Copy button gets the crisp thin line */
+body:not(#z) .sheet.ltfull :is(.ccsave, .ltacts, .sacts, footer) .btn:not(.primary):not(.ltclose), body:not(#z) .sheet.ltfull .btn[aria-label^="Copy"], body:not(#z) .sheet.ltfull button:is([title^="Copy"]) { border: 1px solid rgba(0,0,0,0.14) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .sheet.ltfull .btn:not(.primary):not(.ltclose) { border-color: rgba(255,255,255,0.14) !important; } }
+body:not(#z) .sheet.ltfull .ccbtn:not(.primary):not(.ltclose) { border: 1px solid rgba(0,0,0,0.16) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .sheet.ltfull .ccbtn:not(.primary):not(.ltclose) { border-color: rgba(255,255,255,0.16) !important; } }
+/* Long Text: Source of Fund / Route / Approval cards get a crisp thin line in their own colour */
+body:not(#z) .ltsof { border: 1px solid currentColor !important; border-color: color-mix(in srgb, currentColor 32%, transparent) !important; box-shadow: none !important; }
+/* every white box you type in inside a pop-up (and the small edit box over a table cell): crisp thin line + soft shadow underneath */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border: 1px solid rgba(0,0,0,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04) !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(0,0,0,0.3) !important; box-shadow: 0 3px 12px rgba(0,0,0,0.09), 0 1px 2px rgba(0,0,0,0.05) !important; }
+body:not(#z) .cellpop { border: 1px solid rgba(0,0,0,0.14) !important; box-shadow: 0 6px 20px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .cellpop :is(input, textarea) { box-shadow: none !important; border-color: transparent !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.35) !important; }
+  body:not(#z) .cellpop { border-color: rgba(255,255,255,0.14) !important; } }
+/* status / priority pills: text centred top-to-bottom whatever the font or text size */
+body:not(#z) .hp { height: auto !important; min-height: 22px; padding: 3px 10px !important; line-height: 1.2 !important; align-items: center !important; box-sizing: border-box; vertical-align: middle; }
+body:not(#z) .hp.dot i { align-self: center; }
+/* centre by the letters themselves (iOS mono/serif fonts carry extra space above) */
+@supports (text-box: trim-both cap alphabetic) {
+  body:not(#z) :is(.hp, .badge, .tbadge, .cnt, .hcount, .nbadge) { text-box: trim-both cap alphabetic; padding-top: 6px !important; padding-bottom: 6px !important; min-height: 0; }
+}
