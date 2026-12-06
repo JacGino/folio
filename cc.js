@@ -170,8 +170,8 @@ function left(row, info, w, res) {
   // commit numeric fields that change which fields show (HT distance) when you leave them
   config.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.closest?.('.ccgrid')) render(); }, 150));
   return h('div', { class: 'ccleft' },
-    h('header', { class: 'cchead' }, h('span', { class: 'ccic' }, icon('table', 22)), h('div', {}, h('h2', {}, 'Connection Charge Calculator'), h('p', {}, `Based on ${GUIDELINE.name} (${GUIDELINE.rev})`))),
-    h('p', { class: 'ccref' }, icon('info', 14), 'Rates are reference values from this guideline version, exclusive of Service Tax and subject to review. Not verified as currently effective.'),
+    h('div', { class: 'cchwrap' }, h('header', { class: 'cchead' }, h('span', { class: 'ccic' }, icon('table', 22)), h('div', {}, h('h2', {}, 'Connection Charge Calculator'), h('p', {}, `Based on ${GUIDELINE.name} (${GUIDELINE.rev})`))),
+    h('p', { class: 'ccref' }, icon('info', 14), 'Rates are reference values from this guideline version, exclusive of Service Tax and subject to review. Not verified as currently effective.')),
     config, loadSection(row, info, w, res));
 }
 function loadSection(row, info, w, res) {
