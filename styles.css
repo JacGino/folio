@@ -3223,3 +3223,100 @@ body[data-device="phone"] #qsearch .qsin { flex: 1; min-width: 0; font-size: 16p
 @keyframes qsgrow { from { clip-path: inset(0 0 0 calc(100% - 50px) round 25px); } to { clip-path: inset(0 0 0 0 round 25px); } }
 @media (prefers-reduced-motion: reduce) { body[data-device="phone"] #qsearch { animation: none; } }
 .glassrange { accent-color: var(--btn, var(--blue)); }
+/* selection tints (side menu selection, counters, chips, today) follow the button colour of the theme */
+.btnrow .tswatches { grid-template-columns: repeat(5, 1fr) !important; row-gap: 10px; }
+/* side menu open: the glass goes with the buttons, in the same frame */
+body.side-open[data-layout="rail"] :is(#fplate, #backfab) { visibility: hidden !important; }
+/* the chosen font and the side-menu selection follow the theme's button colour */
+.agrp .agcard.on, .agrp .agcard.on :is(b, small) { color: var(--btn, var(--blue)) !important; }
+#side .nitem.on { background: color-mix(in srgb, var(--btn, #8a7a66) 18%, transparent) !important; }
+/* every ⋯ menu (project pages too) looks like the Actions pop-up: white glass outline, the same soft shadow, rounder corners */
+body:not(#z) .menu { border: 1px solid rgba(255,255,255,0.6) !important; box-shadow: 0 16px 44px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.06) !important; border-radius: 28px !important; padding: 8px !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .menu { border-color: rgba(255,255,255,0.14) !important; } }
+/* ⋯ menus get the same see-through glass as the Actions pop-up: the page behind dims the same way, and no item starts highlighted */
+body:not(#z) .menu { box-shadow: 0 0 0 100vmax rgba(0,0,0,0.25), 0 16px 44px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.06) !important; }
+body:not(#z) .menu > button:focus:not(:focus-visible):not(:hover) { background: transparent !important; }
+/* pop-up fields: every white box has the same clear outline (the one the customer box shows); typing in one makes it a little darker */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border: 1px solid var(--ink3) !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: var(--ink2) !important; }
+/* pop-up fields: thin sharp white outline (replaces the grey one); a hairline keeps the edge crisp, typing shows a slightly stronger edge */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border: 1px solid #ffffff !important; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12) !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: #ffffff !important; box-shadow: 0 0 0 1px rgba(0,0,0,0.28) !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.55) !important; box-shadow: none !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.9) !important; } }
+/* pop-up fields: sharp dark outline on the left and right, sharp white outline on the top and bottom */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border-style: solid !important; border-width: 1px !important; border-color: #ffffff #3a3a3c !important; box-shadow: none !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: #ffffff #111111 !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.35) rgba(255,255,255,0.85) !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.5) #ffffff !important; } }
+/* pop-up fields like Claude's reply box: white, a crisp hairline all round and a soft lift underneath */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border: 1px solid rgba(0,0,0,0.09) !important; border-radius: 14px !important; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 14px rgba(0,0,0,0.06) !important; background-color: #fff; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(0,0,0,0.2) !important; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.08) !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.12) !important; background-color: #2c2c2e; box-shadow: 0 4px 14px rgba(0,0,0,0.35) !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.3) !important; } }
+/* floating buttons like Claude's: a crisp thin grey hairline, a light soft shadow, no inner shine */
+body[data-layout="rail"]:not(#z) { --cb-line: rgba(0,0,0,0.10) !important; --cb-shadow: 0 2px 10px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04) !important; --cb-shine: 0 0 0 transparent !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z) { --cb-line: rgba(255,255,255,0.14) !important; --cb-shadow: 0 2px 10px rgba(0,0,0,0.35) !important; } }
+/* pop-up fields: crisp, no soft shadow — just a sharp thin grey line all round (like Claude's input boxes) */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border: 1px solid rgba(0,0,0,0.17) !important; box-shadow: none !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(0,0,0,0.3) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.14) !important; box-shadow: none !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.32) !important; } }
+/* every white card and white button in a pop-up: the same crisp thin grey line, no shadow */
+body:not(#z) :is(.sheet, .menu, .cellpop, .gmodal) :is(.agrp, .pvlist, .pvnew, .eplist, .sclose, .btn:not(.primary):not(.danger):not(.link):not(.ghost)) { border: 1px solid rgba(0,0,0,0.17) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) :is(.sheet, .menu, .cellpop, .gmodal) :is(.agrp, .pvlist, .pvnew, .eplist, .sclose, .btn:not(.primary):not(.danger):not(.link):not(.ghost)) { border-color: rgba(255,255,255,0.14) !important; } }
+/* every white card on every page: crisp thin grey line, no soft shadow (matches the pop-up cards) */
+body:not(#z) #main :is(.hcard, .kstrip, .kb, .ccleft, .ccbtn, .ccsel, .vpanel) { border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.hcard, .kstrip, .kb, .ccleft, .ccbtn, .ccsel, .vpanel) { border-color: rgba(255,255,255,0.12) !important; } }
+/* floating buttons and the search bar, made like Claude's: soft off-white, a crisp hairline, the faintest lift */
+body[data-layout="rail"]:not(#z) { --cb-bg: rgb(252 252 250 / calc(0.55 + var(--lg-a, .5) * 0.45)) !important; --cb-line: rgba(0,0,0,0.10) !important; --cb-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.04) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z) { --cb-bg: rgb(44 44 46 / calc(0.6 + var(--lg-a, .5) * 0.4)) !important; --cb-line: rgba(255,255,255,0.12) !important; } }
+body:not(#z) #qsearch { height: 52px !important; border-radius: 26px !important; padding: 0 7px !important; gap: 10px !important; display: flex; align-items: center; animation: none;
+  background: var(--cb-bg) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.6) !important; backdrop-filter: blur(20px) saturate(1.6) !important; }
+body:not(#z) #qsearch .qsico { flex: none; width: 38px; height: 38px; border-radius: 19px; background: rgba(120,120,128,0.10); display: grid; place-items: center; color: var(--ink); }
+body:not(#z) #qsearch .qsx { width: 38px !important; height: 38px !important; border-radius: 19px !important; background: rgba(120,120,128,0.10) !important; flex: none; }
+body:not(#z) #qsearch .qsin { font-size: 17px; padding: 0 2px; }
+body:not(#z) #qsearch .qsin::placeholder { color: var(--ink3); }
+@media (prefers-color-scheme: dark) { body:not(#z) #qsearch :is(.qsico, .qsx) { background: rgba(255,255,255,0.10) !important; } }
+body:not(#z) #qsearch { background: rgb(252 252 250 / 0.97) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #qsearch { background: rgb(44 44 46 / 0.97) !important; } }
+/* pop-ups made like Claude's menus: soft off-white surface, a crisp hairline, a gentle shadow, big round corners */
+body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) {
+  background: rgb(250 250 248 / calc(0.75 + var(--lg-a, .5) * 0.25)) !important;
+  border: 1px solid rgba(0,0,0,0.08) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important; }
+body:not(#z) .menu { border-radius: 36px !important; padding: 12px 8px !important; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.25), 0 10px 34px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { box-shadow: 0 10px 34px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .menu > button { min-height: 52px; border-radius: 18px; padding-left: 18px !important; gap: 16px !important; }
+body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist) { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { background: rgb(38 38 40 / calc(0.8 + var(--lg-a, .5) * 0.2)) !important; border-color: rgba(255,255,255,0.10) !important; }
+  body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist) { background: rgb(52 52 54) !important; } }
+/* thin divider lines between groups in ⋯ menus, inset like Claude's */
+body:not(#z) .menu .sep { display: block !important; height: 1px !important; background: rgba(0,0,0,0.09) !important; margin: 8px 18px !important; border: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .menu .sep { background: rgba(255,255,255,0.10) !important; } }
+body:not(#z) .menu > button:not(:hover):not(:active) { background: transparent !important; }
+body:not(#z) .menu > button > svg { width: 21px !important; height: 21px !important; stroke-width: 1.6; flex: none; }
+/* ECX / ECPAR reference cards: the same crisp thin grey line as the other cards */
+body:not(#z) .refcard { border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .refcard { border-color: rgba(255,255,255,0.12) !important; } }
+/* the remaining cards: Home category tiles, Settings groups, CC choice/answer boxes and notes, iCloud and info cards */
+body:not(#z) #main :is(.ctile, .group, .ccseg, .ccout, .icloud, .ccinfo, .ccref) { border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.ctile, .group, .ccseg, .ccout, .icloud, .ccinfo, .ccref) { border-color: rgba(255,255,255,0.12) !important; } }
+body:not(#z) #main .ccinfo.amber { border-color: rgba(186,117,23,0.35) !important; }
+/* floating things keep the crisp line AND a soft shadow round it, so they read as floating:
+   floating buttons, the search bar, pop-ups, the side menu, the small edit boxes and toasts */
+body[data-layout="rail"]:not(#z) { --cb-shadow: 0 0 0 0.5px rgba(0,0,0,0.02), 0 4px 14px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) #qsearch { box-shadow: 0 4px 16px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) :is(.cellpop, .gmodal, .toast) { border: 1px solid rgba(0,0,0,0.08) !important; box-shadow: 0 8px 28px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) #side { border: 1px solid rgba(0,0,0,0.08) !important; box-shadow: 0 12px 36px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { box-shadow: 0 12px 38px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.05) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) :is(.cellpop, .gmodal, .toast, #side) { border-color: rgba(255,255,255,0.10) !important; } }
