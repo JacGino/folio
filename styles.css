@@ -3492,3 +3492,20 @@ body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero > .cover, .fhea
   box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12), 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04) !important; }
 body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero, .fhead)::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12) !important; }
 @media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 6px 20px rgba(0,0,0,0.35) !important; } }
+
+/* ===== Theme layout B: the page is the theme colour, big cards are white, card titles take the theme colour ===== */
+@media (prefers-color-scheme: light) {
+  html, body, body #app, body #main, body .wrap { background-color: var(--card-tint, #F2F2F7) !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main :is(.hcard, .group, .vpanel, .ccleft, .icloud, .kb:not(:is(.hcard, .group, .vpanel) .kb), .kstrip:not(:has(.kb))) { background: #ffffff !important; }
+  /* boxes you type in: a very light shade of the theme so they show on the white card */
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .hcard .kv:not(.kvwide) .kvv .urlrow { background: color-mix(in srgb, var(--btn, #3D8BD9) 7%, #ffffff) !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .hcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; }
+  /* CC calculator: sections a light theme shade, boxes white on them */
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .ccsec { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; }
+}
+/* card titles in the theme colour */
+body:not(#z) #main :is(.hcard, .ccleft, .vpanel, .group) :is(.chead h2, h3.ph, .ccbh h2, > h2, .ccsh) ,
+body:not(#z) #main :is(.chead h2, .ccleft h2, .ccbh h2), body:not(#z) #main .hcard h3.ph,
+body:not(#z) #main .wrap > .ghead { color: var(--btn, #3D8BD9) !important; }
+body:not(#z) #main :is(.chead h2, .ccleft h2, .ccbh h2, .hcard h3.ph) svg { color: var(--btn, #3D8BD9) !important; }
