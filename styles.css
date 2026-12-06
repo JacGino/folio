@@ -3389,3 +3389,35 @@ body:not(#z) .hp.dot i { align-self: center; }
 @supports (text-box: trim-both cap alphabetic) {
   body:not(#z) :is(.hp, .badge, .tbadge, .cnt, .hcount, .nbadge) { text-box: trim-both cap alphabetic; padding-top: 6px !important; padding-bottom: 6px !important; min-height: 0; }
 }
+/* project pages (Overview, Site Survey, ECX, ECPAR): every value you can tap to type in is a plain white box, like the CC calculator */
+body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: #ffffff !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 8px 12px !important; min-height: 40px; display: flex; align-items: center; width: 100%; box-sizing: border-box; text-align: left; }
+body:not(#z) #main .kvwide .kvv .val.fv { min-height: 64px; align-items: flex-start; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: rgb(44 44 46) !important; } }
+/* these cards are white, so the type-in boxes use a soft grey fill to stand out (no line) */
+body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: rgba(120,120,128,0.09) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: rgba(255,255,255,0.07) !important; } }
+/* every tap-to-type value on project pages gets the same soft grey box (incl. property values and links) */
+body:not(#z) #main .kv .kvv :is(.props.pv > .val) { background: rgba(120,120,128,0.09) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 8px 12px !important; min-height: 40px; display: flex; align-items: center; width: 100%; box-sizing: border-box; text-align: left; }
+body:not(#z) #main .kv .kvv .urlrow { display: flex; width: 100%; }
+body:not(#z) #main .kv .kvv .props.pv { width: 100%; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv :is(.props.pv > .val) { background: rgba(255,255,255,0.07) !important; } }
+/* with boxes, the lines between rows are no longer needed */
+body:not(#z) #main .hcard .kv { border-bottom: 0 !important; border-top: 0 !important; }
+body:not(#z) #main .kv .kvv .urlrow { background: rgba(120,120,128,0.09) !important; border-radius: 12px !important; min-height: 40px; align-items: center; padding: 0 12px !important; box-sizing: border-box; }
+body:not(#z) #main .kv .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; padding: 0 !important; min-height: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv .urlrow { background: rgba(255,255,255,0.07) !important; } }
+body:not(#z):not(#y) #main .kv .kvv .urlrow { display: flex !important; align-items: center !important; margin-left: -6px; width: calc(100% + 0px); }
+body:not(#z):not(#y) #main .kv .kvv .urlrow > .val.uedit { background: transparent !important; }
+body:not(#z) #main .hcard .kv { padding-top: 4px !important; padding-bottom: 4px !important; }
+body:not(#z):not(#y) #main .kv .kvv .urlrow { padding: 8px 12px !important; }
+/* floating look (crisp line + soft shadow) for: ECX/ECPAR reference cards at the top, the side-menu selection,
+   the chosen option in switches, the Add / Not required / Undo buttons, and the Long Text SOF / Route / Approval cards */
+body:not(#z) .refcard, body:not(#z) #side .nitem.on, body:not(#z) #main .ccseg > button.on, body:not(#z) #main .ccmiss .link.sm, body:not(#z) #main :is(.ccline, .ccmiss, .ccrow) > .link.sm, body:not(#z) .ltsof {
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05) !important; }
+body:not(#z) .refcard, body:not(#z) #side .nitem.on, body:not(#z) #main .ccseg > button.on { border: 1px solid rgba(0,0,0,0.13) !important; }
+body:not(#z) #main button.link.sm:is(:not(.x)) { }
+@media (prefers-color-scheme: dark) { body:not(#z) :is(.refcard, #side .nitem.on, #main .ccseg > button.on, .ltsof) { box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important; } body:not(#z) :is(.refcard, #side .nitem.on, #main .ccseg > button.on) { border-color: rgba(255,255,255,0.14) !important; } }
+/* Meter Fee etc.: Add / Not required… / Undo become small floating white buttons */
+body:not(#z) #main .ccpi .link.sm { background: #fff !important; border: 1px solid rgba(0,0,0,0.13) !important; border-radius: 999px !important; padding: 5px 12px !important; box-shadow: 0 3px 10px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05) !important; margin-left: 6px; white-space: nowrap; text-decoration: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .ccpi .link.sm { background: rgb(52 52 54) !important; border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important; } }
