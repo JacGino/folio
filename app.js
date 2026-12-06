@@ -88,7 +88,7 @@ function applyTheme() {
 applyTheme();
 // Liquid Glass (⋯ → Actions): 0% Clear … 100% Tinted, for the floating buttons and pop-ups; saved with the workspace settings
 function glassRow() {
-  let v = Math.round((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lg-a')) || 0.5) * 100);
+  const g0 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lg-a')); let v = Math.round((Number.isNaN(g0) ? 0.5 : g0) * 100);
   const out = h('b', { class: 'gpct' }, v + '%'); let tm = 0;
   const rng = h('input', { type: 'range', min: 0, max: 100, step: 5, value: v, class: 'glassrange', 'aria-label': 'Liquid Glass: Clear to Tinted',
     onclick: e => e.stopPropagation(), oninput: e => { v = +e.target.value; out.textContent = v + '%'; setGlass(v); clearTimeout(tm); tm = setTimeout(async () => { await Sync.saveSettings({ glass: v }); Sync.soon(500); }, 400); } });
@@ -363,7 +363,8 @@ function placePlate() {
     bf.classList.toggle('off', !!off);
     if (!off) { // iPhone: above 🔍; everywhere else: above ☰
       const sr = phone && document.querySelector('#fnav .rcol > .pill:has([aria-label="Search"])')?.getBoundingClientRect();
-      const x = sr ? sr.left + (sr.width - 50) / 2 : l + (w - 50) / 2, y = sr ? sr.top - 62 : t - 62, css = x + ',' + y;
+      // iPhone: on the bottom row, to the right of the ☰ ⋯ + capsule (the row is centred); elsewhere above ☰
+      const x = sr ? W / 2 + 137 - 50 : l + (w - 50) / 2, y = sr ? sr.top + (sr.height - 50) / 2 : t - 62, css = x + ',' + y;
       if (bf.dataset.at !== css) { bf.dataset.at = css; bf.style.left = x + 'px'; bf.style.top = y + 'px'; } } }
   if (b <= t || document.body.classList.contains('side-open')) { pl.hidden = true; return; }
   pl.hidden = false; const css = `top:${t}px;left:${l}px;width:${w}px;height:${b - t}px`; if (pl.dataset.at !== css) { pl.dataset.at = css; Object.assign(pl.style, { top: t + 'px', left: l + 'px', width: w + 'px', height: (b - t) + 'px' }); } // write only when it moved

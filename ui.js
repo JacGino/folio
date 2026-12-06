@@ -215,11 +215,17 @@ export function menu(anchor, items, { width = 240 } = {}) {
         it.icon ? icon(it.icon, 16) : null, h('span', {}, it.label), it.checked ? icon('check', 16, 'chk') : null)));
   document.body.append(m);
   // with zoom on (⋯ → Zoom) the menu is scaled from its top-left corner, so place it by its scaled size
-  const z = zoomNow(), mw = Math.min(width * z, innerWidth - 16);
+  const z = zoomNow(), mw = Math.min(width * z, innerWidth - 16, document.body.dataset.device === 'phone' ? 300 * z : Infinity);
   if (mw < width * z) m.style.width = (mw / z) + 'px'; // never wider than the screen
   const mh = m.offsetHeight * z;
-  const left = Math.min(Math.max(8, r.left), innerWidth - mw - 8);
-  const top = r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - 6 - mh) : r.bottom + 6;
+  let left = Math.min(Math.max(8, r.left), innerWidth - mw - 8);
+  let top = r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - 6 - mh) : r.bottom + 6;
+  // iPhone: menus sit low, just above the floating buttons, so they are in reach of one thumb
+  if (document.body.dataset.device === 'phone') {
+    const plate = document.getElementById('fplate')?.getBoundingClientRect();
+    const floor = plate && plate.height ? plate.top - 10 : innerHeight - 96;
+    left = Math.round((innerWidth - mw) / 2); top = Math.max(8, floor - mh); m.classList.add('mlow');
+  }
   Object.assign(m.style, { left: left + 'px', top: top + 'px' });
   setTimeout(() => document.addEventListener('pointerdown', outside, { once: true }), 0);
   function outside(e) { if (!m.isConnected) return; if (!m.contains(e.target)) closeMenus(); else document.addEventListener('pointerdown', outside, { once: true }); } // a menu that already closed must not close the next one

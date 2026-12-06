@@ -142,19 +142,16 @@ function imgView(u, name, id) {
 export function fileViewer(f, u, blob) {
   const type = blob?.type || '', name = f.name || 'File' + (type === 'application/pdf' ? '.pdf' : '');
   const file = blob ? new File([blob], name, { type }) : null;
-  const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
   const save = () => { const a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); };
   const view = type.startsWith('image/') && type !== 'image/heic' ? imgView(u, name, f.id)
     // a PDF sits in a box you can scroll and pinch: iPad draws the whole document inside the frame but would not scroll it, so only one corner showed
     : type === 'application/pdf' ? pdfPages(u, name, blob, f.id)
-    : h('div', { class: 'fview-none' }, icon('clip', 28), h('p', {}, 'This file type cannot be shown here.'), h('p', { class: 'muted' }, isIOS() ? 'Tap Share to open it in another app or save it to Files.' : 'Tap Download to open it with an app on this computer.'));
-  // Download at the top, beside Rotate: always in view, without scrolling to the bar at the bottom
-  const top = view.querySelector('.pdfzoom'); if (top) top.append(h('button', { class: 'iconbtn sm frot fdl', type: 'button', 'aria-label': isIOS() ? 'Save' : 'Download', title: isIOS() ? 'Save' : 'Download', onclick: save }, icon('import', 17)));
-  const fsBtn = type === 'application/pdf' || type.startsWith('image/') ? h('button', { class: 'btn', type: 'button', onclick: e => { const sh = e.currentTarget.closest('.sheet'); const on = sh.classList.toggle('fviewfs'); e.currentTarget.replaceChildren(icon(on ? 'close' : 'expand', 16), on ? 'Exit full screen' : 'Full screen'); } }, icon('expand', 16), 'Full screen') : null;
+    : h('div', { class: 'fview-none' }, icon('clip', 28), h('p', {}, 'This file type cannot be shown here.'), h('p', { class: 'muted' }, isIOS() ? 'Tap Save to keep it in Files.' : 'Tap Download to open it with an app on this computer.'));
+  // the viewer keeps just two actions, together at the bottom: Rotate (photos/PDFs) and Save
+  const rots = [...view.querySelectorAll('.frot')], rotTop = rots[0]; rots.forEach(b => { b.hidden = true; b.style.display = 'none'; });
+  const rotB = rotTop ? h('button', { class: 'btn', type: 'button', 'aria-label': 'Rotate 90°', onclick: () => rotTop.click() }, icon('redo', 16), 'Rotate') : null;
   sheet(name, h('div', { class: 'fview' }, view,
-    h('div', { class: 'fview-bar' }, fsBtn,
-      canShare ? h('button', { class: 'btn', type: 'button', onclick: () => navigator.share({ files: [file], title: name }).catch(() => {}) }, icon('export', 16), isIOS() ? 'Share / Open in…' : 'Share') : null,
-      !isIOS() ? h('button', { class: 'btn', type: 'button', onclick: () => window.open(u, '_blank') }, icon('expand', 16), 'Open in new tab') : null,
+    h('div', { class: 'fview-bar' }, rotB,
       h('button', { class: 'btn', type: 'button', onclick: save }, icon('import', 16), isIOS() ? 'Save' : 'Download'))), { wide: true });
 }async function addFile(file) {
   try { const ref = await Sync.addFile(null, file); Sync.soon(); warnSize(); return ref; }
