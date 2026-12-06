@@ -3176,3 +3176,50 @@ html.kbup body[data-device="phone"]:not(#z):not(#z) :is(#fnav, #fplate, .pdnav .
 html.kbup body[data-device="phone"] #qsearch { bottom: calc(env(safe-area-inset-bottom) + 12px) !important; }
 /* pop-ups: the same gap below as above */
 body[data-layout="rail"]:not([data-device="phone"]) :is(.sheet-back.float, .sheet-back:not(.ltfullback)) { padding-bottom: max(12px, env(safe-area-inset-top)) !important; }
+/* Actions pop-up: every label at the same size and lined up with the other rows */
+.agrp .zoomrow { gap: 14px !important; padding-left: 16px !important; }
+.agrp .zoomrow > svg { width: 20px !important; height: 20px !important; flex: none; }
+.agrp .zoomrow > span, .agrp .zoomrow .zpct { font-size: calc(16px * var(--ts, 1)) !important; }
+.agrp .zoomrow .zpct { font-weight: 400 !important; }
+.agrp.fonts small { font-size: calc(16px * var(--ts, 1)) !important; }
+/* pop-up forms: labels, notes and buttons at the same size as the fields */
+.sheet .flabel > span, .sheet .flabel ~ p.muted.small, .sheet p.muted.small, .sheet :is(.sacts, .sbody) .btn { font-size: calc(16px * var(--ts, 1)) !important; }
+/* every pop-up: one text size (16px, scaled by Text size); titles, the Ag samples, A−/A+ and counters keep theirs */
+:is(.sheet:not(.ltfull):not(.fviewfs), .menu) :is(span, small, p, label, button, input, select, textarea, li, dt, dd, td, th, a, .mhead, .pvnote, .hempty):not(.zb):not(.badge):not(.ybadge):not(.mdot):not(.cnt):not(:is(h1, h2, h3) *) { font-size: calc(16px * var(--ts, 1)) !important; }
+:is(.sheet, .menu) .agrp.fonts b { font-size: calc(30px * var(--ts, 1)) !important; }
+.btnrow .tswatches { grid-template-columns: repeat(6, 1fr); }
+
+/* Liquid Glass slider (Settings): 0% Clear … 100% Tinted — drives the floating buttons and every pop-up */
+body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgb(255 255 255 / calc(0.10 + var(--lg-a, .5) * 0.80)) 0%, rgb(250 250 252 / calc(0.04 + var(--lg-a, .5) * 0.80)) 100%) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgb(92 92 98 / calc(0.10 + var(--lg-a, .5) * 0.78)) 0%, rgb(52 52 56 / calc(0.06 + var(--lg-a, .5) * 0.78)) 100%) !important; } }
+#fplate, #fnav .pill, .backfab { -webkit-backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9) !important; backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9) !important; }
+/* pop-ups: see-through at Clear, solid at Tinted (always readable: never below 45%) */
+body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) {
+  background: rgb(242 242 247 / calc(0.45 + var(--lg-a, .5) * 0.55)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.8) !important; backdrop-filter: blur(28px) saturate(1.8) !important; }
+body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist, .ccard, .sgroup, .group) { background: rgb(255 255 255 / calc(0.40 + var(--lg-a, .5) * 0.60)) !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { background: rgb(28 28 30 / calc(0.5 + var(--lg-a, .5) * 0.5)) !important; }
+  body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist, .ccard, .sgroup, .group) { background: rgb(58 58 60 / calc(0.4 + var(--lg-a, .5) * 0.6)) !important; } }
+/* floating ‹ Back: its own glass circle above ☰ (on the iPhone, left of the bar) */
+.backfab { display: none; }
+body[data-layout="rail"] .backfab:not([hidden]):not(.off) { display: grid; place-items: center; position: fixed; z-index: 60; width: 50px; height: 50px; padding: 0; border-radius: 25px;
+  background: var(--cb-bg); border: 1px solid var(--cb-line); box-shadow: var(--cb-shadow), var(--cb-shine); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+body[data-layout="rail"] .backfab:active { transform: scale(.94); }
+body.side-open .backfab { display: none !important; }
+.agrp .glassbox .glassrow { margin: 0; padding: 0 16px 12px 50px; }
+.agrp .glassbox .glassrow input { flex: 1; min-width: 0; }
+.agrp .glassbox .zoomrow .gpct { margin-left: auto; padding-right: 4px; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* Settings: one text size, the same as the menus (16px, scaled by Text size) */
+body.on-settings .wrap :is(.ghead, .grow .gl, .grow .gv, .grow small, p.small) { font-size: calc(16px * var(--ts, 1)) !important; }
+/* iPhone search, like the iPhone's own: 🔍 turns the bottom bar into one search field; × brings the buttons back */
+body[data-device="phone"].qs-on:not(#z):not(#z) :is(#fnav, #fplate, .pdnav .pdnav-a, .backfab, #main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter) { visibility: hidden !important; pointer-events: none !important; }
+body[data-device="phone"]:not(#z) #qsearch { left: 16px !important; right: 16px !important; bottom: var(--bb) !important; height: 50px !important; border-radius: 25px !important; translate: none !important; width: auto !important;
+  display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px !important; box-sizing: border-box;
+  background: var(--cb-bg) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow), var(--cb-shine) !important;
+  -webkit-backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9); backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9);
+  animation: qsgrow .22s cubic-bezier(.2,.8,.2,1); transform-origin: right center; }
+body[data-device="phone"] #qsearch .qsin { flex: 1; min-width: 0; font-size: 16px; }
+@keyframes qsgrow { from { clip-path: inset(0 0 0 calc(100% - 50px) round 25px); } to { clip-path: inset(0 0 0 0 round 25px); } }
+@media (prefers-reduced-motion: reduce) { body[data-device="phone"] #qsearch { animation: none; } }
+.glassrange { accent-color: var(--btn, var(--blue)); }

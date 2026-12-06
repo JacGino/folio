@@ -47,7 +47,10 @@ async function syncShard(sh, depth = 0) {
     const body = { v: 2, app: 'folio', updated: new Date().toISOString(), ...(sh === 'ws' ? { settings } : {}), records: merged };
     try { await gh.putJSON(path, body, remote?.sha); }
     catch (e) { if (e.conflict && depth < 3) return syncShard(sh, depth + 1); throw e; }
-    if (pendingSettings) { await S.meta.set('ws-settings', settings); await S.meta.set('ws-settings-pending', null); }
+    if (pendingSettings) { // clear only what was pushed: a setting changed while this sync ran is kept for the next one
+      const now = (await S.meta.get('ws-settings-pending')) || {}, left = {};
+      for (const k of Object.keys(now)) if (JSON.stringify(now[k]) !== JSON.stringify(pendingSettings[k])) left[k] = now[k];
+      await S.meta.set('ws-settings', { ...settings, ...left }); await S.meta.set('ws-settings-pending', Object.keys(left).length ? left : null); }
   }
   await D.markClean(sh);
 }
@@ -59,9 +62,10 @@ export async function saveSettings(patch) {
   await S.meta.set('ws-settings', { ...((await S.meta.get('ws-settings')) || {}), ...patch });
 }
 
+let again = false; // asked to sync while a sync was running: run once more right after, so late edits are not left waiting
 export function run() {
   if (!gh) return Promise.resolve(false);
-  if (running) return running;
+  if (running) { again = true; return running; }
   running = (async () => {
     setStatus({ state: 'syncing', error: '' });
     try {
@@ -75,7 +79,7 @@ export function run() {
       setStatus({ state: 'idle', at: Date.now() });
       return true;
     } catch (e) { setStatus({ state: 'error', error: e.message || String(e) }); return false; }
-    finally { running = null; }
+    finally { running = null; if (again) { again = false; setTimeout(run, 300); } }
   })();
   return running;
 }

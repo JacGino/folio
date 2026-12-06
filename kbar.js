@@ -143,12 +143,20 @@ function place() {
   const z = document.documentElement.classList.contains('zoomed') ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1) : 1;
   const hgt = bar.getBoundingClientRect().height || bar.offsetHeight * z;
   bar.style.top = Math.round((bottom - hgt - 8) / z) + 'px';
+  liftSearch(bottom - hgt - 8);
+}
+// iPhone: the search field (🔍) sits just above the shortcut bar while you type, never under it
+function liftSearch(barTop) {
+  const q = document.getElementById('qsearch'); if (!q) return;
+  if (barTop == null || document.body.dataset.device !== 'phone') { q.style.removeProperty('top'); q.style.removeProperty('bottom'); return; }
+  q.style.setProperty('top', Math.round(barTop - 58) + 'px', 'important'); q.style.setProperty('bottom', 'auto', 'important');
 }
 function show(el) { target = el; update(); }
 function update() {
   const on = !!target && isTouch() && keyboardUp() && editable(document.activeElement);
   if (on && !bar) build();
   if (bar) { bar.hidden = !on; if (on) { bar.classList.toggle('plain', !rich()); place(); } else { const pk = bar.querySelector('.kpick'); if (pk) { pk.remove(); bar.querySelector('.kscroll').hidden = false; } } }
+  if (!on) liftSearch(null);
   document.body.classList.toggle('typing', on);
 }
 function hide() { target = null; update(); }

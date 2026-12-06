@@ -17,6 +17,9 @@ export async function startupSync() {
   // automatic sync: a few seconds after any change, when the app comes back, when the network returns, and every 2 minutes while open
   D.onChange(info => { if (!info || (info.type !== 'sync' && info.type !== 'wipe')) Sync.soon(4000); });
   window.addEventListener('online', () => Sync.soon(500));
+  // leaving Folio (home screen, app switcher, lock): push now, as iOS may stop the app before the usual 4 s wait
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Sync.run(); });
+  window.addEventListener('pagehide', () => Sync.run());
   // an attachment added while this device is locked cannot be uploaded: ask for the passphrase straight away
   Sync.onNeedKey(() => cryptoSheet('Unlock so this file can upload to your other devices.'));
   if (cfg) {
@@ -47,7 +50,6 @@ export function renderSettings(sub) {
       group(
         row({ icon: 'lock', label: 'Encrypted attachments', value: ws.crypto ? (hasKey ? 'Unlocked' : 'Locked') : 'Not set up', onclick: cryptoSheet }),
         row({ icon: 'face', label: 'App lock', value: '', onclick: lockSettings })),
-      group(row({ icon: 'paint', label: 'Liquid Glass', value: (ws.glass ?? 50) + '%', onclick: glassSheet })),
       h('p', { class: 'ghead' }, 'Your data'),
       group(
         row({ icon: 'import', label: 'Import from Notion', onclick: importSheet }),
@@ -191,14 +193,4 @@ function widgetSheet() {
     h('a', { class: 'btn primary block', href: 'Folio.js', download: 'Folio.js' }, 'Download Folio.js')));
 }
 
-// Liquid Glass opacity for the floating buttons and the shortcut bar — match it to the iPhone's
-// Settings → Appearance → Liquid Glass slider (Clear on the left, Tinted on the right).
-async function glassSheet() {
-  const ws = (await S.meta.get('ws-settings')) || {}; let v = ws.glass ?? 50;
-  const out = h('b', {}, v + '%');
-  const rng = h('input', { type: 'range', min: 0, max: 100, step: 5, value: v, class: 'glassrange', 'aria-label': 'Liquid Glass opacity', oninput: e => { v = +e.target.value; out.textContent = v + '%'; setGlass(v); } });
-  sheet('Liquid Glass', h('div', {},
-    h('p', { class: 'muted' }, 'Match this to your iPhone: Settings → Appearance → Liquid Glass. Clear is more see-through, Tinted is more solid.'),
-    h('div', { class: 'glassrow' }, h('span', {}, 'Clear'), rng, h('span', {}, 'Tinted')), h('p', { style: { textAlign: 'center' } }, out)),
-    { onDone: async () => { await Sync.saveSettings({ glass: v }); Sync.soon(500); render(); } });
-}
+
