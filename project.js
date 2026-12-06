@@ -738,7 +738,7 @@ function ecparTab(row, info, n) {
       kv('date', 'Rejection Date', ef('rejected', 'Rejection date', { type: 'date' })), kv('date', 'Resubmission Date', ef('resubmitted', 'Resubmission date', { type: 'date' })),
       kv('pencil', 'Required Correction', ef('correction', 'Required correction')),
     ),
-    h('p', { class: 'muted small note' }, 'Budget Amount follows CDP to seek in the Long Text (once (b) Total cost of project is filled in there). Connection charges are estimated separately in the Connection Charge tab.'),
+    h('p', { class: 'ccref hintnote' }, icon('info', 14), 'Budget Amount follows CDP to seek in the Long Text (once (b) Total cost of project is filled in there). Connection charges are estimated separately in the Connection Charge tab.'),
     historyBlock('Revision history', hist));
   var rejectBtn, resubBtn;
   // one button: Resubmit while it is rejected; Reject otherwise (ready for the next rejection)

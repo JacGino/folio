@@ -215,13 +215,14 @@ export function menu(anchor, items, { width = 240 } = {}) {
         it.icon ? icon(it.icon, 16) : null, h('span', {}, it.label), it.checked ? icon('check', 16, 'chk') : null)));
   document.body.append(m);
   // with zoom on (⋯ → Zoom) the menu is scaled from its top-left corner, so place it by its scaled size
-  const z = zoomNow(), mw = Math.min(width * z, innerWidth - 16, document.body.dataset.device === 'phone' ? 300 * z : Infinity);
+  const z = zoomNow(), mw = Math.min(width * z, innerWidth - 16, ['phone', 'duo', 'pad'].includes(document.body.dataset.device) ? 300 * z : Infinity);
   if (mw < width * z) m.style.width = (mw / z) + 'px'; // never wider than the screen
   const mh = m.offsetHeight * z;
   let left = Math.min(Math.max(8, r.left), innerWidth - mw - 8);
   let top = r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - 6 - mh) : r.bottom + 6;
   // iPhone: menus sit low, just above the floating buttons, so they are in reach of one thumb
-  if (document.body.dataset.device === 'phone') {
+  const dev = document.body.dataset.device;
+  if (dev === 'phone') {
     const plate = document.getElementById('fplate')?.getBoundingClientRect();
     const floor = plate && plate.height ? plate.top - 10 : innerHeight - 96;
     left = Math.round((innerWidth - mw) / 2); top = Math.max(8, floor - mh); m.classList.add('mlow');
