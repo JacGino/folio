@@ -3509,3 +3509,62 @@ body:not(#z) #main :is(.hcard, .ccleft, .vpanel, .group) :is(.chead h2, h3.ph, .
 body:not(#z) #main :is(.chead h2, .ccleft h2, .ccbh h2), body:not(#z) #main .hcard h3.ph,
 body:not(#z) #main .wrap > .ghead { color: var(--btn, #3D8BD9) !important; }
 body:not(#z) #main :is(.chead h2, .ccleft h2, .ccbh h2, .hcard h3.ph) svg { color: var(--btn, #3D8BD9) !important; }
+/* project tabs use the Connection Charge section look: a light theme shade card with white boxes to type in */
+@media (prefers-color-scheme: light) {
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow { background: #ffffff !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; }
+}
+/* project tabs exactly like the Connection Charge sections: no lines between rows, boxes full width with text from the left */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv { border-top: 0 !important; border-bottom: 0 !important; padding-top: 5px !important; padding-bottom: 5px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv { justify-content: flex-start !important; text-align: left !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv :is(.val.fv, .props.pv > .val, .val) { justify-content: flex-start !important; text-align: left !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .props.pv { justify-items: stretch !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow { justify-content: flex-start !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .val.empty::after { content: 'Add…'; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .val.fv, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow { min-height: 44px !important; border-radius: 14px !important; padding-left: 14px !important; }
+/* project tabs exactly like Connection Charge: one white card holds the tab; the sections inside are soft theme-shade panels (no line, no shadow) with white boxes */
+body:not(#z) #main .wrap > .pbody { background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 28px; padding: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04); box-sizing: border-box; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.hcard, .hcard.pcard) { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; border: 0 !important; box-shadow: none !important; border-radius: 20px !important; }
+body:not(#z) #main .pbody .hcard + .hcard, body:not(#z) #main .pbody :is(.pdgrid, .tabstack, .xlist, .pside) { gap: 10px; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) #main .wrap > .pbody { background: rgb(28 28 30); border-color: rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.hcard, .hcard.pcard) { background: rgb(44 44 46) !important; } }
+/* CC tab: the calculator already is the white card, so it blends into the tab card instead of nesting */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.ccleft, .ccleft.hcard) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .ccgrid .hcard:not(.ccleft) { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; }
+/* project tab boxes sized exactly like the calculator's: full width to the panel edge, radius 12, same panel padding */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv { padding-right: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.hcard, .hcard.pcard) { padding: 10px 12px !important; border-radius: 14px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv .urlrow { border-radius: 12px !important; min-height: 40px !important; padding: 6px 10px !important; margin-left: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { padding: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) > .kvv { margin-left: -5px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) > .kvv { margin-right: 5px !important; }
+/* project tab rows match the calculator: no icons before labels, dark labels, values 13.5px regular, empty "Add…" in the calculator's light grey */
+body:not(#z) #main .pbody .hcard .kv .kl { color: var(--ink) !important; gap: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val, .ulink) { font-size: calc(13.5px * var(--ts, 1)) !important; font-weight: 400 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv .val.empty::after { font-size: calc(13.5px * var(--ts, 1)) !important; color: rgb(155, 154, 151) !important; content: 'Add…'; }
+/* section titles match CC calculator title */
+body:not(#z):not(#y) #main .pbody h3.ph{font-size:18px!important;font-weight:650!important;letter-spacing:-.3px!important;color:var(--btn,#3D8BD9)!important;gap:8px}
+/* title sits on the white card above its shaded panel, like the CC calculator */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard):has(> :is(h3.ph,.phbar)){background:transparent!important;position:relative;isolation:isolate;padding:0 12px 10px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard):has(> :is(h3.ph,.phbar))::before{content:'';position:absolute;inset:var(--ttlh,52px) 0 0 0;background:color-mix(in srgb,var(--btn,#3D8BD9) 6%,#fff);border-radius:14px;z-index:-1;pointer-events:none}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > :is(h3.ph,.phbar){margin:0 -12px 10px!important;padding:4px 2px 10px!important;min-height:52px;box-sizing:border-box;background:transparent!important;display:flex!important;align-items:center!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > .phbar h3.ph{margin:0!important;padding:0!important;line-height:24px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > h3.ph{line-height:24px!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard):has(> :is(h3.ph,.phbar))::before{background:rgb(44 44 46)} }
+/* title icon in a tile, like the CC calculator header */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph > svg{display:block!important;flex:none;box-sizing:content-box;width:20px!important;height:20px!important;padding:11px;border-radius:12px;background:var(--cream);color:var(--ink);margin-right:4px}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > :is(h3.ph,.phbar){padding:0 2px 8px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph{display:flex!important;align-items:center!important;gap:8px}
+/* selected segment is white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main :is(.ccseg,.seg,.cseg) > button.on{background:#fff!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main :is(.ccseg,.seg,.cseg) > button.on{background:rgb(72 72 74)!important} }
+/* reference cards in the project header are white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .refcard{background:#fff!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .refcard{background:rgb(44 44 46)!important} }
+/* long customer names wrap inside their column instead of running into the Applicant ID */
+body:not(#z):not(#y) #main .aplr > .aplname > span{min-width:0!important;max-width:100%;overflow-wrap:anywhere!important}
+body:not(#z):not(#y):not(#x) #main .pbody .kl{gap:7px!important} body:not(#z):not(#y):not(#x) #main .pbody .kl > svg{flex:none}
