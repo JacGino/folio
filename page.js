@@ -351,7 +351,7 @@ export function propEditor(rec, p, dbr, { compact = false, dfmt } = {}) {
         const opts = (DB.props(DB.db(dbr.id)).find(x => x.id === p.id).options || []);
         menu(btn, [...opts.map(o => ({ label: o.name, checked: o.name === v, run: () => { set(o.name); refresh(btn); } })), '-',
           { label: 'New option…', icon: 'plus', run: async () => { const n = await promptBox('New option'); if (n && n.trim()) { DB.addOption(DB.db(dbr.id), p, n.trim()); set(n.trim()); refresh(btn); } } },
-          ...(v ? [{ label: 'Clear', icon: 'close', run: () => { set(null); refresh(btn); } }] : [])]);
+          ...(v ? [{ label: 'Clear', icon: 'close', run: () => { set(null); refresh(btn); } }] : [])], { side: p.name === 'Status' });
       } }, v ? chip(p, v) : 'Empty');
       return btn;
     }

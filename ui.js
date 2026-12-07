@@ -206,7 +206,7 @@ export function row({ icon: ic, label, value = '', chev = true, onclick, active 
 // ---- small popover menu ----
 /** the zoom chosen in ⋯ → Zoom (1 = 100%) */
 export const zoomNow = () => document.documentElement.classList.contains('zoomed') ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1) : 1;
-export function menu(anchor, items, { width = 240 } = {}) {
+export function menu(anchor, items, { width = 240, side = false } = {}) {
   closeMenus();
   const r = anchor.getBoundingClientRect();
   const m = h('div', { class: 'menu', role: 'menu', style: { width: width + 'px' } },
@@ -215,8 +215,8 @@ export function menu(anchor, items, { width = 240 } = {}) {
         it.icon ? icon(it.icon, 16) : null, h('span', {}, it.label), it.checked ? icon('check', 16, 'chk') : null)));
   document.body.append(m);
   // with zoom on (⋯ → Zoom) the menu is scaled from its top-left corner, so place it by its scaled size
-  const z = zoomNow(), mw = Math.min(width * z, innerWidth - 16, ['phone', 'duo', 'pad'].includes(document.body.dataset.device) ? 300 * z : Infinity);
-  if (mw < width * z) m.style.width = (mw / z) + 'px'; // never wider than the screen
+  const z = zoomNow(), pcm = document.body.dataset.device === 'pc', mw = pcm ? Math.min(320 * z, innerWidth - 16) : Math.min(width * z, innerWidth - 16, ['phone', 'duo', 'pad'].includes(document.body.dataset.device) ? 300 * z : Infinity);
+  if (pcm || mw < width * z) m.style.width = (mw / z) + 'px'; // never wider than the screen (a computer: 320 wide)
   const mh = m.offsetHeight * z;
   let left = Math.min(Math.max(8, r.left), innerWidth - mw - 8);
   let top = r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - 6 - mh) : r.bottom + 6;
@@ -228,6 +228,16 @@ export function menu(anchor, items, { width = 240 } = {}) {
     left = Math.round((innerWidth - mw) / 2); top = Math.max(8, floor - mh); m.classList.add('mlow');
   }
   Object.assign(m.style, { left: left + 'px', top: top + 'px' });
+  if (dev === 'pc') { // a computer: the menu opens right by the button that was clicked, never over the floating buttons
+    const pl = document.getElementById('fplate')?.getBoundingClientRect();
+    if (pl && pl.width) {
+      left = Math.max(8, Math.min(left, pl.left - 12 - mw));
+      if (side) left = Math.max(8, pl.left - 12 - mw); // e.g. the Status list: right beside the floating buttons
+      if (side) top = Math.max(8, Math.min(pl.bottom - mh, innerHeight - 16 - mh));
+      else if (r.left >= pl.left - 4) top = Math.max(8, Math.min(r.bottom - mh, innerHeight - 16 - mh)); // opened from a floating button: sit beside it, bottoms lined up
+    }
+    for (const [k, v] of [['left', left + 'px'], ['top', top + 'px'], ['right', 'auto'], ['bottom', 'auto'], ['translate', 'none']]) m.style.setProperty(k, v, 'important');
+  }
   setTimeout(() => document.addEventListener('pointerdown', outside, { once: true }), 0);
   function outside(e) { if (!m.isConnected) return; if (!m.contains(e.target)) closeMenus(); else document.addEventListener('pointerdown', outside, { once: true }); } // a menu that already closed must not close the next one
   m.querySelector('button')?.focus();

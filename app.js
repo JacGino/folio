@@ -271,7 +271,7 @@ function layout() {
   if (iphone) b.dataset.duo = 'outer';
   if (!duoInner && !wasRail && !iphone) b.dataset.duo = mode === 'phone' ? 'outer' : 'inner'; // iPad and PC look like the Duo inner screen, the iPhone like its outer screen
   // a computer keeps the desktop layout (sidebar, toolbar, menus by their buttons); phones, the Duo and the iPad use the floating layout
-  mode = b.dataset.device === 'pc' ? 'wide' : 'rail';
+  mode = 'rail'; // every device uses the floating layout; a computer also keeps the sidebar open beside the page (styles.css)
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
     b.dataset.layout = mode; b.dataset.orient = hgt > w ? 'portrait' : 'landscape';
     // Duo outer screen and Duo inner screen held upright: actions top-right, menu as a bar at the bottom
