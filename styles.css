@@ -1114,16 +1114,16 @@ svg.ok { color: #3B8A55; }
 .rel li:last-child button { border-bottom: 0; } .relc { display: flex; gap: 4px; overflow: hidden; } .rely { font-size: calc(13.5px * var(--ts, 1)); color: var(--ink2); font-variant-numeric: tabular-nums; }
 /* tasks */
 .tlist { display: flex; flex-direction: column; }
-.trow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 128px 104px 124px 32px; align-items: center; gap: 8px; min-height: 46px; border-bottom: 0.5px solid var(--line); font-size: calc(14.5px * var(--ts, 1)); }
+.trow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 104px 124px 32px; align-items: center; gap: 8px; min-height: 46px; border-bottom: 0.5px solid var(--line); font-size: calc(14.5px * var(--ts, 1)); }
 .trow:last-child { border-bottom: 0; } .trow.thd { min-height: 34px; font-size: calc(12.5px * var(--ts, 1)); color: var(--ink2); }
 .tname { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; } .tname small { font-size: calc(12.5px * var(--ts, 1)); padding-left: 0; }
 .trow.done .tname .val { color: var(--ink2); text-decoration: line-through; text-decoration-color: var(--ink3); }
 .otag { font-style: normal; font-size: calc(11.5px * var(--ts, 1)); font-weight: 600; color: #C2443A; background: #FBE6E3; border-radius: 8px; padding: 1px 6px; }
 @container pbody (max-width: 640px) {
   .trow.thd { display: none; }
-  .trow { grid-template-columns: 26px minmax(0, 1fr) 30px; grid-template-areas: "c n a" "c d d" "c p p"; row-gap: 2px; padding: 8px 0; }
-  .trow > :nth-child(1) { grid-area: c; align-self: start; padding-top: 6px; } .trow > .tname { grid-area: n; } .trow > .tdue { grid-area: d; } .trow > :nth-child(6) { grid-area: a; align-self: start; }
-  .trow > :nth-child(4), .trow > :nth-child(5) { grid-area: p; display: inline-flex; } .trow > :nth-child(5) { margin-left: 110px; }
+  .trow { grid-template-columns: 26px minmax(0, 1fr) 30px; grid-template-areas: "c n a" "c p p"; row-gap: 2px; padding: 8px 0; }
+  .trow > :nth-child(1) { grid-area: c; align-self: start; padding-top: 6px; } .trow > .tname { grid-area: n; } .trow > .tdue { grid-area: d; } .trow > :nth-child(5) { grid-area: a; align-self: start; }
+  .trow > :nth-child(3), .trow > :nth-child(4) { grid-area: p; display: inline-flex; } .trow > :nth-child(4) { margin-left: 110px; }
 }
 /* workflow buttons: small and quiet */
 .wfacts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1195,7 +1195,7 @@ svg.ok { color: #3B8A55; }
 .trow { grid-template-columns: 28px minmax(0, 1fr) 168px 104px 124px 32px; }
 .tdue .val.fv { white-space: nowrap; }
 @container pbody (max-width: 640px) {
-  .pbody .trow { grid-template-columns: 26px minmax(0, 1fr) 30px; grid-template-areas: "c n a" "c d d" "c p p"; row-gap: 2px; padding: 8px 0; }
+  .pbody .trow { grid-template-columns: 26px minmax(0, 1fr) 30px; grid-template-areas: "c n a" "c p p"; row-gap: 2px; padding: 8px 0; }
   .pbody .trow > :nth-child(4) { grid-area: p; justify-self: start; } .pbody .trow > :nth-child(5) { grid-area: p; justify-self: start; margin-left: 96px; }
 }
 

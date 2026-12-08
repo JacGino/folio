@@ -253,20 +253,24 @@ function right(row, info, w, res) {
   return h('div', { class: 'ccright' },
     h('section', { class: 'hcard pcard ccpanel' }, head, bulk, table, comps, excluded,
       ...res.warnings.map(x => h('p', { class: 'ccinfo amber' }, icon('info', 14), x))),
-    extrasCard(row, info, w), h('div', { class: 'ccbottom' }, totalBox(res, w)), // the Calculation Formula card was merged into the breakdown (its rows show the same working)
+    extrasCard(row, info, w), totalBox(res, w, (TOTCTX = { row, info })), // no wrapper box: the Total card moves like the others // the Calculation Formula card was merged into the breakdown (its rows show the same working)
     actions(row, info, w, res));
 }
+let TOTCTX = null; // the project shown in the calculator: the Total card's tools belong to it
 const NF2 = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), NFQ0 = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const money = n => NF2.format(Number(n));
 const fmtQ = q => (Number.isInteger(+q) ? NFQ0 : NF2).format(Number(q));
-function totalBox(res, w) {
+function totalBox(res, w, ctx = TOTCTX) {
   const ok = res.complete && !res.na, ex = w ? extrasSum(w) : 0, nx = w ? extrasRes(w).length : 0;
-  return h('section', { class: 'hcard cctotal' + (ok ? '' : ' inc') }, h('h3', {}, icon('layers', 16), 'Total Connection Charge'),
+  const tools = ctx && w ? cardTools(ctx.row, ctx.info, w) : null, state = w ? stateLine(w) : null;
+  const box = h('section', { class: 'hcard cctotal' + (ok ? '' : ' inc') }, h('div', { class: 'cchead2' }, h('h3', {}, icon('layers', 16), 'Total Connection Charge'), tools),
     h('div', { class: 'cctot' }, rm(res.total + ex)),
     h('dl', {}, h('dt', {}, 'Charge items'), h('dd', {}, String(res.lines.length)), h('dt', {}, 'Subtotal'), h('dd', {}, rm(res.subtotal)),
       ...res.adjustments.flatMap(a => [h('dt', {}, a.label), h('dd', {}, rm(a.amount))]),
       ...(nx ? [h('dt', {}, 'Additional items (' + nx + ')'), h('dd', {}, rm(ex))] : [])),
     ok ? h('p', { class: 'ccok' }, icon('okcircle', 14), 'Complete · ' + GUIDELINE.id) : h('div', { class: 'ccincomplete' }, h('b', {}, 'Calculation Incomplete'), h('span', {}, 'Not a final amount. Missing:'), h('ul', {}, res.incomplete.map(x => h('li', {}, x)))));
+  if (state) box.append(h('div', { class: 'ccstate' }, state));
+  return box;
 }
 
 // ---------- additional items (not in the Guidelines), below the Charge Breakdown ----------
@@ -347,24 +351,35 @@ function lineMenu(anchor, row, info, w, l) {
 }
 
 // ---------- save, history, export ----------
-function actions(row, info, w, res) {
+/** the calculator's actions: Save Final, Export PDF, Long Text, Calculation History, Duplicate, Reset */
+function actList(row, info, w) {
   const n = calcsOf(row.id).length;
-  const btn = (ic, l, run, extra = {}) => h('button', { class: 'ccbtn', onclick: run, ...extra }, icon(ic, 17), h('span', {}, l));
-  return h('div', { class: 'ccsave' },
-    w.dirty ? h('span', { class: 'ccdirty' }, 'Unsaved changes') : w.loadedId ? h('span', { class: 'ccdirty saved' }, 'Showing ' + label(D.live(w.loadedId))) : null,
-    btn('star', 'Save Final', () => save(row, info, w, 'Final')),
-    btn('export', 'Export PDF', () => exportPdf(row, info, w)),
-    btn('page', 'Long Text (.txt)', () => longTextSheet(row, info, w)),
-    btn('history', `Calculation History (${n})`, () => historySheet(row, info)),
-    btn('pages', 'Duplicate', () => { w.loadedId = null; touch(w); toast('Copied as a new unsaved calculation'); render(); }),
+  return [
+    ['star', 'Save Final', () => save(row, info, w, 'Final')],
+    ['export', 'Export PDF', () => exportPdf(row, info, w)],
+    ['page', 'Long Text (.txt)', () => longTextSheet(row, info, w)],
+    ['history', `Calculation History (${n})`, () => historySheet(row, info)],
+    ['pages', 'Duplicate', () => { w.loadedId = null; touch(w); toast('Copied as a new unsaved calculation'); render(); }],
     // Reset: a clean calculator from the customer's details (charge items, quantities and additional items cleared); saved calculations and the Long Text you typed stay
-    btn('undo', 'Reset', async () => {
+    ['undo', 'Reset', async () => {
       if (!await confirmBox('Reset the calculator? The charge items, quantities and additional items are cleared. Saved calculations and the Long Text stay.', 'Reset')) return;
       const fresh = fromCustomer(row); if (w.inputs.lt) fresh.inputs.lt = w.inputs.lt;
       // what the Overview shows from here (Applied Load, No of Unit, existing capacity) stays as it is: Reset only touches the calculator
       for (const k of ['applied', 'existing', 'upgrade', 'units', 'unitsAuto']) if (w.inputs[k] !== undefined) fresh.inputs[k] = w.inputs[k]; fresh.inputs.extras = []; fresh.loadedId = null; touch(fresh);
-      WORK.set(row.id, fresh); toast('Calculator reset'); render(); }));
+      WORK.set(row.id, fresh); toast('Calculator reset'); render(); }]];
 }
+const stateLine = w => w.dirty ? h('span', { class: 'ccdirty' }, 'Unsaved changes') : w.loadedId ? h('span', { class: 'ccdirty saved' }, 'Showing ' + label(D.live(w.loadedId))) : null;
+/** iPhone, Duo, iPad: the row of buttons under the total (as before) */
+function actions(row, info, w, res) {
+  const btn = (ic, l, run) => h('button', { class: 'ccbtn', onclick: run }, icon(ic, 17), h('span', {}, l));
+  return h('div', { class: 'ccsave' }, stateLine(w), ...actList(row, info, w).map(([ic, l, run]) => btn(ic, l, run)));
+}
+/** laptop / Mac mini: the same actions as round icon buttons at the top right of the Total card, the "Showing v… · Draft" line at its bottom right;
+ *  they are part of the card, so they move with it when the card is repositioned */
+function cardTools(row, info, w) {
+  return h('div', { class: 'cctools' }, ...actList(row, info, w).map(([ic, l, run]) => h('button', { class: 'cctool', type: 'button', 'aria-label': l, title: l, onclick: run }, icon(ic, 17))));
+}
+
 const label = c => c ? `v${D.val(c, 'version')} · ${D.val(c, 'status')}` : '';
 function save(row, info, w, status) {
   const res = calculate(w);

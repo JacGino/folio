@@ -323,14 +323,14 @@ export function boardScreen() {
   const board = h('div', { class: 'kban', role: 'list' }, cols.map(c => {
     const items = list.filter(f => f.cat === c).sort(sorter), col = K.catColor(c);
     const body = h('div', { class: 'kcol-b' }, items.map(f => {
-      const act = nextAction(f), late = !f.done && (f.state === 'Overdue' || f.state === 'Due ≤ 2 Days');
+      const act = f.done ? null : nextAction(f), late = !f.done && (f.state === 'Overdue' || f.state === 'Due ≤ 2 Days');
       const el = h('div', { class: 'kcard', role: 'listitem', tabindex: '0', draggable: 'true', onclick: () => go('#/project/' + f.id), onkeydown: e => { if (e.key === 'Enter') go('#/project/' + f.id); },
         ondragstart: e => { drag = f; e.dataTransfer.setData('text/plain', f.id); e.dataTransfer.effectAllowed = 'move'; } },
         h('div', { class: 'kch1' }, h('b', {}, f.ref || 'No ref'), h('button', { class: 'c-act ebtn', 'aria-label': 'Actions for ' + f.title, onclick: e => { e.stopPropagation(); menu(e.currentTarget, [
           { label: 'Open project', icon: 'expand', run: () => go('#/project/' + f.id) },
           { label: 'Change category…', icon: 'layers', run: () => menu(el, K.CAT_ORDER.filter(x => x !== f.cat).map(x => ({ label: `${K.CODE[x]} — ${x}`, run: () => changeCategory(f, x) })), { width: 250 }) }]); } }, icon('more', 16))),
         h('span', { class: 'kcust' }, f.title),
-        h('span', { class: 'kstage ' + (STAGE_TONE[f.stage] || 'gray') }, icon(STAGE_ICON[f.stage] || 'play', 13), f.stage),
+        h('span', { class: 'kstage ' + (STAGE_TONE[f.stage] || 'gray') }, icon(STAGE_ICON[f.stage] || 'play', 13), f.done && f.completed ? 'Completed · ' + dShort(f.completed) : f.stage), // completed: one pill with its date (no second "Completed" line)
         f.stage === 'In Progress' || f.stage === 'Report' ? h('div', { class: 'kprog' }, h('span', { class: 'kpbar' }, h('i', { style: { width: f.progress + '%' } })), h('small', {}, f.progress + '%')) : null,
         act ? h('span', { class: 'kact' }, ...act) : null,
         !f.done && f.due ? h('span', { class: 'kdue' + (late ? ' late' : '') }, icon('date', 13), (f.state === 'Overdue' ? 'Overdue: ' : 'Due: ') + dShort(f.due)) : null);

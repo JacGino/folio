@@ -14,6 +14,12 @@ function visible(c) {
   return hasBg || hasBorder || c.boxShadow !== 'none';
 }
 
+// a box that holds its text itself (a note, a tag, a value) — not a container laying out other boxes (columns, panels, lists)
+const INLINE = new Set(['SPAN', 'B', 'SMALL', 'I', 'EM', 'STRONG', 'A', 'BR', 'CODE', 'SVG', 'svg', 'P', 'U', 'S', 'SUB', 'SUP', 'MARK', 'TIME', 'LABEL']);
+function holdsText(el) {
+  if (![...el.childNodes].some(n => (n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && n.textContent.trim()))) return false;
+  return [...el.children].every(k => INLINE.has(k.tagName));
+}
 function fix(el) {
   if (el.dataset.cv || !el.isConnected) return;
   if (el.matches(SKIP)) return;
@@ -29,7 +35,7 @@ function fix(el) {
   el.dataset.cv = '1';
   el.style.setProperty('border-radius', Math.min(R, h / 2) + 'px', 'important');
   // a tall box with tight sides: room so text never sits in the curve
-  if (h >= 36 && !el.matches('button, select, input, textarea, a') && parseFloat(c.paddingLeft) < 12 && el.textContent.trim()) {
+  if (h >= 36 && !el.matches('button, select, input, textarea, a') && parseFloat(c.paddingLeft) < 12 && holdsText(el)) {
     el.style.setProperty('padding-left', '14px', 'important'); el.style.setProperty('padding-right', '14px', 'important');
   } else if (el.matches('select, input, textarea') && parseFloat(c.paddingLeft) < 12) {
     el.style.setProperty('padding-left', '14px', 'important');

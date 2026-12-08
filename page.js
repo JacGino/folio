@@ -202,12 +202,13 @@ export function coverAndPhoto(rec, { always = false } = {}) {
     out.push(c);
   }
   const av = h('button', { class: 'avatar', 'aria-label': photo ? 'Change profile photo' : 'Add profile photo', onclick: () => menu(av, [
-    { label: photo ? 'Change photo' : 'Add photo', icon: 'person', run: () => pick('icon') }, ...(photo ? [{ label: 'Reposition & resize', icon: 'expand', run: () => adjust(av, rec, 'icon') }, { label: 'Remove photo', icon: 'trash', danger: true, run: () => { D.update(rec.id, { icon: null, iconThumb: null }); go(location.hash); } }] : []),
+    { label: photo ? 'Change photo' : 'Add photo', icon: 'person', run: () => pick('icon') }, ...(photo ? [{ label: 'Reposition & resize', icon: 'expand', run: () => adjust(av, rec, 'icon') }, { label: 'Move photo', icon: 'drag', run: () => moveAvatar(av, rec) }, { label: 'Remove photo', icon: 'trash', danger: true, run: () => { D.update(rec.id, { icon: null, iconThumb: null }); go(location.hash); } }] : []),
     ...(!cover ? [{ label: 'Add cover', icon: 'paint', run: () => pick('cover') }] : [])]) }, photo ? null : icon('person', 34));
   if (photo) showImage(av, rec, 'icon');
   av.style.backgroundPosition = D.val(rec, 'iconPos', '50% 50%');
   const zm = +D.val(rec, 'iconZoom', 1); if (photo && zm > 1) { let n = 0; const t = setInterval(() => { if (av.style.backgroundImage || ++n > 40) { clearInterval(t); photoZoom(av, zm); } }, 100); }
   const sz = D.val(rec, 'iconSize'); if (sz) { av.style.setProperty('width', sz + 'px', 'important'); av.style.setProperty('height', sz + 'px', 'important'); }
+  { const mv = D.val(rec, moveKey()); if (mv && (mv.x || mv.y)) av.style.setProperty('translate', `${mv.x}px ${mv.y}px`, 'important'); }
   return { out, av, hasPhotoUi: !!(cover || photo) };
 }
 
@@ -219,6 +220,39 @@ function photoZoom(el, zoom) {
   const set = ar => { el.style.setProperty('background-size', ar < 1 ? `${(zoom * 100).toFixed(1)}% auto` : `auto ${(zoom * 100).toFixed(1)}%`, 'important'); };
   if (el._ar && el._arUrl === m[1]) return set(el._ar);
   const img = new Image(); img.onload = () => { el._ar = img.naturalWidth / img.naturalHeight; el._arUrl = m[1]; set(el._ar); }; img.src = m[1];
+}
+
+
+// ---------- move the whole profile photo around the cover (kept per kind of device: the covers differ in shape) ----------
+const moveKey = () => 'iconMove:' + (document.body.dataset.device || 'pc');
+function moveAvatar(el, rec) {
+  if (el.classList.contains('adjust')) return;
+  const box = el.closest('.hero, .fhead, .cover, .ptitle') || el.parentElement;
+  let mv = { ...(D.val(rec, moveKey()) || { x: 0, y: 0 }) };
+  const apply = () => el.style.setProperty('translate', `${Math.round(mv.x)}px ${Math.round(mv.y)}px`, 'important');
+  const done = () => { D.update(rec.id, { [moveKey()]: { x: Math.round(mv.x), y: Math.round(mv.y) } }); finish(); toast('Saved'); };
+  const reset = () => { mv = { x: 0, y: 0 }; apply(); };
+  const bar = h('div', { class: 'adjbar glass adjfloat' }, h('span', {}, 'Drag the photo to move it'),
+    h('button', { class: 'btn', type: 'button', onclick: e => { e.stopPropagation(); reset(); } }, 'Reset'),
+    h('button', { class: 'btn primary', type: 'button', onclick: e => { e.stopPropagation(); done(); } }, 'Done'));
+  el.classList.add('adjust', 'adjmove'); document.body.append(bar);
+  const place = () => { if (!bar.isConnected) return; const r = el.getBoundingClientRect(); bar.style.setProperty('top', Math.round(Math.max(12, Math.min(r.bottom + 12, innerHeight - bar.offsetHeight - 12))) + 'px', 'important'); };
+  place(); const tick = setInterval(() => bar.isConnected ? place() : clearInterval(tick), 120);
+  const stopClick = e => { if (e.target.closest('.adjbar')) return; e.stopPropagation(); e.preventDefault(); };
+  el.addEventListener('click', stopClick, true);
+  const onDown = e => {
+    if (e.target.closest('.adjbar')) return;
+    e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch {}
+    const x0 = e.clientX, y0 = e.clientY, m0 = { ...mv };
+    const r = el.getBoundingClientRect(), base = { l: r.left - mv.x, t: r.top - mv.y, w: r.width, h: r.height }, B = box.getBoundingClientRect(), pad = 8;
+    const move = ev => { // stays inside the cover, 8px from its edges
+      mv.x = Math.max(B.left + pad - base.l, Math.min(B.right - pad - base.w - base.l, m0.x + ev.clientX - x0));
+      mv.y = Math.max(B.top + pad - base.t, Math.min(B.bottom - pad - base.h - base.t, m0.y + ev.clientY - y0)); apply(); };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  el.addEventListener('pointerdown', onDown);
+  function finish() { el.classList.remove('adjust', 'adjmove'); bar.remove(); clearInterval(tick); el.removeEventListener('pointerdown', onDown); setTimeout(() => el.removeEventListener('click', stopClick, true), 0); }
 }
 
 // ---------- reposition & resize the cover or the profile photo ----------

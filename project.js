@@ -673,7 +673,7 @@ function tasksTab(row, info, n) {
   const add = async () => { const name = (await promptBox('New task', '', 'Task name'))?.trim(); if (!name) return; E.addTask(row, name); render(); };
   return h('div', { class: 'tabstack' }, checklistCard(row, info), h('section', { class: 'hcard pcard' },
     h('div', { class: 'phbar' }, h('h3', { class: 'ph' }, icon('listcheck', 17), 'Tasks', h('span', { class: 'hcount' }, list.length)), h('button', { class: 'hnew sm', onclick: add }, icon('plus', 15), h('span', {}, 'Add Task'))),
-    list.length ? h('div', { class: 'tlist' }, h('div', { class: 'trow thd' }, h('span'), h('span', {}, 'Task'), h('span', {}, 'Date Created'), h('span', {}, 'Priority'), h('span', {}, 'Status'), h('span')), list.map(t => taskRow(t, row, n)))
+    list.length ? h('div', { class: 'tlist' }, h('div', { class: 'trow thd' }, h('span'), h('span', {}, 'Task'), h('span', {}, 'Priority'), h('span', {}, 'Status'), h('span')), list.map(t => taskRow(t, row, n)))
       : h('p', { class: 'hempty' }, 'No tasks yet. Add the first one, for example "Check documents".')));
 }
 function taskRow(t, row, n) {
@@ -682,8 +682,6 @@ function taskRow(t, row, n) {
   return h('div', { class: 'trow' + (done ? ' done' : '') },
     h('span', {}, h('input', { type: 'checkbox', class: 'hchk', checked: done ? true : null, 'aria-label': 'Mark ' + g(t, 'name', '') + ' completed', onchange: e => { E.completeTask(t, e.target.checked, n); render(); } })),
     h('div', { class: 'tname' }, name, g(t, 'remarks') ? h('small', { class: 'muted' }, g(t, 'remarks')) : null, done && g(t, 'done') ? h('small', { class: 'muted' }, 'Completed ' + dmy(g(t, 'done'))) : null),
-    // Date Created: the day you made it (RPC report, ECPAR, Locality Plan…), chosen by hand, not the day the task was added
-    h('span', { class: 'tdue' }, h('button', { type: 'button', class: 'val fv tcreated' + (g(t, 'made') ? '' : ' empty'), 'aria-label': 'Date Created', onclick: () => dateSheet('Date Created', g(t, 'made'), v => { D.update(t.id, { 'p:made': v || null, ...(v && (!g(t, 'status') || g(t, 'status') === 'Not Started') ? { 'p:status': 'In Progress' } : {}) }); render(); }) }, g(t, 'made') ? dmy(g(t, 'made')) : 'Set date')),
     h('span', {}, field(t, { key: 'priority', label: 'Priority', type: 'select', options: E.PRIORITY })),
     h('span', {}, h('button', { class: 'val fv', 'aria-label': 'Status: ' + g(t, 'status', ''), onclick: e => pick(e.currentTarget, E.TASK_STATUS, g(t, 'status'), s => { if (s === 'Completed') E.completeTask(t, true, n); else D.update(t.id, { 'p:status': s, 'p:done': null }); render(); }, { colours: { key: 'taskstatus', label: 'Task status' } }) }, pillFor('taskstatus', g(t, 'status') || 'Not Started'))),
     h('button', { class: 'c-act ebtn', 'aria-label': 'More for ' + g(t, 'name', 'task'), onclick: e => menu(e.currentTarget, [
@@ -748,7 +746,7 @@ function ecparTab(row, info, n) {
   const hist = E.revisions(row);
   return h('section', { class: 'hcard pcard' },
     h('div', { class: 'phbar' }, h('h3', { class: 'ph' }, icon('ecpar', 17), 'ECPAR',
-      h('button', { class: 'val fv', 'aria-label': 'ECPAR status: ' + (s || 'Not submitted'), onclick: ev => pick(ev.currentTarget, E.ECPAR_STATUS, s, v => { if (v === 'Pending Revision' && !E.ECPAR_ACTIVE.includes(s)) rejectBtn.click(); else if (v === 'Resubmitted' && E.ECPAR_ACTIVE.includes(s)) resubBtn.click(); else { E.setEcparStatus(row, v); render(); } }) }, s ? badge(s) : h('span', { class: 'muted' }, 'Not submitted'), icon('chevd', 14))),
+      h('button', { class: 'val fv', 'aria-label': 'ECPAR status: ' + (s || 'Not submitted'), onclick: ev => pick(ev.currentTarget, E.ECPAR_STATUS, s, v => { if (v === 'Pending Revision' && !E.ECPAR_ACTIVE.includes(s)) rejectBtn.click(); else if (v === 'Resubmitted' && E.ECPAR_ACTIVE.includes(s)) resubBtn.click(); else { E.setEcparStatus(row, v); render(); } }) }, badge(s || 'Not submitted', s ? undefined : 'gray'), icon('chevd', 14))),
       h('div', { class: 'wfacts' }, ...ecparButtons())),
     h('div', { class: 'kvs two' },
       kv('text', 'Project Reference', ef('ref', 'Project Reference (ECPAR No)', { mono: true })), kv('date', 'Submission Date', ef('submitted', 'Submission date', { type: 'date' })),
@@ -816,7 +814,7 @@ function ecxCard(row, x, single = null) {
   const act = E.ECX_ACTIVE.includes(s);
   return h('section', { class: 'hcard pcard xcard' },
     h('div', { class: 'phbar' }, h(single ? 'h3' : 'div', { class: 'ph' }, icon('filex', 17), single ? 'ECX Applications' : xf('number', 'ECX number', { mono: true, ph: 'ECX number' }),
-      h('button', { class: 'val fv', 'aria-label': 'ECX status: ' + (s || 'Not submitted'), onclick: ev => pick(ev.currentTarget, E.ECX_STATUS, s, v => { if (v === 'Rejected' && !act) reject(); else if (v === 'Resubmitted' && act) resub(); else if (v === 'Closed') { E.closeEcx(row, x); render(); } else { E.setEcxStatus(row, x, v); render(); } }) }, s ? badge(s) : h('span', { class: 'muted' }, 'Not submitted'), icon('chevd', 14))),
+      h('button', { class: 'val fv', 'aria-label': 'ECX status: ' + (s || 'Not submitted'), onclick: ev => pick(ev.currentTarget, E.ECX_STATUS, s, v => { if (v === 'Rejected' && !act) reject(); else if (v === 'Resubmitted' && act) resub(); else if (v === 'Closed') { E.closeEcx(row, x); render(); } else { E.setEcxStatus(row, x, v); render(); } }) }, badge(s || 'Not submitted', s ? undefined : 'gray'), icon('chevd', 14))),
       h('div', { class: 'wfacts' },
         single ? h('button', { class: 'hnew sm', onclick: single }, icon('plus', 15), h('span', {}, 'Add ECX Application')) : null,
         act ? h('button', { class: 'sbtn', onclick: resub }, icon('redo', 13), 'Resubmit') : null,
