@@ -929,8 +929,28 @@ body:not(#z):not(#y):not(#x):not(#w) .cl-edit::after { content: ''; position: ab
   body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .v-kpi .vtools > .sbtn { grid-column: 1 / -1; }
 }
 
-/* Duo inner screen and iPad: the same even spacing as the outer screen — 16px on both sides of every card, the cover 8px from each edge
-   (an older full-bleed rule left the cards with a left gap only, so they ran into the right edge) */
-body[data-layout="rail"][data-duo="inner"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main > .wrap { padding-left: 16px !important; padding-right: 16px !important; }
-body[data-layout="rail"][data-duo="inner"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main > .wrap > :not(.hero):not(.fhead):not(.pd):not(.home) { padding-left: 0 !important; padding-right: 0 !important; }
-body[data-layout="rail"][data-duo="inner"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main > .wrap > :is(.hero, .fhead) { margin-left: -8px !important; margin-right: -8px !important; }
+
+/* iPhone, Duo and iPad: the cards sit the same distance from the screen's left and right edges as the cover photo (8px) */
+body:not([data-layout="wide"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main > .wrap { padding-left: max(8px, env(safe-area-inset-left)) !important; padding-right: max(8px, env(safe-area-inset-right)) !important; }
+body:not([data-layout="wide"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main > .wrap > :is(.hero, .fhead) { margin-left: 0 !important; margin-right: 0 !important; }
+
+/* One corner curve on every device (iPhone, Duo outer and inner, iPad, laptop, Mac mini):
+   40px for cards, pop-ups, menus, the menu bar and the cover photo; 24px for the boxes and buttons inside them; round buttons stay circles */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j) #main :is(.hcard, .kb, .kstrip, .ccsec, .cchwrap, .group, .vpanel),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j) :is(.sheet, .menu, .cellpop, #side),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j) #main :is(.hero, .hero > .cover, .hero > .hero-bg, .fhead .fcover) { border-radius: 40px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j) :is(#main :is(.hcard, .kb, .kstrip, .ccsec, .cchwrap, .group, .vpanel), .sheet, .cellpop) :is(button, .btn, a.btn, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .epval, .val):not(.hbtn):not(.ibtn):not(.xclose):not(.fab):not(.cctog):not([role="switch"]):not([class*="circle"]):not(.clh) { border-radius: 24px !important; }
+/* title icons sit on a circle background (card titles, the project header icon, Connection Charge headers) on every device */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main :is(h3.ph > svg, .pdic, .ccic, .fic, .kbi) { border-radius: 50% !important; }
+/* small tiles and the soft grey boxes inside cards and pop-ups use 24px, so the curve suits their size (big cards stay 40px) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .kb,
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) :is(#main, .sheet) :is(.agrp, .eplist, .ccout, .ccseg, .clock, .cviews, .vseg, .tbox, .ccinp, .ccref, .urlrow, .rhist),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pbody :is(.hcard, .hcard.pcard):has(> :is(h3.ph, .phbar))::before { border-radius: 24px !important; }
+/* ECX No / ECPAR No boxes (table rows and the project header) and the OPEN buttons follow the same 24px curve */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main :is(.refcard, .refcards.big .refcard, button.open, .grid .td .open, .copen) { border-radius: 24px !important; }
+/* everything else with a visible box follows the 24px curve: menu bar items, view tabs, calendar buttons, Change cover, the tracker + button,
+   text boxes, note boxes, tags and status pills, the Home mini calendar */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) :is(#side, #main, .sheet, .menu) :is(.nitem, .vtab, .calnav > .btn, .cover .chg, .chg, .tools .split, input.field, .ccinfo, .rjd, .rjedit, .hp, .tag, .vcat, .hi-type, .kch, .cgrid.month) { border-radius: 24px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .cgrid.month { overflow: hidden; }
+/* ECX No / ECPAR No boxes never get cut off by a narrow column: they shrink to fit, so both rounded ends always show */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .refcard { max-width: 100%; box-sizing: border-box; min-width: 0; }

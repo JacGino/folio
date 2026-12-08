@@ -2796,12 +2796,6 @@ body[data-duo="inner"] #main .vtools :is([aria-label="Year"], [aria-label="Sort 
 /* one straight column: every floating button lines up with 🔍 and + */
 body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a), body[data-layout="rail"] #fnav .pill:has([aria-label="Menu"]) { right: 11px !important; }
 body[data-duo="inner"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a), body[data-duo="inner"] #fnav .pill:has([aria-label="Menu"]) { right: 10px !important; }
-/* Duo inner (portrait and landscape): the page fills the screen edge to edge, running under the floating buttons */
-body[data-duo="inner"] #main > .wrap { padding-left: 0 !important; padding-right: 0 !important; max-width: none !important; }
-body[data-duo="inner"] #main > .wrap > * { border-radius: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
-body[data-duo="inner"] #main > .wrap > :is(.hcard, .card, section) { border-left: 0 !important; border-right: 0 !important; }
-body[data-duo="inner"] #main .hero > .cover, body[data-duo="inner"] #main .hero > .hero-bg, body[data-duo="inner"] #main .fhead .fcover { border-radius: 0 !important; }
-body[data-duo="inner"] #main > .wrap > :not(.hero):not(.fhead):not(.pd):not(.home) { padding-left: max(16px, var(--sail, 0px)); }
 /* All Duo screens: the column sits in line with the Wi-Fi / clock strip, and 🔍 and + are pinned so ⋯ always sits right on 🔍 (no gap) */
 body[data-layout="rail"] { --fr: 22px; }
 body[data-layout="rail"] :is(#main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter, #main .vtools .hbtn, .pdnav .pdnav-a),

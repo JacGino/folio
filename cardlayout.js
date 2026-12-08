@@ -25,6 +25,15 @@ function cardKey(el) {
 }
 /** the grid / flex box the card is laid out in (skips display: contents wrappers) */
 function host(el) { let p = el.parentElement; while (p && getComputedStyle(p).display === 'contents') p = p.parentElement; return p; }
+/** side-by-side columns (e.g. the two columns on a project page): a card may move from one into another */
+function columns(box) {
+  if (!box || box.matches(CARD)) return [box];
+  const kids = b => [...b.children].filter(c => /(^|\s)(tabstack|pside)(\s|$)/.test(c.className) && !c.matches(CARD));
+  const root = kids(box).length ? box : box.parentElement; if (!root) return [box];
+  const cols = kids(root), direct = [...root.children].some(c => c.matches(CARD));
+  const group = direct ? [root, ...cols] : cols;
+  return group.length > 1 && group.includes(box) ? group : [box];
+}
 function cardsIn(box) { return [...box.querySelectorAll(CARD)].filter(c => host(c) === box && c.offsetParent !== null); }
 
 // ---------- apply the saved layout ----------
@@ -33,6 +42,10 @@ function apply() {
   const lay = all()[pageKey()];
   if (!lay) { // nothing saved for this page: only undo what a reset left behind, and measure nothing (no lag while typing)
     main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); return; }
+  if (lay.col) for (const c of main.querySelectorAll(CARD)) { // cards moved into another column go back there
+    const k = cardKey(c), i = lay.col[k]; if (i == null) continue;
+    const cols = columns(host(c)); if (cols.length > 1 && cols[i] && cols[i] !== host(c)) cols[i].append(c);
+  }
   const boxes = new Set([...main.querySelectorAll(CARD)].map(host).filter(Boolean));
   boxes.forEach(b => b.classList.remove('cl-flow'));
   if (!lay) return;
@@ -123,29 +136,40 @@ function resize(card) {
 }
 
 // ---------- reposition: pick the card up and drop it before / after another card ----------
-// the screen gaps a moving card may not cross: the card area's own left / right edges (at least 16px in from the screen),
+// the screen gaps a moving card may not cross: the card area's own left / right edges (at least 8px in from the screen, like the cover photo),
 // and 16px below the top of the screen (below the status bar / notch on iPhone and iPad)
 function lockGaps(box) {
   const b = box.getBoundingClientRect(); let safe = 0;
   try { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;left:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden;pointer-events:none'; document.body.append(pr); safe = pr.offsetHeight; pr.remove(); } catch {}
-  return { l: Math.max(16, b.left), r: Math.min(innerWidth - 16, b.right), t: safe + 16 };
+  return { l: Math.max(8, b.left), r: Math.min(innerWidth - 8, b.right), t: safe + 16 };
 }
-function reposition(card) {
-  const box = host(card);
-  const cards = () => cardsIn(box).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0) || 0);
-  card.classList.add('cl-edit', 'cl-move');
-  let mark = null, target = null, after = false;
-  const finish = () => { card.classList.remove('cl-edit', 'cl-move', 'cl-lift'); card.style.removeProperty('transform'); clear(); b.remove(); card.removeEventListener('pointerdown', down); document.removeEventListener('keydown', esc); };
+function reposition(first) {
+  // page-wide: every card on the page can be picked up and dropped, as many times as you like, until Done
+  const main = document.getElementById('main'); if (!main) return;
+  const hash = location.hash;
+  const mark = () => main.querySelectorAll(CARD).forEach(c => { if (c.offsetParent !== null && !c.closest('.cledit-bar')) c.classList.add('cl-edit', 'cl-move'); });
+  const clear = () => main.querySelectorAll('.cl-before, .cl-after').forEach(c => c.classList.remove('cl-before', 'cl-after'));
+  let dragging = false;
+  const finish = () => {
+    clearInterval(tick); main.removeEventListener('pointerdown', down, true); document.removeEventListener('keydown', esc);
+    main.querySelectorAll('.cl-move, .cl-lift').forEach(c => { c.classList.remove('cl-edit', 'cl-move', 'cl-lift'); c.style.removeProperty('transform'); });
+    clear(); b.remove();
+  };
   const esc = e => { if (e.key === 'Escape') finish(); };
-  const clear = () => { box.querySelectorAll('.cl-before, .cl-after').forEach(c => c.classList.remove('cl-before', 'cl-after')); };
-  const b = bar('Drag the card to its new place', finish, null, card);
-  document.addEventListener('keydown', esc);
-  const visualOrder = () => cardsIn(box).map(c => [c, c.getBoundingClientRect()]).sort((a, b) => Math.abs(a[1].top - b[1].top) > 12 ? a[1].top - b[1].top : a[1].left - b[1].left).map(x => x[0]);
+  const b = bar('Drag any card to its new place', finish, null, null);
+  // cards drawn again (a sync arrives) join in; going to another page ends it
+  const tick = setInterval(() => { if (location.hash !== hash || !b.isConnected) finish(); else if (!dragging) mark(); }, 500);
+  mark(); document.addEventListener('keydown', esc);
+  const visualOrder = box => cardsIn(box).map(c => [c, c.getBoundingClientRect()]).sort((a, b) => Math.abs(a[1].top - b[1].top) > 12 ? a[1].top - b[1].top : a[1].left - b[1].left).map(x => x[0]);
   const down = e => {
     if (e.button > 0 || e.target.closest('.cledit-bar')) return;
+    const card = e.target.closest(CARD); if (!card || !main.contains(card)) return;
+    if (!card.classList.contains('cl-move')) mark();
+    const box = host(card); if (!box) return;
     e.preventDefault(); e.stopPropagation(); try { card.setPointerCapture(e.pointerId); } catch {}
-    const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift');
-    let tx = 0, ty = 0; const g = lockGaps(box); // measured once per drag, so moving stays smooth
+    const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift'); dragging = true;
+    const cols = columns(box), outer = cols.length > 1 ? box.parentElement : box;
+    let tx = 0, ty = 0, target = null, after = false, into = null; const g = lockGaps(outer); // measured once per drag, so moving stays smooth
     const move = ev => {
       // the card is locked inside the screen gaps: it never passes the left / right card margins or the top gap, so it can't overshoot
       const r = card.getBoundingClientRect(), bl = r.left - tx, br = r.right - tx, bt = r.top - ty;
@@ -154,28 +178,37 @@ function reposition(card) {
       ty = Math.max(g.t - bt, ty);
       card.style.setProperty('transform', `translate(${tx}px, ${ty}px)`, 'important');
       card.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY); card.style.pointerEvents = '';
-      const t = over && over.closest(CARD); clear(); target = null;
-      if (t && t !== card && host(t) === box) {
-        const r = t.getBoundingClientRect(); const wide = r.width > box.getBoundingClientRect().width * 0.7;
-        after = wide ? ev.clientY > r.top + r.height / 2 : ev.clientX > r.left + r.width / 2;
+      const t = over && over.closest(CARD); clear(); target = null; into = null;
+      if (t && t !== card && cols.includes(host(t))) {
+        const hb = host(t), rt = t.getBoundingClientRect(); const wide = rt.width > hb.getBoundingClientRect().width * 0.7;
+        after = wide ? ev.clientY > rt.top + rt.height / 2 : ev.clientX > rt.left + rt.width / 2;
         t.classList.add(after ? 'cl-after' : 'cl-before'); target = t;
+      } else if (over && cols.length > 1) { // empty space in another column: the card goes to the end of that column
+        const col = cols.find(c => c !== box && c.contains(over));
+        if (col) { const last = cardsIn(col).pop(); if (last) { target = last; after = true; last.classList.add('cl-after'); } else into = col; }
       }
       if (ev.clientY < 60) scrollBy(0, -12); else if (ev.clientY > innerHeight - 60) scrollBy(0, 12);
     };
     const up = () => {
       card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
-      card.style.removeProperty('transform'); card.classList.remove('cl-lift');
-      if (target) {
-        const list = visualOrder().filter(c => c !== card); const i = list.indexOf(target); list.splice(after ? i + 1 : i, 0, card);
-        const keys = list.map(cardKey);
-        store(l => { const old = (l.order || []).filter(k => !keys.includes(k)); l.order = [...old, ...keys]; });
+      card.style.removeProperty('transform'); card.classList.remove('cl-lift'); dragging = false;
+      const to = target ? host(target) : into;
+      if (to) {
+        const from = visualOrder(box).filter(c => c !== card);
+        const list = to === box ? from : visualOrder(to); const i = target ? list.indexOf(target) : list.length; list.splice(target && after ? i + 1 : i, 0, card);
+        const keys = [...(to === box ? [] : from.map(cardKey)), ...list.map(cardKey)], ci = cols.indexOf(to), fi = cols.indexOf(box);
+        if (to !== box) { if (target) (after ? target.after(card) : target.before(card)); else to.append(card); }
+        store(l => {
+          const old = (l.order || []).filter(k => !keys.includes(k)); l.order = [...old, ...keys];
+          if (cols.length > 1) { l.col = l.col || {}; list.forEach(c => l.col[cardKey(c)] = ci); if (to !== box) from.forEach(c => l.col[cardKey(c)] = fi); }
+        });
         apply(); toast('Moved');
       }
-      clear(); target = null;
+      clear(); target = null; into = null;
     };
     card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
   };
-  card.addEventListener('pointerdown', down);
+  main.addEventListener('pointerdown', down, true);
 }
 
 // ---------- the menu bar (computer): drag its right edge ----------
