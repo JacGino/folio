@@ -16,6 +16,9 @@ import { CATS, SCOPES, METHODS, ELIGIBLE_PROJECT_CATS, methodology, calculate, c
 
 export const ccEligible = cats => cats.some(c => ELIGIBLE_PROJECT_CATS.includes(c));
 const COMP_ORDER = ['perhouse', 'lt', 'ltstreet', 'ht', 'htexcess', 'substation', 'scc', 'lcc', 'meter', 'admin', 'testing', 'controlled', 'engfee'];
+// Charge Breakdown groups, with a line between them: LT / HT / Substation costs · Substation & Line Capacity Charge · Meter Fee (alone) · the rest
+const COMP_GROUP = k => ['perhouse', 'lt', 'ltstreet', 'ht', 'htexcess', 'substation'].includes(k) ? 0 : ['scc', 'lcc'].includes(k) ? 1 : k === 'meter' ? 2 : 3;
+const withGroupLines = (items, key, sep) => { const out = []; items.forEach((x, i) => { if (i && COMP_GROUP(key(x)) !== COMP_GROUP(key(items[i - 1]))) out.push(sep()); out.push(x); }); return out; };
 const g = E.g;
 const uid = () => 'l' + Math.random().toString(36).slice(2, 9);
 
@@ -205,7 +208,7 @@ function loadResult(w, res) {
 function right(row, info, w, res) {
   const m = res.method;
   const head = h('header', { class: 'ccbh' }, h('span', { class: 'ccic sm' }, icon('layers', 18)), h('h2', {}, '3. Charge Breakdown'),
-    h('div', { class: 'ccacts' }, h('button', { class: 'sbtn', onclick: e => addItemSheet(row, info, w, res) , disabled: m.na || m.missing ? true : null }, icon('plus', 14), 'Add Item'),
+    h('div', { class: 'ccacts' }, // no '+ Add Item' here: every cost has its own + in the rows below (kept after its first item)
       h('button', { class: 'sbtn', onclick: () => resetUnsaved(row, info) }, icon('undo', 14), 'Reset')));
   if (m.missing) return h('div', { class: 'ccright' }, h('section', { class: 'hcard pcard ccpanel' }, head, h('p', { class: 'hempty' }, 'No charges yet.')), actions(row, info, w, res));
   if (res.na) return h('div', { class: 'ccright' }, h('section', { class: 'hcard pcard ccpanel' }, head, h('p', { class: 'ccna' }, icon('xcircle', 16), res.na)), actions(row, info, w, res));
@@ -224,22 +227,26 @@ function right(row, info, w, res) {
   const table = h('div', { class: 'cctable', role: 'table', 'aria-label': 'Charge breakdown' },
     h('div', { class: 'ccr cchd', role: 'row' }, h('span', {}, h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select all items', checked: lines.length && lines.filter(l => !l.auto).every(l => sel.has(l.id)) ? true : null, onchange: e => { lines.filter(l => !l.auto).forEach(l => e.target.checked ? sel.add(l.id) : sel.delete(l.id)); render(); } })),
       h('span', {}, 'Charge Item'), h('span', {}, 'Specification / Description'), h('span', { class: 'r' }, 'Qty'), h('span', {}, 'Unit'), h('span', { class: 'r' }, 'Rate (RM)'), h('span', { class: 'r' }, 'Amount (RM)'), h('span')),
-    ...lines.map(l => h('div', { class: 'ccr' + (l.override ? ' ovr' : ''), role: 'row' },
+    ...withGroupLines(lines, l => l.comp, () => h('div', { class: 'ccgsep', role: 'separator', 'aria-hidden': 'true' })).map(l => l.nodeType ? l : h('div', { class: 'ccr' + (l.override ? ' ovr' : ''), role: 'row' },
       h('span', {}, l.auto ? h('span', { class: 'ccauto', title: 'Added by the methodology' }, icon('check', 13)) : h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select ' + l.desc, checked: sel.has(l.id) ? true : null, onchange: e => { e.target.checked ? sel.add(l.id) : sel.delete(l.id); render(); } })),
       h('b', { class: 'cci' }, COMPONENTS[l.comp] || l.comp),
       h('span', { class: 'ccd' }, l.spec || l.desc, l.override ? h('small', {}, 'Rate overridden: ' + l.override.reason) : null),
       // quantity, unit and rate: separate columns on a wide screen, one line under the item on a narrow one
-      h('span', { class: 'ccqur' }, h('span', { class: 'r' }, qtyCell(l)), h('span', { class: 'ccunit' }, l.unit),
+      h('span', { class: 'ccqur' }, h('span', { class: 'r' }, qtyCell(l)), h('span', { class: 'ccunit' }, String(l.unit || '').replace(/^RM\s*\//i, '')), // the quantity is in kVA (the RM/kVA is the rate)
         h('span', { class: 'r num ccrate' + (l.override ? ' ovr' : '') }, money(l.rate))), h('span', { class: 'r num amt' }, money(l.amount)),
       l.auto ? h('span') : h('button', { class: 'c-act ebtn ccline', 'aria-label': 'Options for ' + l.desc, onclick: e => lineMenu(e.currentTarget, row, info, w, l) }, icon('more', 16)))),
-    lines.length ? null : h('p', { class: 'hempty' }, 'No charge items yet. Use Add Item.'));
-  const pending = m.comps.filter(c => c.mode === 'items' && !res.lines.some(l => l.comp === c.key));
-  const comps = pending.length ? h('div', { class: 'ccpend' }, pending.map(c => {
+    lines.length ? null : h('p', { class: 'hempty' }, 'No charge items yet. Use + on a cost below.'));
+  // one row per cost, kept after its first item so its + adds the next one (red until it has an item or is marked not required)
+  const pending = m.comps.filter(c => c.mode === 'items').sort((a, b) => COMP_GROUP(a.key) - COMP_GROUP(b.key)); // same order as before inside each group
+  const comps = pending.length ? h('div', { class: 'ccpend' }, withGroupLines(pending, c => c.key, () => ({ sep: true })).map(c => { if (c.sep) return h('div', { class: 'ccgsep', role: 'separator', 'aria-hidden': 'true' });
+    const n = res.lines.filter(l => l.comp === c.key).length;
+    if (n) return h('div', { class: 'ccpi done' }, h('b', {}, c.label + (c.factor ? ' (50%)' : '')), h('span', {}, n + (n > 1 ? ' items' : ' item')),
+      h('button', { class: 'link sm', onclick: () => addItemSheet(row, info, w, res, c.key) }, 'Add'));
     const nr = w.notRequired[c.key];
     return h('div', { class: 'ccpi' + (nr ? ' nr' : c.required ? ' need' : '') }, h('b', {}, c.label + (c.factor ? ' (50%)' : '')),
-      h('span', {}, nr ? 'Not required — ' + nr : c.required ? 'Required by the methodology' + (c.excess ? ` · ${c.excess}m in excess of 1000m` : '') : 'Where applicable'),
+      h('span', {}, nr ? 'Not required — ' + nr : c.required ? (c.excess ? `${c.excess}m in excess of 1000m` : '') : 'Where applicable'), // no 'Required by the methodology' wording (the empty space keeps the buttons on the right)
       nr ? h('button', { class: 'link sm', onclick: () => { delete w.notRequired[c.key]; touch(w); render(); } }, 'Undo')
-        : [h('button', { class: 'link sm', onclick: () => addItemSheet(row, info, w, res, c.key) }, 'Add'), c.required ? h('button', { class: 'link sm', onclick: e => { e.stopPropagation(); editInline(e.currentTarget, 'Why is ' + c.label + ' not required?', '', v => { const r = v.trim(); if (r) { w.notRequired[c.key] = r; touch(w); render(); } }, { ph: 'Why is ' + c.label + ' not required?' }); } }, 'Not required…') : null]);
+        : [h('button', { class: 'link sm', onclick: () => addItemSheet(row, info, w, res, c.key) }, 'Add'), c.required ? h('button', { class: 'link sm ccnr', onclick: e => { e.stopPropagation(); editInline(e.currentTarget, 'Why is ' + c.label + ' not required?', '', v => { const r = v.trim(); if (r) { w.notRequired[c.key] = r; touch(w); render(); } }, { ph: 'Why is ' + c.label + ' not required?' }); } }, 'Not required…') : null]);
   })) : null;
   const bulk = sel.size ? h('div', { class: 'hbulk' }, h('b', {}, sel.size + ' selected'), h('button', { class: 'btn', onclick: () => { w.lines = w.lines.filter(l => !sel.has(l.id)); sel.clear(); touch(w); render(); } }, icon('trash', 14), 'Remove'), h('button', { class: 'btn', onclick: () => { sel.clear(); render(); } }, 'Clear')) : null;
   const excluded = res.excluded.length ? h('div', { class: 'ccwarn' }, icon('info', 14), h('span', {}, `${res.excluded.length} item${res.excluded.length > 1 ? 's are' : ' is'} not counted: ` + res.excluded.map(x => `${x.desc} (${x.why})`).join('; '), ' ', h('button', { class: 'link sm', onclick: () => { const ids = new Set(res.excluded.map(x => x.id)); w.lines = w.lines.filter(l => !ids.has(l.id)); touch(w); render(); } }, 'Remove them'))) : null;
@@ -738,10 +745,28 @@ function longTextSheet(row, info, w) {
       h('div', { class: 'ccsave' },
         // Save: keeps the Long Text (every field and your edits to the preview) with the calculation, the same as Save Final
         h('button', { class: 'ccbtn primary ltsave', onclick: () => { if (edited && pre.value.trim()) f.text = pre.value; else delete f.text; touch(w); save(row, info, w, 'Final'); } }, icon('star', 17), h('span', {}, 'Save')),
-        h('button', { class: 'ccbtn', onclick: () => { navigator.clipboard.writeText(txt()).then(() => toast('Copied'), () => toast('Could not copy')); } }, icon('pages', 17), h('span', {}, 'Copy')),
+        h('button', { class: 'ccbtn primary', onclick: () => { navigator.clipboard.writeText(txt()).then(() => toast('Copied'), () => toast('Could not copy')); } }, icon('pages', 17), h('span', {}, 'Copy')),
         navigator.share ? h('button', { class: 'ccbtn primary', onclick: () => { const file = new File([txt()], name(), { type: 'text/plain' }); (navigator.canShare && navigator.canShare({ files: [file] }) ? navigator.share({ files: [file], title: name() }) : navigator.share({ title: name(), text: txt() })).catch(() => {}); } }, icon('export', 17), h('span', {}, 'Share')) : null,
         navigator.share ? null : h('button', { class: 'ccbtn primary', onclick: () => { download(name(), txt(), 'text/plain;charset=utf-8'); E.log(row, 'Connection charge', 'Long text saved as .txt: ' + name()); toast('Saved ' + name()); } }, icon('export', 17), h('span', {}, 'Save .txt')))));
   draw(); vis();
+  // a thin line between the form and the preview: drag it left or right to make one side wider (kept on this device; double-click resets)
+  { const form = body.querySelector(':scope > .ltform'), out = body.querySelector(':scope > .ltout');
+    if (form && out) {
+      const split = h('div', { class: 'ltsplit', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Drag to resize the two sides', title: 'Drag to resize · double-click to reset' });
+      form.after(split);
+      const setF = f => { if (f) body.style.setProperty('--ltf', String(f)); else body.style.removeProperty('--ltf'); };
+      try { setF(+localStorage.getItem('folio-lt-split') || 0); } catch {}
+      split.addEventListener('pointerdown', e => {
+        if (getComputedStyle(body).gridTemplateColumns.split(' ').length < 3) return; // one column (narrow screen): nothing to resize
+        e.preventDefault(); try { split.setPointerCapture(e.pointerId); } catch {} split.classList.add('on');
+        const r = body.getBoundingClientRect();
+        const move = ev => { const f = Math.max(0.25, Math.min(0.75, (ev.clientX - r.left) / r.width)); setF(f.toFixed(3)); };
+        const up = () => { split.classList.remove('on'); split.removeEventListener('pointermove', move); split.removeEventListener('pointerup', up); split.removeEventListener('pointercancel', up);
+          try { const f = body.style.getPropertyValue('--ltf'); if (f) localStorage.setItem('folio-lt-split', f); } catch {} fitPre(); };
+        split.addEventListener('pointermove', move); split.addEventListener('pointerup', up); split.addEventListener('pointercancel', up);
+      });
+      split.addEventListener('dblclick', () => { setF(0); try { localStorage.removeItem('folio-lt-split'); } catch {} fitPre(); });
+    } }
   const sh = sheet('Long Text — ' + shortApplicants(E.splitNameIc(info.title).name), body, { done: 'Close', wide: true, onDone: () => render() });
   sh.panel.classList.add('ltfull'); { const cb = sh.panel.querySelector('header .link'); if (cb) { cb.textContent = ''; cb.classList.add('ltclose'); cb.setAttribute('aria-label', 'Close'); cb.append(h('span', { class: 'ltclose-t' }, 'Close'), icon('close', 20)); } } sh.panel.parentElement.classList.add('ltfullback'); fitPre(); const onRs = () => { if (!sh.panel.isConnected) return removeEventListener('resize', onRs); fitPre(); ltGrowAll(body); }; addEventListener('resize', onRs); ltGrowAll(body); // the whole screen; the preview shows all of its text (no box to scroll inside)
 }

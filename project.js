@@ -46,19 +46,43 @@ export function optPill(propName, name, dot = false) {
 const SHORT = { 'Turnkey Stage 1': 'Turnkey S1', 'Turnkey Stage 2': 'Turnkey S2', 'Substation Site Enquiry': 'Substation', 'Upgrading of Supply': 'Upgrading', 'Temporary Supply': 'Temporary' };
 const catPills = (cats, short = true) => cats.length ? cats.map(c => optPill('Project Category', short ? (SHORT[c] || c) : c)).map((el, i) => (el.title = cats[i], el)) : h('span', { class: 'muted' }, '—');
 const daysText = (t, days, n) => { const l = DB.daysLeftLabel(t, days, n); return l ? h('span', { class: 'dlt ' + l.tone }, l.text) : h('span', { class: 'muted' }, '\u2014'); };
-const pick = (anchor, options, cur, set, { clear = false } = {}) => menu(anchor, [...options.map(o => ({ label: o, checked: o === cur, run: () => set(o) })), ...(clear && cur ? ['-', { label: 'Clear', icon: 'close', run: () => set(null) }] : [])]);
+const pick = (anchor, options, cur, set, { clear = false, colours = null } = {}) => menu(anchor, [...options.map(o => ({ label: o, checked: o === cur, run: () => set(o) })), ...(clear && cur ? ['-', { label: 'Clear', icon: 'close', run: () => set(null) }] : []),
+  ...(colours ? ['-', { label: 'Choose colours…', icon: 'paint', run: () => colourSheet(colours.key, colours.label, options) }] : [])]);
+// ---------- option colours: each choice (e.g. Service Line, 3-Phase, Commercial) can have its own pastel colour, the same on every project ----------
+// kept with the workspace (synced to every device); a choice with no colour stays soft grey
+export const PASTELS = { gray: ['#EFEEEC', '#55544F', 'Grey'], rose: ['#FBE3E6', '#93364A', 'Rose'], peach: ['#FCE7D8', '#94502A', 'Peach'], butter: ['#FAF0CC', '#765E10', 'Butter'],
+  mint: ['#DDF2E6', '#2C6748', 'Mint'], sage: ['#E6EEDD', '#4A5E32', 'Sage'], sky: ['#DFEDFA', '#2B5A87', 'Sky'], lavender: ['#EAE4FA', '#56468A', 'Lavender'], lilac: ['#F5E2F1', '#853C75', 'Lilac'] };
+const pillColours = () => { const r = D.live('home'); return (r && D.val(r, 'pillColors')) || {}; };
+export function pillFor(key, value) {
+  const c = PASTELS[pillColours()[key + '|' + value]];
+  if (!c) return badge(value, undefined, false); // no dot in front
+  return h('span', { class: 'hp', style: { background: c[0], color: c[1] } }, value);
+}
+function colourSheet(key, label, options) {
+  const rows = options.map(o => {
+    const prev = h('span', { class: 'pcprev' }, pillFor(key, o));
+    const sw = Object.entries(PASTELS).map(([name, [bg, fg, title]]) => {
+      const b = h('button', { class: 'pcsw' + ((pillColours()[key + '|' + o] || 'gray') === name ? ' on' : ''), type: 'button', 'aria-label': title + ' for ' + o, title, style: { background: bg, color: fg }, onclick: () => {
+        const r = D.live('home'); if (!r) return; const m = { ...pillColours() }; if (name === 'gray') delete m[key + '|' + o]; else m[key + '|' + o] = name; D.update(r.id, { pillColors: m });
+        prev.replaceChildren(pillFor(key, o)); b.parentElement.querySelectorAll('.pcsw').forEach(x => x.classList.toggle('on', x === b)); } }, 'A');
+      return b;
+    });
+    return h('div', { class: 'pcrow' }, prev, h('div', { class: 'pcsws' }, sw));
+  });
+  sheet('Colours · ' + label, h('div', {}, h('p', { class: 'muted small pad' }, 'Pick a colour for each choice. It shows the same on every project.'), h('div', { class: 'agrp pclist' }, rows)), { done: 'Done', float: 'lg', onDone: () => render() });
+};
 
 /** one editable value of a linked record (customer, task, ECPAR, ECX, work): tap to change it */
 function field(rec, f) {
   const v = g(D.getRec(rec.id), f.key);
   const set = val => { if (f.onSet) f.onSet(val); else D.update(rec.id, { ['p:' + f.key]: val }); render(); };
   const empty = v == null || v === '';
-  const shown = empty ? (f.ph || 'Empty') : f.type === 'date' ? dmy(v) : f.type === 'money' ? 'RM ' + Number(v).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.type === 'select' ? badge(v) : String(v);
+  const shown = empty ? (f.ph || 'Empty') : f.type === 'date' ? dmy(v) : f.type === 'money' ? 'RM ' + Number(v).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.type === 'select' ? pillFor(f.key, v) : String(v);
   const btn = h('button', { class: 'val fv' + (empty ? (f.ph && f.key === 'address' && f.ph !== 'Empty' ? ' fallback' : ' empty') : '') + (f.mono ? ' mono' : ''), type: 'button', 'aria-label': f.label + ': ' + (empty ? 'Empty' : (f.type === 'date' ? dmy(v) : v)) });
   btn.append(typeof shown === 'string' ? h('span', {}, shown) : shown);
   btn.addEventListener('click', e => {
     e.stopPropagation();
-    if (f.type === 'select') return pick(btn, f.options, v, set, { clear: true });
+    if (f.type === 'select') return pick(btn, f.options, v, set, { clear: true, colours: { key: f.key, label: f.label } });
     if (f.type === 'date') return dateSheet(f.label, v, set);
     popEdit(btn, D.getRec(rec.id), { id: f.key, name: f.label, type: f.type === 'money' ? 'number' : f.type === 'url' ? 'url' : 'text' }, () => { if (f.onSet) f.onSet(g(D.getRec(rec.id), f.key)); render(); });
   });
@@ -359,7 +383,7 @@ export function editProjectSheet(row) {
     else ed = propEditor(D.getRec(row.id), p, dbr);
     return h('div', { class: 'eprow' }, h('span', { class: 'epname' }, icon(DB.TYPE_ICON[p.type] || 'text', 16), p.type === 'title' ? 'Customer' : p.name), h('div', { class: 'epval props' }, ed));
   });
-  sheet('Edit project', h('div', {}, h('p', { class: 'muted small pad' }, 'Typing the name of an existing customer links this project to that customer.'), h('div', { class: 'agrp eplist' }, rows)), { done: null, float: 'lg', onDone: () => render() }); // no Done: changes save as you type; tap outside or swipe down to close
+  sheet('Edit project', h('div', {}, h('p', { class: 'muted small pad' }, 'Typing the name of an existing customer links this project to that customer.'), h('div', { class: 'agrp eplist' }, rows)), { done: 'Done', float: 'lg', onDone: () => render() }); // Done (a ✓ icon, like Actions); changes save as you type
 }
 
 // =====================================================================================

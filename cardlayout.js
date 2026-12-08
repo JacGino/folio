@@ -80,11 +80,20 @@ function open(card, x, y) {
 function resetPage() { const a = all(); if (!a[pageKey()]) { toast('This page already has the default layout'); return; } delete a[pageKey()]; save(a); apply(); toast('Layout reset'); }
 function store(fn) { const a = all(), k = pageKey(); a[k] = a[k] || {}; fn(a[k]); save(a); }
 
-function bar(text, onDone, onReset) {
+function bar(text, onDone, onReset, card) {
+  document.querySelectorAll('.cledit-bar').forEach(x => x.remove()); // never two bars
   const b = h('div', { class: 'adjbar glass adjfloat cledit-bar' }, h('span', {}, text),
     onReset ? h('button', { class: 'btn', type: 'button', onclick: onReset }, 'Reset') : null,
     h('button', { class: 'btn primary', type: 'button', onclick: onDone }, 'Done'));
-  document.body.append(b); return b;
+  // while a card is being resized or moved, the floating buttons step aside so nothing under them is hidden; they come back on Done / close
+  document.body.classList.add('cl-editing');
+  b.remove = function () { clearInterval(b._watch); document.body.classList.remove('cl-editing'); Element.prototype.remove.call(this); };
+  // if the page is redrawn while editing (a sync arrives, you go to another page), the bar goes too instead of staying behind
+  if (card) b._watch = setInterval(() => { if (!card.isConnected) b.remove(); }, 400);
+  document.body.append(b);
+  // room under the card for the bar, and the card's bottom edge scrolled above it so every handle can be reached
+  if (card) requestAnimationFrame(() => { const r = card.getBoundingClientRect(), room = innerHeight - b.offsetHeight - 40; if (r.bottom > room && r.height < room - 60) scrollBy({ top: r.bottom - room, behavior: 'smooth' }); });
+  return b;
 }
 
 // ---------- resize: drag the right edge, the bottom edge or the corner ----------
@@ -97,7 +106,7 @@ function resize(card) {
   const finish = () => { card.classList.remove('cl-edit'); hs.forEach(x => x.remove()); b.remove(); document.removeEventListener('keydown', esc); };
   const esc = e => { if (e.key === 'Escape') done(); };
   const done = () => { store(l => { l.size = l.size || {}; if (s.w || s.h) l.size[key] = s; else delete l.size[key]; }); finish(); toast('Saved'); };
-  const b = bar('Drag the edges to resize', done, () => { s = {}; unsize(card); });
+  const b = bar('Drag the edges to resize', done, () => { s = {}; unsize(card); }, card);
   document.addEventListener('keydown', esc);
   hs.forEach(hd => hd.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); try { hd.setPointerCapture(e.pointerId); } catch {}
@@ -122,7 +131,7 @@ function reposition(card) {
   const finish = () => { card.classList.remove('cl-edit', 'cl-move', 'cl-lift'); card.style.removeProperty('transform'); clear(); b.remove(); card.removeEventListener('pointerdown', down); document.removeEventListener('keydown', esc); };
   const esc = e => { if (e.key === 'Escape') finish(); };
   const clear = () => { box.querySelectorAll('.cl-before, .cl-after').forEach(c => c.classList.remove('cl-before', 'cl-after')); };
-  const b = bar('Drag the card to its new place', finish);
+  const b = bar('Drag the card to its new place', finish, null, card);
   document.addEventListener('keydown', esc);
   const visualOrder = () => cardsIn(box).map(c => [c, c.getBoundingClientRect()]).sort((a, b) => Math.abs(a[1].top - b[1].top) > 12 ? a[1].top - b[1].top : a[1].left - b[1].left).map(x => x[0]);
   const down = e => {

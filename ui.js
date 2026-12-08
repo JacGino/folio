@@ -346,8 +346,8 @@ async function shrinkImage(f, max) {
 
 // ---------- action buttons as white icon buttons ----------
 // a button whose label is one of these words shows only its icon (the word stays as its name and tooltip)
-const IBTN = [[/^done$/i, 'check', 'ok'], [/^close$/i, 'close'], [/^open\b/i, 'openx'], [/^(save|download)\b/i, 'save'], [/^create\b/i, 'create'], [/^copy\b/i, 'copy'],
-  [/^rotate\b/i, 'rotate'], [/^add\b/i, 'plus'], [/^cancel$/i, 'cancelx', 'no'], [/^confirm\b/i, 'okcircle', 'ok'], [/^reset\b/i, 'reset'], [/^share\b/i, 'share'], [/^resubmit\b/i, 'resubmit']];
+const IBTN = [[/^done$/i, 'check', 'ok'], [/^close$/i, 'close', 'no'], [/^open\b/i, 'openx'], [/^(save|download)\b/i, 'save'], [/^create\b/i, 'plus'], [/^copy\b/i, 'copy'],
+  [/^rotate\b/i, 'rotate'], [/^add\b/i, 'plus'], [/^cancel$/i, 'close', 'no'], [/^confirm\b/i, 'okcircle', 'ok'], [/^reset\b/i, 'reset'], [/^share\b/i, 'share'], [/^resubmit\b/i, 'resubmit']];
 const IBTN_SEL = 'button.btn, button.link, a.btn';
 function iconize(b) {
   if (b.closest('.menu, .noib') || b.classList.contains('noib')) return;
