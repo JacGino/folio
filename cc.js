@@ -623,6 +623,7 @@ function longTextSheet(row, info, w) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPre());
   const warn = h('div', { class: 'ltwarn' }), sums = h('div', { class: 'ltsum' }), sof = h('div', { class: 'ltsof', role: 'status' }), route = h('div', { class: 'ltsof ltroute', role: 'status' });
   let edited = false;
+  if (f.text) { edited = true; pre.value = f.text; } // the preview text as it was last saved (your own edits kept)
   pre.addEventListener('input', () => { edited = true; });
   const relNote = h('div', { class: 'ltsof ltrel', role: 'status' }); // 3) Approval / Release by, under Route to Regional Costing
   // typing: the preview and totals are worked out once you pause (not on every key), so the box keeps up with your fingers
@@ -735,6 +736,8 @@ function longTextSheet(row, info, w) {
       h('h4', {}, 'Submission'), inp('submittedBy', 'Submitted by'), inp('date', 'Date of submission'), inp('remarks', 'Remarks (blank = automatic)', { wide: true })),
     h('div', { class: 'ltout' }, sums, sof, route, relNote, warn, h('div', { class: 'lthead' }, h('b', {}, 'Preview'), h('small', {}, 'You can edit the text here before saving. Changing a field above rebuilds it.')), pre,
       h('div', { class: 'ccsave' },
+        // Save: keeps the Long Text (every field and your edits to the preview) with the calculation, the same as Save Final
+        h('button', { class: 'ccbtn primary ltsave', onclick: () => { if (edited && pre.value.trim()) f.text = pre.value; else delete f.text; touch(w); save(row, info, w, 'Final'); } }, icon('star', 17), h('span', {}, 'Save')),
         h('button', { class: 'ccbtn', onclick: () => { navigator.clipboard.writeText(txt()).then(() => toast('Copied'), () => toast('Could not copy')); } }, icon('pages', 17), h('span', {}, 'Copy')),
         navigator.share ? h('button', { class: 'ccbtn primary', onclick: () => { const file = new File([txt()], name(), { type: 'text/plain' }); (navigator.canShare && navigator.canShare({ files: [file] }) ? navigator.share({ files: [file], title: name() }) : navigator.share({ title: name(), text: txt() })).catch(() => {}); } }, icon('export', 17), h('span', {}, 'Share')) : null,
         navigator.share ? null : h('button', { class: 'ccbtn primary', onclick: () => { download(name(), txt(), 'text/plain;charset=utf-8'); E.log(row, 'Connection charge', 'Long text saved as .txt: ' + name()); toast('Saved ' + name()); } }, icon('export', 17), h('span', {}, 'Save .txt')))));

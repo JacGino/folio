@@ -591,8 +591,8 @@ body[data-device="phone"]:not(#z):not(#z):not(#y) #fnav .pill:has([aria-label="M
 body[data-device="phone"]:not(#z):not(#z):not(#y) :is(#fnav .colmore, #fnav .rcol > .colmore, #main .hbtn[aria-label="More options"], #main :is(.vtools, .ftools) :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Sort projects"], [aria-label="Year"]), #main .ftools, #main .chead .dfilter) { right: calc(var(--r0) + 112px) !important; }
 body[data-device="phone"]:not(#z):not(#z):not(#y) #fnav .rcol > .pill:has([aria-label="New project"]) { right: calc(var(--r0) + 62px) !important; }
 /* iPhone pop-ups (all except New project, Long Text and the file viewer): 300px wide like the menus, sitting just above the floating buttons, in one-thumb reach */
-body[data-device="phone"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back:not(.ltfullback):not(:has(.fview)):has(> .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs)){align-items:flex-end!important;justify-content:center!important;padding-bottom:calc(var(--bb) + 62px)!important}
-body[data-device="phone"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs):not(:has(.fview)){width:300px!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - var(--bb) - 62px - 60px)!important;margin:0!important;border-radius:28px!important}
+body[data-device="phone"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back:not(.ltfullback):not(:has(.fview)):has(> .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not([aria-label="Edit project"]):not(.ltfull):not(.fviewfs)){align-items:flex-end!important;justify-content:center!important;padding-bottom:calc(var(--bb) + 62px)!important}
+body[data-device="phone"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not([aria-label="Edit project"]):not(.ltfull):not(.fviewfs):not(:has(.fview)){width:300px!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - var(--bb) - 62px - 60px)!important;margin:0!important;border-radius:28px!important}
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .zoomrow{gap:4px!important}
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .zoomrow .zb{min-width:28px!important;width:28px!important;height:30px!important}
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .zoomrow .zpct{min-width:40px!important}
@@ -603,8 +603,8 @@ body:not(#z):not(#y):not(#x) .cellpop{padding:6px 10px!important}
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main :is(.cchide, .ccshow, .ccadd) .ccbtn, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main .cchide > button{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 8px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main :is(.cchide, .ccshow, .ccadd) .ccbtn, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main .cchide > button{background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important} }
 /* Duo / Fold pop-ups (all except New project, Long Text and the file viewer): 300px wide, low at the bottom, left of the floating buttons */
-body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back:not(.ltfullback):not(:has(.fview)):has(> .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs)){align-items:flex-end!important;justify-content:center!important;padding:0 calc(var(--fr, 22px) + 62px) calc(env(safe-area-inset-bottom) + 16px) 8px!important}
-body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs):not(:has(.fview)){width:300px!important;max-width:100%!important;max-height:calc(100dvh - 76px)!important;margin:0!important;border-radius:28px!important}
+body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back:not(.ltfullback):not(:has(.fview)):has(> .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not([aria-label="Edit project"]):not(.ltfull):not(.fviewfs)){align-items:flex-end!important;justify-content:center!important;padding:0 calc(var(--fr, 22px) + 62px) calc(env(safe-area-inset-bottom) + 16px) 8px!important}
+body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not([aria-label="Edit project"]):not(.ltfull):not(.fviewfs):not(:has(.fview)){width:300px!important;max-width:100%!important;max-height:calc(100dvh - 76px)!important;margin:0!important;border-radius:28px!important}
 /* search bar follows the Liquid Glass slider, like the floating buttons */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #qsearch{background:var(--cb-bg)!important;-webkit-backdrop-filter:blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.8)!important;backdrop-filter:blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.8)!important}
 @media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #qsearch{background:var(--cb-bg)!important} }
@@ -632,7 +632,7 @@ body:is([data-device="pc"],[data-device="pad"]):not(#z):not(#y):not(#x):not(#w):
 body[data-device="pc"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #side .nclose{display:none!important}
 /* PC: Long Text opens as a pop-up in the middle (not full screen) */
 body[data-device="pc"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back.ltfullback{align-items:center!important;justify-content:center!important;padding:24px!important;background:rgba(0,0,0,.25)!important}
-body[data-device="pc"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull{position:relative!important;inset:auto!important;width:min(1000px, calc(100vw - 64px))!important;max-width:min(1000px, calc(100vw - 64px))!important;height:min(86dvh, 900px)!important;max-height:calc(100dvh - 48px)!important;margin:0!important;border-radius:28px!important;border:1px solid rgba(0,0,0,.10)!important;box-shadow:0 20px 60px rgba(0,0,0,.18)!important;overflow:hidden!important}
+body[data-device="pc"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull{position:relative!important;inset:auto!important;width:min(max(1000px, 72vw), 1500px, calc(100vw - 64px))!important;max-width:min(max(1000px, 72vw), 1500px, calc(100vw - 64px))!important;height:min(90dvh, 1300px)!important;max-height:calc(100dvh - 48px)!important;margin:0!important;border-radius:28px!important;border:1px solid rgba(0,0,0,.10)!important;box-shadow:0 20px 60px rgba(0,0,0,.18)!important;overflow:hidden!important}
 /* Show / Add Connection Charge: dark text and icon on the white button */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main :is(.cchide, .ccshow, .ccadd) .ccbtn, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .ccbtn.ccaddbtn{color:var(--ink, #1d1d1f)!important}
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .ccbtn.ccaddbtn{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 8px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)!important}
@@ -697,3 +697,81 @@ body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t)
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s) .editing, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s) .editing *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s) .editing :is(img, svg, .tag, .hp, .badge){visibility:hidden!important}
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s) #main .ccrow .ccc > :is(.ccinp, .ccout){max-width:none!important;width:100%!important;margin-left:0!important}
+/* desktop: a wider sidebar so every item and your name fit on one line (any font, including Mono) */
+body[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w) #app{grid-template-columns:320px minmax(0,1fr)!important}
+body[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w) #app.has-pane{grid-template-columns:320px minmax(0,1fr) minmax(340px,34%)!important}
+body[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w) #side :is(.nl, .nbrand b, .npn b, .npn small){white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+/* desktop file viewer: fits the screen with Rotate / Download always visible at the bottom; no Done (click outside or press Esc to close) */
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet:has(.fview){display:flex!important;flex-direction:column!important;height:calc(100dvh - 48px)!important;max-height:calc(100dvh - 48px)!important;overflow:hidden!important}
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet:has(.fview) > :not(header){flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet:has(.fview) .fview{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;display:flex!important;flex-direction:column!important}
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet:has(.fview) .fview > :not(.fview-bar){flex:1 1 auto!important;min-height:0!important;overflow:auto!important;max-height:none!important;height:auto!important}
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet:has(.fview) .fview-bar{flex:none!important;position:static!important;padding:10px 0 4px!important}
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet:has(.fview) > header :is(button.link, .done, button:last-child):not(:only-child), body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet:has(.fview) > header .sdone{display:none!important}
+
+/* cover resize: the cover (and its drag handle) sits above the page while you adjust it, so the handle can be grabbed on every device */
+body:not(#z) .cover.adjust { z-index: 40 !important; overflow: visible !important; }
+body:not(#z) .hero:has(> .cover.adjust) { z-index: 40 !important; overflow: visible !important; }
+body:not(#z) .cover.adjust > .adjh.edge { z-index: 41 !important; bottom: -9px !important; width: 84px !important; height: 18px !important; margin-left: -42px !important; border-radius: 9px !important; }
+/* Home: Change cover sits on the bottom edge on every device, so it moves down with the cover when you make it taller */
+body[data-layout="rail"]:not(#z) #main .hero > .cover .chg { top: auto !important; bottom: 14px !important; left: auto !important; right: 16px !important; }
+
+/* Edit project: each field stacked (label on top, value full width under it) so every label and value shows in full, at any text size, on every device */
+body:not(#z):not(#y):not(#x) .sheet .eplist .eprow { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; padding: 10px 16px !important; min-height: 0 !important; }
+body:not(#z):not(#y):not(#x) .sheet .eplist .epname { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; justify-content: flex-start !important; text-align: left !important; line-height: 1.3; font-size: calc(13px * var(--ts, 1)) !important; }
+body:not(#z):not(#y):not(#x) .sheet .eplist .epname > svg { flex: none; }
+body:not(#z):not(#y):not(#x) .sheet .eplist .epval { width: 100% !important; min-width: 0; justify-self: stretch; }
+body:not(#z):not(#y):not(#x) .sheet .eplist .epval .field { width: 100% !important; max-width: none !important; text-overflow: ellipsis; }
+body:not(#z):not(#y):not(#x) .sheet .eplist .eprow + .eprow { box-shadow: inset 0 0.5px 0 var(--rule) !important; }
+body:not(#z):not(#y):not(#x) .sheet .eplist .epval { display: block !important; }
+body:not(#z):not(#y):not(#x) .sheet .eplist .epval > :is(input, .field) { display: block; }
+body:not(#z):not(#y):not(#x) .sheet .eplist textarea.field.epwrap { height: auto; min-height: calc(38px * var(--ts, 1)); padding: 8px 10px !important; line-height: 1.3; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: calc(15px * var(--ts, 1)) !important; }
+/* Edit project: as wide as the New project / action pop-ups on every device */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:has(.eplist) { width: min(340px, calc(100vw - 40px)) !important; }
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:has(.eplist) { width: 520px !important; max-width: min(520px, calc(100vw - 40px)) !important; }
+
+/* white icon buttons (Done, Close, Save, Create, Cancel…): white, crisp outline, soft shadow; see-through follows the Liquid Glass slider */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(button, a).ibtn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important;
+  width: 42px !important; min-width: 42px !important; max-width: 42px !important; height: 42px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+  border-radius: 13px !important; border: 1px solid rgba(0,0,0,0.13) !important;
+  background: rgb(255 255 255 / calc(0.55 + var(--lg-a, .5) * 0.45)) !important; -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.09), 0 1px 2px rgba(0,0,0,0.06) !important; color: var(--ink, #1d1d1f) !important; text-decoration: none !important;
+  transition: transform .12s ease, box-shadow .12s ease; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(button, a).ibtn:active { transform: scale(.94); }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(button, a).ibtn > svg { width: 21px !important; height: 21px !important; flex: none; margin: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(button, a).ibtn.ib-ok { color: #34a853 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(button, a).ibtn :is(.xt) { display: none !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(button, a).ibtn[disabled] { opacity: .45; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.has-sacts > .sacts:has(.ibtn) { justify-content: center !important; gap: 14px !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(button, a).ibtn { background: rgb(58 58 60 / calc(0.55 + var(--lg-a, .5) * 0.45)) !important; border-color: rgba(255,255,255,0.16) !important; color: #f2f2f7 !important; } }
+
+/* ---------- card layout editor (right-click / two-finger click / long-press a white card) ---------- */
+.cl-flow { display: flex !important; flex-direction: column !important; }
+.cl-flow > * { flex: none; }
+body:not(#z):not(#y):not(#x) .cl-edit { position: relative !important; outline: 2px dashed var(--accent, #2f7de1) !important; outline-offset: 3px; z-index: 30 !important; overflow: visible !important; }
+body:not(#z):not(#y):not(#x) .cl-move { cursor: grab; touch-action: none !important; -webkit-user-select: none; user-select: none; }
+body:not(#z):not(#y):not(#x) .cl-lift { cursor: grabbing; z-index: 60 !important; box-shadow: 0 18px 40px rgba(0,0,0,.22) !important; opacity: .94; transition: none !important; }
+body:not(#z):not(#y):not(#x) .cl-before { box-shadow: -5px 0 0 0 var(--accent, #2f7de1), 0 -5px 0 0 var(--accent, #2f7de1) !important; }
+body:not(#z):not(#y):not(#x) .cl-after { box-shadow: 5px 0 0 0 var(--accent, #2f7de1), 0 5px 0 0 var(--accent, #2f7de1) !important; }
+.clh { position: absolute; z-index: 5; background: #fff; border: 1px solid rgba(0,0,0,.18); box-shadow: 0 2px 6px rgba(0,0,0,.2); touch-action: none; }
+.clh-r { top: 50%; right: -9px; width: 16px; height: 56px; margin-top: -28px; border-radius: 8px; cursor: ew-resize; }
+.clh-b { left: 50%; bottom: -9px; width: 56px; height: 16px; margin-left: -28px; border-radius: 8px; cursor: ns-resize; }
+.clh-rb { right: -11px; bottom: -11px; width: 24px; height: 24px; border-radius: 50%; cursor: nwse-resize; border: 3px solid var(--accent, #2f7de1); }
+body:not([data-device="pc"]) :is(.hcard, .kb, .kstrip, .ccsec, .cchwrap, .group) { -webkit-touch-callout: none; }
+body.cl-sidew[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w):not(#v) #app { grid-template-columns: var(--sidew) minmax(0,1fr) !important; }
+body.cl-sidew[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w):not(#v) #app.has-pane { grid-template-columns: var(--sidew) minmax(0,1fr) minmax(340px,34%) !important; }
+body.cl-sidew[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v) #side { width: var(--sidew) !important; }
+#side.cl-edit .clh-r { right: -8px; }
+.ibtn > .ibl { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; margin: -1px !important; padding: 0 !important; border: 0 !important; }
+/* icon buttons: round, every icon the same outline style and thickness, and in the same ink colour */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) :is(button, a).ibtn { border-radius: 50% !important; color: var(--ink, #1d1d1f) !important; }
+body:not(#z) .ibtn > svg, body:not(#z) .ibtn > svg * { stroke-width: 1.9px !important; fill: none !important; vector-effect: non-scaling-stroke; }
+/* pop-up buttons sit at the bottom right */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) .sheet.has-sacts > .sacts:has(.ibtn) { justify-content: flex-end !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l) :is(.sheet, .adjbar) :is(.row, .acts, .sacts, .btns, .fvbar):has(> .ibtn) { justify-content: flex-end !important; }
+.ibtn > .ibl { left: 0 !important; top: 0 !important; }
+body:not(#z) .ibtn > .ibl { display: none !important; } /* the button's name is its aria-label; the word stays in the page text only */
+/* computer: the gap from the menu bar to the white cards is the same as the gap between cards (12px) */
+body[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap { padding-left: 12px !important; margin-left: 0 !important; }

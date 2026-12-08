@@ -1,0 +1,211 @@
+// Card layout: right-click (mouse) / two-finger click (trackpad) / long-press (touch) on any white card
+// → Resize · Reposition · Reset. Layouts are kept per kind of device (iPhone, Duo, iPad, computer) and sync
+// between devices of that kind. The gaps between cards are never changed: only size and order.
+import * as D from './data.js';
+import { h, icon, menu, toast } from './ui.js';
+
+const CARD = '.hcard, .kb, .kstrip, .ccsec, .cchwrap, #main .group';
+const SKIP = 'input, textarea, select, a, [contenteditable="true"], .cellpop, .menu, .sheet, .adjbar, .cledit-bar, [data-lp], .cover, .avatar, .colrz, .rzr, .rz';
+const dev = () => document.body.dataset.device || 'pc';
+const field = () => 'cl:' + dev();
+const rec = () => D.live('home') || D.getRec('home');
+const all = () => { const r = rec(); return JSON.parse(JSON.stringify((r && D.val(r, field())) || {})); }; // a copy: editing the saved one in place would look like no change
+const save = (lay) => { const r = rec(); if (r) { D.update(r.id, { [field()]: JSON.parse(JSON.stringify(lay)) }); D.flush && D.flush(); } };
+
+/** the page this card is on, without record ids: #/project/abc/cc → project/*\/cc */
+const pageKey = () => (location.hash || '#/home').replace(/^#\/?/, '').split('/').map(p => /^[a-z]+\d|^r[0-9a-z]{6,}$|\d/.test(p) ? '*' : p).join('/') || 'home';
+const sig = el => [...el.classList].filter(c => !/^(cl-|pressing|editing|on$|open$)/.test(c)).sort().join('.');
+/** a stable name for a card: its kind + its title (or label), else its place among cards of that kind */
+function cardKey(el) {
+  const t = el.querySelector(':scope h2, :scope h3, :scope .hc-t, :scope small, :scope .gtitle, :scope b');
+  const text = (t && t.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (text) return sig(el) + '|' + text;
+  const box = host(el); const same = cardsIn(box).filter(c => sig(c) === sig(el));
+  return sig(el) + '#' + same.indexOf(el);
+}
+/** the grid / flex box the card is laid out in (skips display: contents wrappers) */
+function host(el) { let p = el.parentElement; while (p && getComputedStyle(p).display === 'contents') p = p.parentElement; return p; }
+function cardsIn(box) { return [...box.querySelectorAll(CARD)].filter(c => host(c) === box && c.offsetParent !== null); }
+
+// ---------- apply the saved layout ----------
+function apply() {
+  const main = document.getElementById('main'); if (!main) return;
+  const lay = all()[pageKey()];
+  if (!lay) { // nothing saved for this page: only undo what a reset left behind, and measure nothing (no lag while typing)
+    main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); return; }
+  const boxes = new Set([...main.querySelectorAll(CARD)].map(host).filter(Boolean));
+  boxes.forEach(b => b.classList.remove('cl-flow'));
+  if (!lay) return;
+  for (const box of boxes) {
+    const cards = cardsIn(box); if (!cards.length) continue;
+    const keys = cards.map(cardKey);
+    if (lay.order && keys.some(k => lay.order.includes(k))) {
+      const pos = k => { const i = lay.order.indexOf(k); return i < 0 ? 1000 + keys.indexOf(k) : i; };
+      const d = getComputedStyle(box).display; if (!/grid|flex/.test(d)) box.classList.add('cl-flow');
+      cards.forEach((c, i) => { c.style.order = String(pos(keys[i])); c.classList.add('cl-ordered'); });
+    }
+    cards.forEach((c, i) => { const s = lay.size && lay.size[keys[i]]; if (s) size(c, box, s); else if (c.classList.contains('cl-sized')) unsize(c); });
+  }
+}
+function unstyle(el) { el.style.order = ''; el.classList.remove('cl-ordered'); unsize(el); }
+function unsize(el) { for (const p of ['grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self']) el.style.removeProperty(p); el.classList.remove('cl-sized'); }
+/** s = { w: share of the box width (0–1), h: height in px } */
+function size(el, box, s) {
+  const cs = getComputedStyle(box);
+  if (s.w) {
+    if (cs.display.includes('grid')) {
+      const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+      const span = Math.max(1, Math.min(cols, Math.ceil(s.w * cols - 0.08)));
+      el.style.setProperty('grid-column', span >= cols ? '1 / -1' : 'span ' + span, 'important');
+      el.style.setProperty('width', Math.min(100, s.w / (span / cols) * 100).toFixed(2) + '%', 'important');
+      el.style.setProperty('justify-self', 'start', 'important');
+    } else { el.style.setProperty('width', (s.w * 100).toFixed(2) + '%', 'important'); el.style.setProperty('align-self', 'flex-start', 'important'); }
+    el.style.setProperty('max-width', '100%', 'important');
+  }
+  if (s.h) { el.style.setProperty('height', s.h + 'px', 'important'); el.style.setProperty('overflow', 'auto', 'important'); el.style.setProperty('align-self', 'start', 'important'); }
+  el.classList.add('cl-sized');
+}
+
+// ---------- the menu ----------
+function open(card, x, y) {
+  if (document.querySelector('.cl-edit')) return;
+  const anchor = h('span', { style: { position: 'fixed', left: x + 'px', top: y + 'px', width: '1px', height: '1px' } }); document.body.append(anchor);
+  menu(anchor, [
+    { label: 'Resize', icon: 'expand', run: () => resize(card) },
+    { label: 'Reposition', icon: 'drag', run: () => reposition(card) },
+    { label: 'Reset layout', icon: 'undo', run: () => resetPage() },
+  ]);
+  setTimeout(() => anchor.remove(), 400);
+}
+function resetPage() { const a = all(); if (!a[pageKey()]) { toast('This page already has the default layout'); return; } delete a[pageKey()]; save(a); apply(); toast('Layout reset'); }
+function store(fn) { const a = all(), k = pageKey(); a[k] = a[k] || {}; fn(a[k]); save(a); }
+
+function bar(text, onDone, onReset) {
+  const b = h('div', { class: 'adjbar glass adjfloat cledit-bar' }, h('span', {}, text),
+    onReset ? h('button', { class: 'btn', type: 'button', onclick: onReset }, 'Reset') : null,
+    h('button', { class: 'btn primary', type: 'button', onclick: onDone }, 'Done'));
+  document.body.append(b); return b;
+}
+
+// ---------- resize: drag the right edge, the bottom edge or the corner ----------
+function resize(card) {
+  const box = host(card), key = cardKey(card);
+  card.classList.add('cl-edit');
+  const hs = ['r', 'b', 'rb'].map(k => h('span', { class: 'clh clh-' + k, 'aria-label': 'Drag to resize' }));
+  card.append(...hs);
+  let s = { ...((all()[pageKey()] || {}).size || {})[key] };
+  const finish = () => { card.classList.remove('cl-edit'); hs.forEach(x => x.remove()); b.remove(); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') done(); };
+  const done = () => { store(l => { l.size = l.size || {}; if (s.w || s.h) l.size[key] = s; else delete l.size[key]; }); finish(); toast('Saved'); };
+  const b = bar('Drag the edges to resize', done, () => { s = {}; unsize(card); });
+  document.addEventListener('keydown', esc);
+  hs.forEach(hd => hd.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); try { hd.setPointerCapture(e.pointerId); } catch {}
+    const r0 = card.getBoundingClientRect(), bw = box.getBoundingClientRect().width, x0 = e.clientX, y0 = e.clientY, k = hd.className;
+    const move = ev => {
+      if (k.includes('clh-r')) s.w = Math.max(0.15, Math.min(1, (r0.width + ev.clientX - x0) / bw));
+      if (k.includes('clh-b') || k.includes('clh-rb')) s.h = Math.round(Math.max(60, r0.height + ev.clientY - y0));
+      if (s.w > 0.985) s.w = 1;
+      size(card, box, s);
+    };
+    const up = () => { hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up); };
+    hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+  }));
+}
+
+// ---------- reposition: pick the card up and drop it before / after another card ----------
+function reposition(card) {
+  const box = host(card);
+  const cards = () => cardsIn(box).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0) || 0);
+  card.classList.add('cl-edit', 'cl-move');
+  let mark = null, target = null, after = false;
+  const finish = () => { card.classList.remove('cl-edit', 'cl-move', 'cl-lift'); card.style.removeProperty('transform'); clear(); b.remove(); card.removeEventListener('pointerdown', down); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') finish(); };
+  const clear = () => { box.querySelectorAll('.cl-before, .cl-after').forEach(c => c.classList.remove('cl-before', 'cl-after')); };
+  const b = bar('Drag the card to its new place', finish);
+  document.addEventListener('keydown', esc);
+  const visualOrder = () => cardsIn(box).map(c => [c, c.getBoundingClientRect()]).sort((a, b) => Math.abs(a[1].top - b[1].top) > 12 ? a[1].top - b[1].top : a[1].left - b[1].left).map(x => x[0]);
+  const down = e => {
+    if (e.button > 0 || e.target.closest('.cledit-bar')) return;
+    e.preventDefault(); e.stopPropagation(); try { card.setPointerCapture(e.pointerId); } catch {}
+    const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift');
+    const move = ev => {
+      card.style.setProperty('transform', `translate(${ev.clientX - x0}px, ${ev.clientY - y0}px)`, 'important');
+      card.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY); card.style.pointerEvents = '';
+      const t = over && over.closest(CARD); clear(); target = null;
+      if (t && t !== card && host(t) === box) {
+        const r = t.getBoundingClientRect(); const wide = r.width > box.getBoundingClientRect().width * 0.7;
+        after = wide ? ev.clientY > r.top + r.height / 2 : ev.clientX > r.left + r.width / 2;
+        t.classList.add(after ? 'cl-after' : 'cl-before'); target = t;
+      }
+      if (ev.clientY < 60) scrollBy(0, -12); else if (ev.clientY > innerHeight - 60) scrollBy(0, 12);
+    };
+    const up = () => {
+      card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
+      card.style.removeProperty('transform'); card.classList.remove('cl-lift');
+      if (target) {
+        const list = visualOrder().filter(c => c !== card); const i = list.indexOf(target); list.splice(after ? i + 1 : i, 0, card);
+        const keys = list.map(cardKey);
+        store(l => { const old = (l.order || []).filter(k => !keys.includes(k)); l.order = [...old, ...keys]; });
+        apply(); toast('Moved');
+      }
+      clear(); target = null;
+    };
+    card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
+  };
+  card.addEventListener('pointerdown', down);
+}
+
+// ---------- the menu bar (computer): drag its right edge ----------
+function sideResize() {
+  const side = document.getElementById('side'); if (!side || document.body.dataset.layout !== 'wide') return;
+  side.classList.add('cl-edit'); const hd = h('span', { class: 'clh clh-r' }); side.append(hd);
+  let w = (all().__side || {}).w || side.offsetWidth;
+  const finish = () => { side.classList.remove('cl-edit'); hd.remove(); b.remove(); };
+  const b = bar('Drag the right edge to resize the menu bar', () => { store(() => {}); const a = all(); a.__side = { w }; save(a); finish(); toast('Saved'); },
+    () => { w = 0; document.body.style.removeProperty('--sidew'); document.body.classList.remove('cl-sidew'); const a = all(); delete a.__side; save(a); });
+  hd.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { hd.setPointerCapture(e.pointerId); } catch {}
+    const x0 = e.clientX, w0 = side.offsetWidth;
+    const move = ev => { w = Math.round(Math.max(220, Math.min(520, w0 + ev.clientX - x0))); sideApply(w); };
+    const up = () => { hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); };
+    hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', up); });
+}
+function sideApply(w) { if (w) { document.body.style.setProperty('--sidew', w + 'px'); document.body.classList.add('cl-sidew'); } else { document.body.style.removeProperty('--sidew'); document.body.classList.remove('cl-sidew'); } }
+
+// ---------- start ----------
+export function startCardLayout() {
+  // right-click / two-finger click
+  document.addEventListener('contextmenu', e => {
+    if (e.defaultPrevented || !e.target.closest) return;
+    if (e.target.closest('#side') && !e.target.closest('input, textarea, a, [data-lp]') && document.body.dataset.layout === 'wide') {
+      e.preventDefault(); const a = h('span', { style: { position: 'fixed', left: e.clientX + 'px', top: e.clientY + 'px' } }); document.body.append(a);
+      menu(a, [{ label: 'Resize menu bar', icon: 'expand', run: sideResize }, { label: 'Reset menu bar', icon: 'undo', run: () => { const x = all(); delete x.__side; save(x); sideApply(0); } }]); setTimeout(() => a.remove(), 400); return;
+    }
+    const card = e.target.closest(CARD);
+    if (!card || !card.closest('#main') || e.target.closest(SKIP)) return;
+    e.preventDefault(); open(card, e.clientX, e.clientY);
+  });
+  // long-press (touch screens)
+  let timer = 0, x0 = 0, y0 = 0, fired = false;
+  const cancel = () => { clearTimeout(timer); timer = 0; };
+  document.addEventListener('pointerdown', e => {
+    fired = false; if (e.pointerType === 'mouse' || !e.target.closest) return;
+    const card = e.target.closest(CARD); if (!card || !card.closest('#main') || e.target.closest(SKIP + ', button:not(.kb), .tag, .dchip, .fv, .val, [role="row"]')) return;
+    x0 = e.clientX; y0 = e.clientY; cancel();
+    timer = setTimeout(() => { timer = 0; fired = true; try { navigator.vibrate && navigator.vibrate(12); } catch {} open(card, x0, y0); }, 550);
+  }, true);
+  document.addEventListener('pointermove', e => { if (timer && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 8) cancel(); }, true);
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, cancel, true);
+  document.addEventListener('scroll', cancel, true);
+  document.addEventListener('click', e => { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
+  // keep the saved layout on every screen
+  let q = 0; const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; apply(); sideApply((all().__side || {}).w); }); };
+  const main = () => document.getElementById('main');
+  // only when a card is added (a new screen or a redrawn section), not on every keystroke
+  const isCard = n => n.nodeType === 1 && !n.classList.contains('clh') && (n.matches(CARD) || (n.firstElementChild && n.querySelector(CARD)));
+  new MutationObserver(ms => { for (const m of ms) if (m.addedNodes.length && m.target.closest && m.target.closest('#main') && [...m.addedNodes].some(isCard)) { later(); return; } })
+    .observe(document.body, { childList: true, subtree: true });
+  addEventListener('hashchange', later); addEventListener('resize', later); D.onChange(ev => { if (!ev || ev.id === 'home' || ev.type === 'sync') later(); });
+  later(); main();
+}
+export const _test = { pageKey, cardKey, apply };

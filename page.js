@@ -46,7 +46,11 @@ export async function openFile(f, load = fileUrl) { // load: how the file is fet
     if (urls.has(f.id) && !blobs.has(f.id)) urls.delete(f.id); // a copy kept without its file: download it again
     const u = await Promise.race([load(f.id, f), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 90000))]);
     clearTimeout(slow);
-    if (!u) { toast(f.err || FILE_PROBLEM[await Sync.fileProblem(f.id)] || FILE_PROBLEM.error, 6000); return; }
+    if (!u) { const why = await Sync.fileProblem(f.id);
+      const when = f.added ? new Date(f.added).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      const msg = why === 'missing' && f.from ? `This file has not been uploaded yet. It was added on your ${f.from}${when ? ' on ' + when : ''}: open Folio there (attachments unlocked) and it uploads by itself.`
+        : (FILE_PROBLEM[why] || FILE_PROBLEM.error) + (f.from ? ` (Added on your ${f.from}${when ? ', ' + when : ''}.)` : '');
+      toast(f.err || msg || FILE_PROBLEM.error, 7000); return; }
     toast('', 1); fileViewer(f, u, blobs.get(f.id));
   } catch (e) {
     clearTimeout(slow); console.error(e);
@@ -192,7 +196,7 @@ export function coverAndPhoto(rec, { always = false } = {}) {
   const pick = (field) => pickImage(async f => { const ref = await addFile(f); D.update(rec.id, { [field]: ref }); go(location.hash); }, { max: field === 'cover' ? 2000 : 800 });
   const out = [];
   if (cover || always || D.val(rec, 'db')) { // pages holding a database always show a cover; a soft default until one is picked
-    const c = h('div', { class: 'cover' + (cover ? '' : ' default'), role: 'img', 'aria-label': 'Cover photo' }, h('button', { class: 'chg', onclick: () => menu(c.querySelector('.chg'), [{ label: 'Change cover', icon: 'paint', run: () => pick('cover') }, ...(cover ? [{ label: 'Reposition & resize', icon: 'expand', run: () => adjust(c, rec, 'cover') }] : []), { label: 'Remove cover', icon: 'trash', danger: true, run: () => { D.update(rec.id, { cover: null, coverThumb: null }); go(location.hash); } }]) }, 'Change cover'));
+    const c = h('div', { class: 'cover' + (cover ? '' : ' default'), role: 'img', 'aria-label': 'Cover photo' }, h('button', { class: 'chg', onclick: () => menu(c.querySelector('.chg'), [{ label: 'Change cover', icon: 'paint', run: () => pick('cover') }, ...(cover || always ? [{ label: cover ? 'Reposition & resize' : 'Resize', icon: 'expand', run: () => adjust(c, rec, 'cover') }] : []), { label: 'Remove cover', icon: 'trash', danger: true, run: () => { D.update(rec.id, { cover: null, coverThumb: null }); go(location.hash); } }]) }, 'Change cover'));
     if (cover) showImage(c, rec, 'cover');
     c.style.backgroundPosition = D.val(rec, 'coverPos', '50% 50%'); if (D.val(rec, 'coverH')) c.style.setProperty('height', D.val(rec, 'coverH') + 'px', 'important');
     out.push(c);
@@ -218,7 +222,7 @@ function adjust(el, rec, kind) {
     if (isCover) el.style.setProperty('height', size + 'px', 'important'); else { el.style.setProperty('width', size + 'px', 'important'); el.style.setProperty('height', size + 'px', 'important'); } };
   const handle = h('span', { class: 'adjh ' + (isCover ? 'edge' : 'corner'), 'aria-label': isCover ? 'Drag to change the cover height' : 'Drag to change the photo size' });
   const done = () => { D.update(rec.id, isCover ? { coverPos: `${px.toFixed(1)}% ${py.toFixed(1)}%`, coverH: Math.round(size) } : { iconPos: `${px.toFixed(1)}% ${py.toFixed(1)}%`, iconSize: Math.round(size) }); finish(); toast('Saved'); };
-  const reset = () => { px = py = 50; size = isCover ? 150 : 72; apply(); };
+  const reset = () => { px = py = 50; size = isCover ? (+el.dataset.base || 150) : 72; apply(); };
   const bar = h('div', { class: 'adjbar glass' }, h('span', {}, isCover ? 'Drag to move · drag the bottom edge to resize' : 'Drag to move · drag the corner to resize'),
     h('button', { class: 'btn', type: 'button', onclick: e => { e.stopPropagation(); reset(); } }, 'Reset'),
     h('button', { class: 'btn primary', type: 'button', onclick: e => { e.stopPropagation(); done(); } }, 'Done'));
@@ -387,7 +391,7 @@ export function propEditor(rec, p, dbr, { compact = false, dfmt } = {}) {
     }
     case 'files': {
       const list = Array.isArray(v) ? v : [];
-      return h('span', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' } }, list.map((f, i) => h('span', { class: 'fchip' }, h('button', { class: 'tag', style: { background: 'var(--bg2)', border: 0 }, onclick: () => openFile(f) }, icon('clip', 12), ' ', f.name),
+      return h('span', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' } }, list.map((f, i) => h('span', { class: 'fchip' }, h('button', { class: 'tag', style: { background: 'var(--bg2)', border: 0 }, title: f.from ? `Added on your ${f.from}` + (f.added ? ' · ' + new Date(f.added).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '') : f.name, onclick: () => openFile(f) }, icon('clip', 12), ' ', f.name),
         // remove a file uploaded by mistake (asks first)
         h('button', { class: 'fdel', type: 'button', 'aria-label': 'Remove ' + f.name, title: 'Remove file', onclick: async e => { e.stopPropagation(); const host = e.currentTarget.closest('.fchip').parentElement;
           if (!await confirmBox(`Remove "${f.name}" from ${p.name}?`, 'Remove')) return;

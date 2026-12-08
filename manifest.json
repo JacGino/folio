@@ -1,7 +1,7 @@
 {
  "name": "Folio",
  "short_name": "Folio",
- "start_url": "./#/today",
+ "start_url": "./#/home",
  "scope": "./",
  "display": "standalone",
  "background_color": "#FFFFFF",

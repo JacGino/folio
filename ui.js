@@ -59,6 +59,15 @@ const P = {
   columns: '<rect x="3.5" y="4.5" width="17" height="15" rx="2" stroke-width="1.6"/><path d="M9.2 4.5v15M14.8 4.5v15" stroke-width="1.6"/>',
   linechart: '<path d="M4 4v16.5h16.5" stroke-width="1.6"/><path d="M7.5 15l4-4.5 3 3 5-6" stroke-width="1.6"/>',
   chevup: '<path d="M7 14.5l5-5 5 5" stroke-width="1.8"/>',
+  save: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 17v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2"/>',
+  rotate: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/>',
+  openx: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 10H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/>',
+  create: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  resubmit: '<path d="M21 4L10 15"/><path d="M21 4l-6.5 17-3.5-7-7-3.5z"/>',
+  donebox: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="currentColor" stroke="none"/><path d="M8 12.3l2.7 2.7 5.3-5.6" stroke="#fff" stroke-width="2.2"/>',
+  cancelx: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   highlight: '<path d="M14.5 4.5l5 5-8 8H6.5v-5z"/><path d="M4 21h16" stroke-width="2.4" stroke="#E8B931"/>',
   selectall: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8.5 9h7M8.5 12h7M8.5 15h4.5"/>',
@@ -184,7 +193,7 @@ export function sheet(title, body, { done = 'Done', onDone, wide = false, float 
   const key = e => { if (e.key === 'Escape') close(); };
   const panel = h('section', { class: 'sheet' + (wide ? ' wide' : '') + (float ? ' float' + (float === 'lg' ? ' lg' : '') : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'grab', 'aria-hidden': 'true' }),
-    h('header', {}, h('span'), h('h2', {}, title), h('button', { class: 'link' + (/^(Cancel|Close)$/.test(done) ? ' xclose' : ''), 'aria-label': done, onclick: close }, h('span', { class: 'xt' }, done), /^(Cancel|Close)$/.test(done) ? icon('close', 17) : null)), // Duo shows Cancel / Close as ✕
+    h('header', {}, h('span'), h('h2', {}, title), !done ? h('span') : h('button', { class: 'link' + (/^(Cancel|Close)$/.test(done) ? ' xclose' : ''), 'aria-label': done, onclick: close }, h('span', { class: 'xt' }, done), /^(Cancel|Close)$/.test(done) ? icon('close', 17) : null)), // Duo shows Cancel / Close as ✕
     h('div', { class: 'sheet-body' }, body));
   if (float) { // the main button gets a Close beside it (on its left); the Duo screens use that one instead of the corner ✕
     const main = [...panel.querySelectorAll('.sheet-body :is(form, div) > :is(button[type="submit"], .btn.primary.block):last-child')].pop();
@@ -333,4 +342,24 @@ async function shrinkImage(f, max) {
     if (!blob) return f;
     return new File([blob], (f.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch { return f; } // the browser could not read it: save the original
+}
+
+// ---------- action buttons as white icon buttons ----------
+// a button whose label is one of these words shows only its icon (the word stays as its name and tooltip)
+const IBTN = [[/^done$/i, 'check', 'ok'], [/^close$/i, 'close'], [/^open\b/i, 'openx'], [/^(save|download)\b/i, 'save'], [/^create\b/i, 'create'], [/^copy\b/i, 'copy'],
+  [/^rotate\b/i, 'rotate'], [/^add\b/i, 'plus'], [/^cancel$/i, 'cancelx', 'no'], [/^confirm\b/i, 'okcircle', 'ok'], [/^reset\b/i, 'reset'], [/^share\b/i, 'share'], [/^resubmit\b/i, 'resubmit']];
+const IBTN_SEL = 'button.btn, button.link, a.btn';
+function iconize(b) {
+  if (b.closest('.menu, .noib') || b.classList.contains('noib')) return;
+  const t = (b.textContent || '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 34) return;
+  const m = IBTN.find(([re]) => re.test(t)); if (!m) return;
+  b.dataset.ib = t; b.setAttribute('aria-label', b.getAttribute('aria-label') || t); if (!b.title) b.title = t;
+  b.classList.add('ibtn'); if (m[2]) b.classList.add('ib-' + m[2]);
+  b.replaceChildren(icon(m[1], 20), h('span', { class: 'ibl' }, t)); // the word stays (hidden) for VoiceOver and search
+}
+export function iconButtons(root = document.body) {
+  const scan = n => { if (n.nodeType !== 1) return; if (n.matches(IBTN_SEL)) iconize(n); n.querySelectorAll && n.querySelectorAll(IBTN_SEL).forEach(iconize); };
+  scan(root);
+  new MutationObserver(ms => { for (const m of ms) { if (m.target.nodeType === 1 && m.target.matches(IBTN_SEL) && !(m.target.children.length === 2 && m.target.lastElementChild.classList.contains('ibl'))) { m.target.classList.remove('ibtn', 'ib-ok', 'ib-no'); iconize(m.target); } m.addedNodes.forEach(scan); } })
+    .observe(root, { childList: true, subtree: true });
 }

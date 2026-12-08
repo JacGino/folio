@@ -454,7 +454,10 @@ function tk2Text(f, res) {
 }
 
 /** f.layout picks the layout (see LAYOUTS); without it, the subsidy layout (the original one) */
+// every value you key in comes out in capitals (the settings that pick the layout stay as they are)
+const CAPS = ['ref', 'projectRef', 'ic', 'contact', 'target', 'cat', 'scheme', 'cdpBV', 'subsidyBV', 'feeder', 'scada', 'existingLabel', 'bondTrafoYears', 'bondOtherYears', 'client', 'title', 'shortTitle', 'consultant', 'appType', 'use', 'source', 'submittedBy', 'date', 'remarks'];
 export function longText(f, res) {
+  f = { ...f }; for (const k of CAPS) if (typeof f[k] === 'string') f[k] = f[k].toUpperCase();
   switch (f.layout) {
     case 'standard': return standardText(f, res, false);
     case 'ntk': return ntkText(f, res);

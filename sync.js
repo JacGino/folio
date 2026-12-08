@@ -124,7 +124,9 @@ export async function addFile(key, file) {
   await S.put('blobs', { bytes, type: file.type, name: file.name }, id);
   const q = (await S.meta.get('upq')) || []; q.push(id); await S.meta.set('upq', q);
   if (!fileKey && needKey && gh) setTimeout(needKey, 400); // locked here: it would wait on this device, so ask to unlock now
-  return { id, name: file.name, size: file.size, type: file.type };
+  // which device added it (shown if it has not reached GitHub yet, so you know where to open Folio)
+  const u = navigator.userAgent, from = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows computer' : /Android/.test(u) ? 'Android' : 'computer';
+  return { id, name: file.name, size: file.size, type: file.type, from, added: new Date().toISOString() };
 }
 let fileKey = null, needKey = null;
 export const onNeedKey = fn => { needKey = fn; };

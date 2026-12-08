@@ -55,12 +55,31 @@ function hero(n) {
   const part = hr < 12 ? 'Morning' : hr < 18 ? 'Afternoon' : 'Evening';
   const name = L('profile.name', ''), first = name.trim().split(/\s+/)[0];
   const alerts = DB.kpiDb() ? DB.kpiTasks(n).filter(t => t.days != null && t.days <= 0).length + E.dueTasks(n).length : 0;
-  return h('header', { class: 'hero' }, ...out, heroNav(),
+  return followCover(h('header', { class: 'hero' }, ...out, heroNav(),
     h('div', { class: 'hero-in' },
       av,
       h('div', { class: 'hero-t' }, h('small', {}, 'Home'), h('h1', {}, `Good ${part}${first ? ', ' + first : ''} 👋`), h('p', {}, 'Here’s your planning overview today.')),
       h('div', { class: 'hero-a' }, quickActions(),
-        h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => homeMore(e.currentTarget) }, icon('more', 19), hasNewAlerts() ? h('i', { class: 'hdot' }) : null))));
+        h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => homeMore(e.currentTarget) }, icon('more', 19), hasNewAlerts() ? h('i', { class: 'hdot' }) : null)))));
+}
+// a taller cover: the greeting (and the Change cover button at the bottom edge) move down with it;
+// the profile photo and the round buttons stay where they are
+function followCover(hero) {
+  const c = hero.querySelector(':scope > .cover'), inn = hero.querySelector('.hero-in'), t = hero.querySelector('.hero-t');
+  if (!c || !inn || !t) return hero;
+  let base = 0, seen = false;
+  const measure = () => { const v = c.style.getPropertyValue('height'), pr = c.style.getPropertyPriority('height');
+    c.style.removeProperty('height'); base = c.offsetHeight; c.dataset.base = base; if (v) c.style.setProperty('height', v, pr); };
+  const sync = () => {
+    if (!hero.isConnected) { if (seen) { ro.disconnect(); removeEventListener('resize', again); } return; }
+    seen = true; if (!base) measure(); if (!base) return;
+    const d = Math.max(0, c.offsetHeight - base);
+    inn.style.setProperty('bottom', d + 'px', 'important');
+    t.style.transform = d ? `translateY(${d}px)` : '';
+  };
+  const again = () => { base = 0; sync(); };
+  const ro = new ResizeObserver(sync); ro.observe(c); addEventListener('resize', again);
+  return hero;
 }
 
 // ---------- KPI summary bar ----------

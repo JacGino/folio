@@ -345,16 +345,21 @@ export function newProjectSheet({ cat: preCat = '' } = {}) {
   setTimeout(() => cust.focus(), 80);
 }
 /** Edit Project: every project field in one sheet; changes save straight away */
+const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 export function editProjectSheet(row) {
   const dbr = DB.kpiDb();
   const names = [DB.titleProp(dbr)?.name, 'Project Category', DB.REF_ECX, DB.REF_ECPAR, 'Station', 'Date Assigned', 'Due Date', 'Date Completed', 'Status', DB.WAYLEAVE, 'Archive'];
   const rows = names.map(n => n && DB.propByName(dbr, n)).filter(Boolean).map(p => {
     let ed;
-    if (['text', 'title', 'number', 'url'].includes(p.type)) ed = h('input', { class: 'field', value: DB.raw(D.getRec(row.id), p) ?? '', 'aria-label': p.name, onchange: e => { D.update(row.id, { ['p:' + p.id]: e.target.value }); if (p.type === 'title') E.ensureAll(); } });
+    if (['text', 'title'].includes(p.type)) { // a box that grows onto more lines, so a long name or number shows in full
+      ed = h('textarea', { class: 'field epwrap', rows: 1, 'aria-label': p.name, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } },
+        oninput: e => { e.target.value = e.target.value.replace(/\n/g, ' '); fit(e.target); }, onchange: e => { D.update(row.id, { ['p:' + p.id]: e.target.value.trim() }); if (p.type === 'title') E.ensureAll(); } });
+      ed.value = DB.raw(D.getRec(row.id), p) ?? ''; requestAnimationFrame(() => fit(ed));
+    } else if (['number', 'url'].includes(p.type)) ed = h('input', { class: 'field', value: DB.raw(D.getRec(row.id), p) ?? '', 'aria-label': p.name, onchange: e => { D.update(row.id, { ['p:' + p.id]: e.target.value }); if (p.type === 'title') E.ensureAll(); } });
     else ed = propEditor(D.getRec(row.id), p, dbr);
     return h('div', { class: 'eprow' }, h('span', { class: 'epname' }, icon(DB.TYPE_ICON[p.type] || 'text', 16), p.type === 'title' ? 'Customer' : p.name), h('div', { class: 'epval props' }, ed));
   });
-  sheet('Edit project', h('div', {}, h('p', { class: 'muted small pad' }, 'Typing the name of an existing customer links this project to that customer.'), h('div', { class: 'agrp eplist' }, rows)), { done: 'Done', float: 'lg', onDone: () => render() });
+  sheet('Edit project', h('div', {}, h('p', { class: 'muted small pad' }, 'Typing the name of an existing customer links this project to that customer.'), h('div', { class: 'agrp eplist' }, rows)), { done: null, float: 'lg', onDone: () => render() }); // no Done: changes save as you type; tap outside or swipe down to close
 }
 
 // =====================================================================================
