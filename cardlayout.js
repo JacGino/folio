@@ -123,6 +123,13 @@ function resize(card) {
 }
 
 // ---------- reposition: pick the card up and drop it before / after another card ----------
+// the screen gaps a moving card may not cross: the card area's own left / right edges (at least 16px in from the screen),
+// and 16px below the top of the screen (below the status bar / notch on iPhone and iPad)
+function lockGaps(box) {
+  const b = box.getBoundingClientRect(); let safe = 0;
+  try { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;left:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden;pointer-events:none'; document.body.append(pr); safe = pr.offsetHeight; pr.remove(); } catch {}
+  return { l: Math.max(16, b.left), r: Math.min(innerWidth - 16, b.right), t: safe + 16 };
+}
 function reposition(card) {
   const box = host(card);
   const cards = () => cardsIn(box).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0) || 0);
@@ -138,8 +145,14 @@ function reposition(card) {
     if (e.button > 0 || e.target.closest('.cledit-bar')) return;
     e.preventDefault(); e.stopPropagation(); try { card.setPointerCapture(e.pointerId); } catch {}
     const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift');
+    let tx = 0, ty = 0; const g = lockGaps(box); // measured once per drag, so moving stays smooth
     const move = ev => {
-      card.style.setProperty('transform', `translate(${ev.clientX - x0}px, ${ev.clientY - y0}px)`, 'important');
+      // the card is locked inside the screen gaps: it never passes the left / right card margins or the top gap, so it can't overshoot
+      const r = card.getBoundingClientRect(), bl = r.left - tx, br = r.right - tx, bt = r.top - ty;
+      tx = ev.clientX - x0; ty = ev.clientY - y0;
+      tx = Math.max(g.l - bl, Math.min(g.r - br, tx)); if (br - bl > g.r - g.l) tx = g.l - bl;
+      ty = Math.max(g.t - bt, ty);
+      card.style.setProperty('transform', `translate(${tx}px, ${ty}px)`, 'important');
       card.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY); card.style.pointerEvents = '';
       const t = over && over.closest(CARD); clear(); target = null;
       if (t && t !== card && host(t) === box) {

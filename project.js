@@ -7,7 +7,7 @@ import { h, icon, menu, sheet, toast, confirmBox, promptBox, textbox, closeMenus
 import { formatDate, toISODate, parseDate, dateAdd, startOfDay } from './dates.js';
 import { state, now as NOW, render, go, moreMenu, hasNewAlerts, elabel, longPress, rowActions, browserUrl, exportList, toggleSide, pageActs } from './app.js';
 import { popEdit, editInline } from './popedit.js';
-import { propEditor } from './page.js';
+import { propEditor, colourSheet as colourSheetP } from './page.js';
 import { ccTab, appliedOf, setApplied, unitsOf, setUnits } from './cc.js';
 import { applicantsOf, NTK_TYPES } from './longtext.js';
 import * as C from './cols.js';
@@ -40,8 +40,8 @@ export function badge(text, tone = STATE_TONE[text] || 'gray', dot = true) {
 }
 const shade = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 'inherit'; const v = parseInt(m[1], 16), f = x => Math.round(x * 0.62); return `rgb(${f(v >> 16 & 255)},${f(v >> 8 & 255)},${f(v & 255)})`; };
 export function optPill(propName, name, dot = false) {
-  const p = P(propName), c = p ? DB.optColor(p, name) : ['#E3E2E0', '#9B9A97'];
-  return h('span', { class: 'hp' + (dot ? ' dot' : ''), style: { background: c[0], color: shade(c[1]) } }, dot ? h('i', { style: { background: c[1] } }) : null, name);
+  const p = P(propName), c = p ? DB.optColor(p, name) : ['#E3E2E0', '#9B9A97'], pastel = p && DB.isPastel(DB.optColorName(p, name));
+  return h('span', { class: 'hp' + (dot ? ' dot' : ''), style: { background: c[0], color: pastel ? c[1] : shade(c[1]) } }, dot ? h('i', { style: { background: c[1] } }) : null, name);
 }
 const SHORT = { 'Turnkey Stage 1': 'Turnkey S1', 'Turnkey Stage 2': 'Turnkey S2', 'Substation Site Enquiry': 'Substation', 'Upgrading of Supply': 'Upgrading', 'Temporary Supply': 'Temporary' };
 const catPills = (cats, short = true) => cats.length ? cats.map(c => optPill('Project Category', short ? (SHORT[c] || c) : c)).map((el, i) => (el.title = cats[i], el)) : h('span', { class: 'muted' }, '—');
@@ -50,8 +50,7 @@ const pick = (anchor, options, cur, set, { clear = false, colours = null } = {})
   ...(colours ? ['-', { label: 'Choose colours…', icon: 'paint', run: () => colourSheet(colours.key, colours.label, options) }] : [])]);
 // ---------- option colours: each choice (e.g. Service Line, 3-Phase, Commercial) can have its own pastel colour, the same on every project ----------
 // kept with the workspace (synced to every device); a choice with no colour stays soft grey
-export const PASTELS = { gray: ['#EFEEEC', '#55544F', 'Grey'], rose: ['#FBE3E6', '#93364A', 'Rose'], peach: ['#FCE7D8', '#94502A', 'Peach'], butter: ['#FAF0CC', '#765E10', 'Butter'],
-  mint: ['#DDF2E6', '#2C6748', 'Mint'], sage: ['#E6EEDD', '#4A5E32', 'Sage'], sky: ['#DFEDFA', '#2B5A87', 'Sky'], lavender: ['#EAE4FA', '#56468A', 'Lavender'], lilac: ['#F5E2F1', '#853C75', 'Lilac'] };
+export const PASTELS = DB.PASTEL;
 const pillColours = () => { const r = D.live('home'); return (r && D.val(r, 'pillColors')) || {}; };
 export function pillFor(key, value) {
   const c = PASTELS[pillColours()[key + '|' + value]];
@@ -59,19 +58,9 @@ export function pillFor(key, value) {
   return h('span', { class: 'hp', style: { background: c[0], color: c[1] } }, value);
 }
 function colourSheet(key, label, options) {
-  const rows = options.map(o => {
-    const prev = h('span', { class: 'pcprev' }, pillFor(key, o));
-    const sw = Object.entries(PASTELS).map(([name, [bg, fg, title]]) => {
-      const b = h('button', { class: 'pcsw' + ((pillColours()[key + '|' + o] || 'gray') === name ? ' on' : ''), type: 'button', 'aria-label': title + ' for ' + o, title, style: { background: bg, color: fg }, onclick: () => {
-        const r = D.live('home'); if (!r) return; const m = { ...pillColours() }; if (name === 'gray') delete m[key + '|' + o]; else m[key + '|' + o] = name; D.update(r.id, { pillColors: m });
-        prev.replaceChildren(pillFor(key, o)); b.parentElement.querySelectorAll('.pcsw').forEach(x => x.classList.toggle('on', x === b)); } }, 'A');
-      return b;
-    });
-    return h('div', { class: 'pcrow' }, prev, h('div', { class: 'pcsws' }, sw));
-  });
-  sheet('Colours · ' + label, h('div', {}, h('p', { class: 'muted small pad' }, 'Pick a colour for each choice. It shows the same on every project.'), h('div', { class: 'agrp pclist' }, rows)), { done: 'Done', float: 'lg', onDone: () => render() });
-};
-
+  colourSheetP(label, options, o => pillColours()[key + '|' + o] || 'gray', (o, name) => { const r = D.live('home'); if (!r) return; const m = { ...pillColours() }; if (name === 'gray') delete m[key + '|' + o]; else m[key + '|' + o] = name; D.update(r.id, { pillColors: m }); },
+    o => pillFor(key, o), () => render());
+}
 /** one editable value of a linked record (customer, task, ECPAR, ECX, work): tap to change it */
 function field(rec, f) {
   const v = g(D.getRec(rec.id), f.key);
@@ -512,7 +501,7 @@ function overview(row, info, n) {
   const ms = E.milestones(row, info), kd = E.kpiDays(info, n);
   const cats = [].concat(info.category || []);
   // Sub-category picker (SAL100KW: Subsidy 70% / 100%, NP, UOS, TOS · NTK: BDA, JKR, Commercial, Commercial & Residential, Residential)
-  const subPick = (label, opts, cur, set) => h('button', { class: 'val fv', type: 'button', 'aria-label': label + ': ' + (cur || 'Empty'), onclick: e => pick(e.currentTarget, opts, cur, v => { set(v); render(); }) }, h('span', {}, cur || 'Empty'));
+  const subPick = (label, opts, cur, set) => h('button', { class: 'val fv' + (cur ? '' : ' empty'), type: 'button', 'aria-label': label + ': ' + (cur || 'Empty'), onclick: e => pick(e.currentTarget, opts, cur, v => { set(v); render(); }, { colours: { key: 'subcat', label } }) }, cur ? pillFor('subcat', cur) : h('span', {}, 'Empty'));
   const subs = E.subOptions(cats);
   const subType = [subs ? kv('layers', 'Sub-category', subPick('Sub-category', subs, E.subOf(row, cats), v => { E.setSub(row, v); E.ensureAll(); })) : null];
   const relatedCards = () => [
@@ -696,7 +685,7 @@ function taskRow(t, row, n) {
     // Date Created: the day you made it (RPC report, ECPAR, Locality Plan…), chosen by hand, not the day the task was added
     h('span', { class: 'tdue' }, h('button', { type: 'button', class: 'val fv tcreated' + (g(t, 'made') ? '' : ' empty'), 'aria-label': 'Date Created', onclick: () => dateSheet('Date Created', g(t, 'made'), v => { D.update(t.id, { 'p:made': v || null, ...(v && (!g(t, 'status') || g(t, 'status') === 'Not Started') ? { 'p:status': 'In Progress' } : {}) }); render(); }) }, g(t, 'made') ? dmy(g(t, 'made')) : 'Set date')),
     h('span', {}, field(t, { key: 'priority', label: 'Priority', type: 'select', options: E.PRIORITY })),
-    h('span', {}, h('button', { class: 'val fv', 'aria-label': 'Status: ' + g(t, 'status', ''), onclick: e => pick(e.currentTarget, E.TASK_STATUS, g(t, 'status'), s => { if (s === 'Completed') E.completeTask(t, true, n); else D.update(t.id, { 'p:status': s, 'p:done': null }); render(); }) }, badge(g(t, 'status') || 'Not Started'))),
+    h('span', {}, h('button', { class: 'val fv', 'aria-label': 'Status: ' + g(t, 'status', ''), onclick: e => pick(e.currentTarget, E.TASK_STATUS, g(t, 'status'), s => { if (s === 'Completed') E.completeTask(t, true, n); else D.update(t.id, { 'p:status': s, 'p:done': null }); render(); }, { colours: { key: 'taskstatus', label: 'Task status' } }) }, pillFor('taskstatus', g(t, 'status') || 'Not Started'))),
     h('button', { class: 'c-act ebtn', 'aria-label': 'More for ' + g(t, 'name', 'task'), onclick: e => menu(e.currentTarget, [
       { label: 'Edit task name', icon: 'pencil', run: () => name.click() },
       { label: g(t, 'remarks') ? 'Edit remarks' : 'Add remarks', icon: 'text', run: () => { const at = e.target.closest('li, .trow, .ctask') || e.target; editInline(at, 'Remarks', g(t, 'remarks', ''), v => { D.update(t.id, { 'p:remarks': v.trim() }); render(); }, { single: false, ph: 'Remarks' }); } },

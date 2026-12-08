@@ -858,7 +858,9 @@ body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t)
   body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s) #main .v-timeline .vtools > .vnav > .today { padding: 0 7px !important; font-size: 12.5px !important; }
 }
 /* the floating capsule's glass sits above the page's cover header (which is raised for its menus), so the cover never hides it */
-body[data-layout="rail"]:not(#z):not(#y):not(#x) #fplate { z-index: 60 !important; }
+/* (the glass stays at its original layer, under the page's own ☰ ⋯ that join the capsule) */
+/* floating layout: the page's cover header is not a layer of its own, so the capsule's glass shows above it and the page's ☰ ⋯ show above the glass */
+body[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main :is(.vhead, .fhead) { z-index: auto !important; }
 
 /* ---------- Reports and KPI Dashboard controls: the same even rows as Timeline ---------- */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main :is(.v-reports, .v-kpi) .vtools { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px !important; align-items: stretch; overflow: visible !important; }
@@ -926,3 +928,9 @@ body:not(#z):not(#y):not(#x):not(#w) .cl-edit::after { content: ''; position: ab
   body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .v-kpi .vtools > .vnav { grid-column: 1 / -1; }
   body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .v-kpi .vtools > .sbtn { grid-column: 1 / -1; }
 }
+
+/* Duo inner screen and iPad: the same even spacing as the outer screen — 16px on both sides of every card, the cover 8px from each edge
+   (an older full-bleed rule left the cards with a left gap only, so they ran into the right edge) */
+body[data-layout="rail"][data-duo="inner"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main > .wrap { padding-left: 16px !important; padding-right: 16px !important; }
+body[data-layout="rail"][data-duo="inner"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main > .wrap > :not(.hero):not(.fhead):not(.pd):not(.home) { padding-left: 0 !important; padding-right: 0 !important; }
+body[data-layout="rail"][data-duo="inner"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main > .wrap > :is(.hero, .fhead) { margin-left: -8px !important; margin-right: -8px !important; }

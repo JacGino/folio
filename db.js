@@ -6,7 +6,18 @@ import { parseDate, dateAdd, dateBetween, startOfDay, toISODate, formatDate } fr
 
 export const COLORS = { default: ['#E3E2E0', '#9B9A97'], gray: ['#E3E2E0', '#9B9A97'], brown: ['#EEE0DA', '#A27763'], orange: ['#FADEC9', '#D9730D'],
   yellow: ['#FBF3DB', '#CB912F'], green: ['#DBEDDB', '#6C9B7D'], blue: ['#D3E5EF', '#5B97BD'], purple: ['#E8DEEE', '#9A6DD7'], pink: ['#F5E0E9', '#C14C8A'], red: ['#FFE2DD', '#E16259'] };
-export const COLOR_NAMES = Object.keys(COLORS).filter(c => c !== 'default');
+// pastel choices (Choose colours…): background + text colour; 'gray' stays the soft default
+export const PASTEL = { gray: ['#EFEEEC', '#55544F', 'Grey'], rose: ['#FBE3E6', '#93364A', 'Rose'], peach: ['#FCE7D8', '#94502A', 'Peach'], butter: ['#FAF0CC', '#765E10', 'Butter'],
+  mint: ['#DDF2E6', '#2C6748', 'Mint'], sage: ['#E6EEDD', '#4A5E32', 'Sage'], sky: ['#DFEDFA', '#2B5A87', 'Sky'], lavender: ['#EAE4FA', '#56468A', 'Lavender'], lilac: ['#F5E2F1', '#853C75', 'Lilac'] };
+for (const [k, [bg, fg]] of Object.entries(PASTEL)) if (k !== 'gray') COLORS[k] = [bg, fg];
+export const isPastel = c => !!PASTEL[c] && c !== 'gray';
+export const COLOR_NAMES = Object.keys(COLORS).filter(c => c !== 'default' && !PASTEL[c]);
+/** the colour of one option of a select / multi-select property (Choose colours…) */
+export function setOptColor(dbr, p, name, color) {
+  const list = props(dbr).map(x => x.id === p.id ? { ...x, options: (x.options || []).map(o => o === findOpt(x, name) ? { ...o, color: color === 'gray' ? 'default' : color } : o) } : x);
+  saveProps(dbr, list); return list.find(x => x.id === p.id);
+}
+export const optColorName = (p, name) => findOpt(p, name)?.color || 'default';
 export const TYPES = { title: 'Title', text: 'Text', number: 'Number', select: 'Select', multi: 'Multi-select', status: 'Status', date: 'Date', checkbox: 'Checkbox', url: 'URL', files: 'Files & media', formula: 'Formula', created: 'Created time' };
 // a formula is prepared once and reused for every task (it used to be re-read for each one)
 const FORMULAS = new Map();
@@ -61,7 +72,9 @@ export function display(row, p, now) {
   if (p.type === 'files') return (v || []).map(f => f.name).join(', ');
   return v == null ? '' : String(v);
 }
-export const optColor = (p, name) => COLORS[(p.options || []).find(o => o.name === name)?.color || 'default'];
+// an option by name: exact first, then ignoring capitals (a value typed as "Bintulu" still finds the option "BINTULU")
+const findOpt = (p, name) => { const os = p.options || []; return os.find(o => o.name === name) || (name != null ? os.find(o => String(o.name).toLowerCase() === String(name).toLowerCase()) : undefined); };
+export const optColor = (p, name) => COLORS[findOpt(p, name)?.color || 'default'] || COLORS.default;
 
 // ---- filters & sorts ----
 export const OPS = { text: ['contains', 'is', 'is not', 'is empty', 'is not empty'], select: ['is', 'is not', 'is empty', 'is not empty'], date: ['is', 'is before', 'is after', 'is empty', 'is not empty'], checkbox: ['is checked', 'is unchecked'], number: ['=', '>', '<', 'is empty', 'is not empty'] };

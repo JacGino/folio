@@ -362,7 +362,7 @@ export function propEditor(rec, p, dbr, { compact = false, dfmt } = {}) {
         const opts = (DB.props(DB.db(dbr.id)).find(x => x.id === p.id).options || []);
         menu(btn, [...opts.map(o => ({ label: o.name, checked: o.name === v, run: () => { set(o.name); refresh(btn); } })), '-',
           { label: 'New option…', icon: 'plus', run: async () => { const n = await promptBox('New option'); if (n && n.trim()) { DB.addOption(DB.db(dbr.id), p, n.trim()); set(n.trim()); refresh(btn); } } },
-          ...(v ? [{ label: 'Clear', icon: 'close', run: () => { set(null); refresh(btn); } }] : [])], { side: p.name === 'Status' });
+          ...(v ? [{ label: 'Clear', icon: 'close', run: () => { set(null); refresh(btn); } }] : []), { label: 'Choose colours…', icon: 'paint', run: dbColours(dbr, p, opts, () => refresh(btn)) }], { side: p.name === 'Status' });
       } }, v ? chip(p, v) : 'Empty');
       return btn;
     }
@@ -377,7 +377,8 @@ export function propEditor(rec, p, dbr, { compact = false, dfmt } = {}) {
         // (old labels brought over from Notion, e.g. New Application / Resubmission / NEM, are not offered unless the project still has one)
         const shownOpts = cat ? opts.filter(o => !['Upgrading of Supply', 'Temporary Supply'].includes(o.name) && (DB.CATEGORIES.includes(o.name) || vals.includes(o.name))) : opts;
         menu(btn, [...shownOpts.map(o => ({ label: o.name, checked: vals.includes(o.name) || (cat && o.name === 'SAL100KW' && vals.some(salFam)), run: () => { if (cat && o.name === 'SAL100KW' && vals.some(salFam)) return; set(one ? (vals.length === 1 && vals[0] === o.name ? vals : [o.name]) : vals.includes(o.name) ? vals.filter(x => x !== o.name) : [...vals, o.name]); refresh(btn); } })), '-',
-          { label: 'New option…', icon: 'plus', run: async () => { const n = await promptBox('New option'); if (n && n.trim()) { DB.addOption(DB.db(dbr.id), p, n.trim()); set(one ? [n.trim()] : [...vals, n.trim()]); refresh(btn); } } }]);
+          { label: 'New option…', icon: 'plus', run: async () => { const n = await promptBox('New option'); if (n && n.trim()) { DB.addOption(DB.db(dbr.id), p, n.trim()); set(one ? [n.trim()] : [...vals, n.trim()]); refresh(btn); } } },
+          { label: 'Choose colours…', icon: 'paint', run: dbColours(dbr, p, cat ? opts.filter(o => DB.CATEGORIES.includes(o.name) || salFam(o.name) || vals.includes(o.name)) : opts, () => refresh(btn)) }]); // Upgrading / Temporary Supply can be coloured too (they show on the project)
       } }, vals.length ? vals.map(x => chip(p, x)) : 'Empty');
       return btn;
     }
@@ -408,8 +409,24 @@ export function propEditor(rec, p, dbr, { compact = false, dfmt } = {}) {
   }
   return h('span', {}, String(v ?? ''));
 }
+/** Choose colours…: a pastel for each choice. get(o) → colour name, set(o, name) saves it, pill(o) draws the preview */
+export function colourSheet(title, options, get, set, pill, onDone) {
+  const rows = options.map(o => {
+    const prev = h('span', { class: 'pcprev' }, pill(o));
+    const sw = Object.entries(DB.PASTEL).map(([name, [bg, fg, label]]) => {
+      const b = h('button', { class: 'pcsw' + ((get(o) || 'gray') === name ? ' on' : ''), type: 'button', 'aria-label': label + ' for ' + o, title: label, style: { background: bg, color: fg }, onclick: () => {
+        set(o, name); prev.replaceChildren(pill(o)); b.parentElement.querySelectorAll('.pcsw').forEach(x => x.classList.toggle('on', x === b)); } }, 'A');
+      return b;
+    });
+    return h('div', { class: 'pcrow' }, prev, h('div', { class: 'pcsws' }, sw));
+  });
+  sheet('Colours · ' + title, h('div', {}, h('p', { class: 'muted small pad' }, 'Pick a colour for each choice. It shows the same on every project.'), h('div', { class: 'agrp pclist' }, rows)), { done: 'Done', float: 'lg', onDone });
+}
+const dbColours = (dbr, p, opts, refresh) => () => colourSheet(p.name, opts.map(o => o.name), o => { const c = DB.optColorName(DB.props(DB.db(dbr.id)).find(x => x.id === p.id), o); return DB.isPastel(c) ? c : 'gray'; },
+  (o, c) => DB.setOptColor(DB.db(dbr.id), DB.props(DB.db(dbr.id)).find(x => x.id === p.id), o, c), o => chip(DB.props(DB.db(dbr.id)).find(x => x.id === p.id), o), refresh);
 export function chip(p, name) {
   const [bg, dot] = DB.optColor(p, name);
+  if (DB.isPastel(DB.optColorName(p, name))) return h('span', { class: 'tag', style: { background: bg, color: dot } }, name); // a chosen pastel: its own text colour, no dot
   return p.type === 'status' ? h('span', { class: 'pill', style: { background: bg } }, h('i', { style: { background: dot } }), name) : h('span', { class: 'tag', style: { background: bg } }, name);
 }
 
