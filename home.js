@@ -6,7 +6,7 @@ import * as DB from './db.js';
 import * as E from './entities.js';
 import { h, icon, menu, sheet, toast, confirmBox, promptBox, strip } from './ui.js';
 import { formatDate, toISODate, dateBetween, dateAdd, startOfDay, isDate, parseDate } from './dates.js';
-import { state, now as NOW, render, go, moreMenu, L, toggleSide, back } from './app.js';
+import { state, now as NOW, render, go, moreMenu, hasNewAlerts, L, toggleSide, back } from './app.js';
 import { newProjectSheet, setProjectFilter, badge } from './project.js';
 import { coverAndPhoto } from './page.js';
 import * as KF from './kpi.js';
@@ -60,7 +60,7 @@ function hero(n) {
       av,
       h('div', { class: 'hero-t' }, h('small', {}, 'Home'), h('h1', {}, `Good ${part}${first ? ', ' + first : ''} 👋`), h('p', {}, 'Here’s your planning overview today.')),
       h('div', { class: 'hero-a' }, quickActions(),
-        h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => homeMore(e.currentTarget) }, icon('more', 19), alerts ? h('i', { class: 'hdot' }) : null))));
+        h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => homeMore(e.currentTarget) }, icon('more', 19), hasNewAlerts() ? h('i', { class: 'hdot' }) : null))));
 }
 
 // ---------- KPI summary bar ----------

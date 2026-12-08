@@ -5,7 +5,7 @@ import * as DB from './db.js';
 import * as E from './entities.js';
 import { h, icon, menu, sheet, toast, confirmBox, promptBox, textbox, closeMenus } from './ui.js';
 import { formatDate, toISODate, parseDate, dateAdd, startOfDay } from './dates.js';
-import { state, now as NOW, render, go, moreMenu, elabel, longPress, rowActions, browserUrl, exportList, toggleSide, pageActs } from './app.js';
+import { state, now as NOW, render, go, moreMenu, hasNewAlerts, elabel, longPress, rowActions, browserUrl, exportList, toggleSide, pageActs } from './app.js';
 import { popEdit, editInline } from './popedit.js';
 import { propEditor } from './page.js';
 import { ccTab, appliedOf, setApplied, unitsOf, setUnits } from './cc.js';
@@ -382,7 +382,7 @@ export function projectScreen(id, tab = 'overview') {
     h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' },
       h('button', { class: 'hbtn glass pdmenu', 'aria-label': 'Menu', onclick: () => toggleSide(true) }, icon('menu', 19)),
       h('div', { class: 'pdpill' }, ...undoButtons(),
-        h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19), alerts ? h('i', { class: 'hdot' }) : null)))),
+        h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19), hasNewAlerts() ? h('i', { class: 'hdot' }) : null)))),
     h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/projects' }, icon('folder', 16), 'Projects'), icon('chevr', 14), h('span', {}, 'Project Details')),
     h('header', { class: 'pdhead' },
       h('span', { class: 'pdic' }, icon('building', 26)),

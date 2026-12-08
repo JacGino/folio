@@ -124,6 +124,15 @@ async function chooseFont(f) { setFontClass(f); await Sync.saveSettings({ font: 
 // ⋯ opens an "Actions" sheet like Notion's: font, zoom, favourites, share, copy, duplicate, trash, photo, lock, export, last edited
 /** due / overdue count shown next to Notifications (and as the dot on ⋯) */
 export const alertCount = () => { const n = now(); return DB.kpiDb() ? DB.kpiTasks(n).filter(t => t.days != null && t.days <= 0).length + E.dueTasks(n).length : 0; };
+/** the red dot on ⋯ shows only for alerts you have not seen yet: opening Notifications marks the current ones as seen.
+ *  An alert comes back when it changes (due today → overdue, or a new task falls due). */
+const alertKeys = () => { const n = now(); if (!DB.kpiDb()) return [];
+  return [...DB.kpiTasks(n).filter(t => t.days != null && t.days <= 0).map(t => 'p:' + t.id + ':' + (t.days < 0 ? 'o' : 'd') + ':' + (t.status || '')),
+    ...E.dueTasks(n).map(o => 't:' + o.task.id + ':' + (o.days < 0 ? 'o' : 'd'))]; };
+const SEEN_K = 'folio-alerts-seen';
+const seenAlerts = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_K) || '[]')); } catch { return new Set(); } };
+export const hasNewAlerts = () => { const seen = seenAlerts(); return alertKeys().some(k => !seen.has(k)); };
+export function markAlertsSeen() { try { localStorage.setItem(SEEN_K, JSON.stringify(alertKeys())); } catch {} document.querySelectorAll('.hdot').forEach(d => d.remove()); }
 export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}) {
   const kp = DB.kpiDb() && D.val(DB.kpiDb(), 'page');
   if (!rec && (state.route[0] === 'tracker' || state.route[0] === 'archive') && kp) rec = D.live(kp);
@@ -270,8 +279,12 @@ function layout() {
   b.dataset.device = iphone ? 'phone' : duoInner || wasRail ? 'duo' : mode === 'phone' ? 'phone' : mode === 'split' || touch ? 'pad' : 'pc';
   if (iphone) b.dataset.duo = 'outer';
   if (!duoInner && !wasRail && !iphone) b.dataset.duo = mode === 'phone' ? 'outer' : 'inner'; // iPad and PC look like the Duo inner screen, the iPhone like its outer screen
-  // a computer keeps the desktop layout (sidebar, toolbar, menus by their buttons); phones, the Duo and the iPad use the floating layout
-  mode = 'rail'; // every device uses the floating layout; a computer also keeps the sidebar open beside the page (styles.css)
+  // a computer keeps the desktop layout it had before the floating layout came to every device (styles.css only; devices.css is off);
+  // phones, the Duo and the iPad use the floating layout (devices.css)
+  const pc = b.dataset.device === 'pc';
+  // devices.css (the newer look) is on for every device; its floating-layout parts only apply to the floating layout
+  if (pc) b.dataset.duo = duoInner ? 'inner' : (mode === 'rail' ? 'outer' : '');
+  else mode = 'rail';
   if (b.dataset.layout !== mode || b.dataset.orient !== (hgt > w ? 'portrait' : 'landscape')) {
     b.dataset.layout = mode; b.dataset.orient = hgt > w ? 'portrait' : 'landscape';
     // Duo outer screen and Duo inner screen held upright: actions top-right, menu as a bar at the bottom
@@ -444,7 +457,7 @@ function renderNow() {
       case 'trash': main.append(trashScreen()); break;
       case 'comments': main.append(commentsScreen()); break;
       case 'calendar': main.append(calendarScreen()); break;
-      case 'inbox': main.append(inboxScreen()); break;
+      case 'inbox': main.append(inboxScreen()); markAlertsSeen(); break;
       default: main.append(homeScreen());
     }
   } catch (e) { console.error(e); main.append(h('div', { class: 'wrap' }, h('p', { class: 'empty' }, 'Something went wrong showing this screen: ' + e.message))); }

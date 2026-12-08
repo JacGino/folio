@@ -1,0 +1,646 @@
+/* Folio — styles for iPhone, iPhone Duo and iPad (switched off on a computer, which keeps the desktop layout in styles.css) */
+/* no grey divider lines or gaps in pop-up menus */
+.menu .sep, body[data-layout] .menu .sep { display: none !important; height: 0 !important; background: none !important; border: 0 !important; margin: 0 !important; }
+.plpick button { border-bottom: 0 !important; }
+/* no grey divider lines between rows in pop-ups (sheets and menus) */
+:is(.sheet, .menu) :is(.arow + .arow, .eprow + .eprow) { box-shadow: none !important; }
+:is(.sheet, .menu) :is(.mlist li, .plpick button, hr.sep) { border-bottom: 0 !important; }
+:is(.sheet, .menu) hr { display: none !important; }
+:is(.sheet, .menu) :is(.grow, .hubitem, .hfeed li, .kv, .rel button, .trow, .rr, .dlist li, .alog li, .dtrow, .drow, .cday-list button, .flist, .frow, .ccr, .cchr, .cctable, .gtr, .rrow, .prw, .rjr, .pvrow, .crow, .ckl-i, .aplr, .earow, .task) { border-top: 0 !important; border-bottom: 0 !important; }
+:is(.sheet, .menu) .hfeed li + li { box-shadow: none !important; }
+
+/* ===== iPhone: the same floating layout as the Duo, with the floating buttons as a horizontal bar at the bottom =====
+   left → right: ☰ · ⋯ · +  (one capsule)  then 🔍 on its own */
+body[data-device="phone"] { --fr: 16px; --bb: calc(env(safe-area-inset-bottom) + 12px); --colshift: 0px !important; }
+body[data-device="phone"]:not(#z):not(#z) :is(#fnav .pill:has([aria-label="Menu"]), #fnav .colmore, #fnav .rcol > .colmore, #main .hbtn[aria-label="More options"], #main :is(.vtools, .ftools) :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Sort projects"], [aria-label="Year"]), #main .ftools, #main .chead .dfilter, #fnav .rcol > .pill:has([aria-label="New project"]), #fnav .rcol > .pill:has([aria-label="Search"])) {
+  position: fixed !important; top: auto !important; left: auto !important; bottom: var(--bb) !important; translate: none !important; transform: none !important;
+  width: 50px !important; height: 50px !important; margin: 0 !important; flex-direction: row !important; }
+body[data-device="phone"]:not(#z):not(#z) #fnav .rcol > .pill:has([aria-label="Search"]) { right: var(--fr) !important; border-radius: 25px !important; }
+body[data-device="phone"]:not(#z):not(#z) #fnav .rcol > .pill:has([aria-label="New project"]) { right: calc(var(--fr) + 62px) !important; border-radius: 0 25px 25px 0 !important; }
+body[data-device="phone"]:not(#z):not(#z) :is(#fnav .colmore, #fnav .rcol > .colmore, #main .hbtn[aria-label="More options"], #main :is(.vtools, .ftools) :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Sort projects"], [aria-label="Year"]), #main .ftools, #main .chead .dfilter) { right: calc(var(--fr) + 112px) !important; border-radius: 0 !important; }
+body[data-device="phone"]:not(#z):not(#z) #fnav .pill:has([aria-label="Menu"]) { right: calc(var(--fr) + 162px) !important; border-radius: 25px 0 0 25px !important; }
+body[data-device="phone"] #fplate { border-radius: 25px !important; }
+/* the page scrolls clear of the bar */
+body[data-device="phone"] #main { padding-bottom: calc(env(safe-area-inset-bottom) + 84px) !important; }
+body[data-device="phone"] #main .ccsave, body[data-device="phone"] .sheet.ltfull .ccsave { padding-right: 0 !important; }
+/* menus and pop-ups open above the bar, full width */
+body[data-device="phone"]:not(#z) .menu { left: 12px !important; right: 12px !important; width: auto !important; min-width: 0 !important; top: auto !important; translate: none !important;
+  bottom: calc(var(--bb) + 60px) !important; max-height: calc(100dvh - env(safe-area-inset-top) - var(--bb) - 90px) !important; overflow-y: auto; }
+body[data-device="phone"]:not(#z) .sheet-back:not(.ltfullback), body[data-device="phone"]:not(#z) .sheet-back.float { padding-left: 12px !important; padding-right: 12px !important; padding-bottom: calc(var(--bb) + 60px) !important; }
+body[data-device="phone"] #qsearch { left: 12px !important; right: 12px !important; translate: none !important; width: auto !important; bottom: calc(var(--bb) + 60px) !important; }
+body[data-device="phone"] .adjbar.adjfloat { right: 12px !important; }
+/* project pages: their own ☰ and ⋯ sit in the same capsule */
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdnav-a { position: fixed !important; top: auto !important; left: auto !important; right: calc(50vw - 137px + 112px) !important; bottom: var(--bb) !important;
+  flex-direction: row !important; gap: 0 !important; translate: none !important; transform: none !important; height: 50px !important; }
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdnav-a > * { position: static !important; margin: 0 !important; width: 50px !important; height: 50px !important; translate: none !important; }
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdmenu { border-radius: 25px 0 0 25px !important; }
+body[data-device="phone"]:not(#z):not(#z) .pdnav .pdpill { border-radius: 0 !important; }
+/* iPhone: while the keyboard is up the bar steps aside, so it never sits on the shortcut bar or the field you type in */
+html.kbup body[data-device="phone"]:not(#z):not(#z) :is(#fnav, #fplate, .pdnav .pdnav-a) { visibility: hidden !important; pointer-events: none !important; }
+html.kbup body[data-device="phone"] #qsearch { bottom: calc(env(safe-area-inset-bottom) + 12px) !important; }
+/* pop-ups: the same gap below as above */
+body[data-layout="rail"]:not([data-device="phone"]) :is(.sheet-back.float, .sheet-back:not(.ltfullback)) { padding-bottom: max(12px, env(safe-area-inset-top)) !important; }
+/* Actions pop-up: every label at the same size and lined up with the other rows */
+.agrp .zoomrow { gap: 14px !important; padding-left: 16px !important; }
+.agrp .zoomrow > svg { width: 20px !important; height: 20px !important; flex: none; }
+.agrp .zoomrow > span, .agrp .zoomrow .zpct { font-size: calc(16px * var(--ts, 1)) !important; }
+.agrp .zoomrow .zpct { font-weight: 400 !important; }
+.agrp.fonts small { font-size: calc(16px * var(--ts, 1)) !important; }
+/* pop-up forms: labels, notes and buttons at the same size as the fields */
+.sheet .flabel > span, .sheet .flabel ~ p.muted.small, .sheet p.muted.small, .sheet :is(.sacts, .sbody) .btn { font-size: calc(16px * var(--ts, 1)) !important; }
+/* every pop-up: one text size (16px, scaled by Text size); titles, the Ag samples, A−/A+ and counters keep theirs */
+:is(.sheet:not(.ltfull):not(.fviewfs), .menu) :is(span, small, p, label, button, input, select, textarea, li, dt, dd, td, th, a, .mhead, .pvnote, .hempty):not(.zb):not(.badge):not(.ybadge):not(.mdot):not(.cnt):not(:is(h1, h2, h3) *) { font-size: calc(16px * var(--ts, 1)) !important; }
+:is(.sheet, .menu) .agrp.fonts b { font-size: calc(30px * var(--ts, 1)) !important; }
+.btnrow .tswatches { grid-template-columns: repeat(6, 1fr); }
+
+/* Liquid Glass slider (Settings): 0% Clear … 100% Tinted — drives the floating buttons and every pop-up */
+body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgb(255 255 255 / calc(0.10 + var(--lg-a, .5) * 0.80)) 0%, rgb(250 250 252 / calc(0.04 + var(--lg-a, .5) * 0.80)) 100%) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"] { --cb-bg: linear-gradient(180deg, rgb(92 92 98 / calc(0.10 + var(--lg-a, .5) * 0.78)) 0%, rgb(52 52 56 / calc(0.06 + var(--lg-a, .5) * 0.78)) 100%) !important; } }
+#fplate, #fnav .pill, .backfab { -webkit-backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9) !important; backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9) !important; }
+/* pop-ups: see-through at Clear, solid at Tinted (always readable: never below 45%) */
+body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) {
+  background: rgb(242 242 247 / calc(0.45 + var(--lg-a, .5) * 0.55)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.8) !important; backdrop-filter: blur(28px) saturate(1.8) !important; }
+body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist, .ccard, .sgroup, .group) { background: rgb(255 255 255 / calc(0.40 + var(--lg-a, .5) * 0.60)) !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { background: rgb(28 28 30 / calc(0.5 + var(--lg-a, .5) * 0.5)) !important; }
+  body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist, .ccard, .sgroup, .group) { background: rgb(58 58 60 / calc(0.4 + var(--lg-a, .5) * 0.6)) !important; } }
+/* floating ‹ Back: its own glass circle above ☰ (on the iPhone, left of the bar) */
+.backfab { display: none; }
+body[data-layout="rail"] .backfab:not([hidden]):not(.off) { display: grid; place-items: center; position: fixed; z-index: 60; width: 50px; height: 50px; padding: 0; border-radius: 25px;
+  background: var(--cb-bg); border: 1px solid var(--cb-line); box-shadow: var(--cb-shadow), var(--cb-shine); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+body[data-layout="rail"] .backfab:active { transform: scale(.94); }
+body.side-open .backfab { display: none !important; }
+.agrp .glassbox .glassrow { margin: 0; padding: 0 16px 12px 50px; }
+.agrp .glassbox .glassrow input { flex: 1; min-width: 0; }
+.agrp .glassbox .zoomrow .gpct { margin-left: auto; padding-right: 4px; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* Settings: one text size, the same as the menus (16px, scaled by Text size) */
+body.on-settings .wrap :is(.ghead, .grow .gl, .grow .gv, .grow small, p.small) { font-size: calc(16px * var(--ts, 1)) !important; }
+/* iPhone search, like the iPhone's own: 🔍 turns the bottom bar into one search field; × brings the buttons back */
+body[data-device="phone"].qs-on:not(#z):not(#z) :is(#fnav, #fplate, .pdnav .pdnav-a, .backfab, #main .hbtn[aria-label="More options"], #main .ftools, #main .chead .dfilter) { visibility: hidden !important; pointer-events: none !important; }
+body[data-device="phone"]:not(#z) #qsearch { left: 16px !important; right: 16px !important; bottom: var(--bb) !important; height: 50px !important; border-radius: 25px !important; translate: none !important; width: auto !important;
+  display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px !important; box-sizing: border-box;
+  background: var(--cb-bg) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow), var(--cb-shine) !important;
+  -webkit-backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9); backdrop-filter: blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.9);
+  animation: qsgrow .22s cubic-bezier(.2,.8,.2,1); transform-origin: right center; }
+body[data-device="phone"] #qsearch .qsin { flex: 1; min-width: 0; font-size: 16px; }
+@keyframes qsgrow { from { clip-path: inset(0 0 0 calc(100% - 50px) round 25px); } to { clip-path: inset(0 0 0 0 round 25px); } }
+@media (prefers-reduced-motion: reduce) { body[data-device="phone"] #qsearch { animation: none; } }
+.glassrange { accent-color: var(--btn, var(--blue)); }
+/* selection tints (side menu selection, counters, chips, today) follow the button colour of the theme */
+.btnrow .tswatches { grid-template-columns: repeat(5, 1fr) !important; row-gap: 10px; }
+/* side menu open: the glass goes with the buttons, in the same frame */
+body.side-open[data-layout="rail"] :is(#fplate, #backfab) { visibility: hidden !important; }
+/* the chosen font and the side-menu selection follow the theme's button colour */
+.agrp .agcard.on, .agrp .agcard.on :is(b, small) { color: var(--btn, var(--blue)) !important; }
+#side .nitem.on { background: color-mix(in srgb, var(--btn, #8a7a66) 18%, transparent) !important; }
+/* every ⋯ menu (project pages too) looks like the Actions pop-up: white glass outline, the same soft shadow, rounder corners */
+body:not(#z) .menu { border: 1px solid rgba(255,255,255,0.6) !important; box-shadow: 0 16px 44px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.06) !important; border-radius: 28px !important; padding: 8px !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .menu { border-color: rgba(255,255,255,0.14) !important; } }
+/* ⋯ menus get the same see-through glass as the Actions pop-up: the page behind dims the same way, and no item starts highlighted */
+body:not(#z) .menu { box-shadow: 0 0 0 100vmax rgba(0,0,0,0.25), 0 16px 44px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.06) !important; }
+body:not(#z) .menu > button:focus:not(:focus-visible):not(:hover) { background: transparent !important; }
+/* pop-up fields: every white box has the same clear outline (the one the customer box shows); typing in one makes it a little darker */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border: 1px solid var(--ink3) !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: var(--ink2) !important; }
+/* pop-up fields: thin sharp white outline (replaces the grey one); a hairline keeps the edge crisp, typing shows a slightly stronger edge */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border: 1px solid #ffffff !important; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12) !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: #ffffff !important; box-shadow: 0 0 0 1px rgba(0,0,0,0.28) !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.55) !important; box-shadow: none !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.9) !important; } }
+/* pop-up fields: sharp dark outline on the left and right, sharp white outline on the top and bottom */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border-style: solid !important; border-width: 1px !important; border-color: #ffffff #3a3a3c !important; box-shadow: none !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: #ffffff #111111 !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.35) rgba(255,255,255,0.85) !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.5) #ffffff !important; } }
+/* pop-up fields like Claude's reply box: white, a crisp hairline all round and a soft lift underneath */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border: 1px solid rgba(0,0,0,0.09) !important; border-radius: 14px !important; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 14px rgba(0,0,0,0.06) !important; background-color: #fff; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(0,0,0,0.2) !important; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.08) !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.12) !important; background-color: #2c2c2e; box-shadow: 0 4px 14px rgba(0,0,0,0.35) !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.3) !important; } }
+/* floating buttons like Claude's: a crisp thin grey hairline, a light soft shadow, no inner shine */
+body[data-layout="rail"]:not(#z) { --cb-line: rgba(0,0,0,0.10) !important; --cb-shadow: 0 2px 10px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04) !important; --cb-shine: 0 0 0 transparent !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z) { --cb-line: rgba(255,255,255,0.14) !important; --cb-shadow: 0 2px 10px rgba(0,0,0,0.35) !important; } }
+/* pop-up fields: crisp, no soft shadow — just a sharp thin grey line all round (like Claude's input boxes) */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border: 1px solid rgba(0,0,0,0.17) !important; box-shadow: none !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(0,0,0,0.3) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.14) !important; box-shadow: none !important; }
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(255,255,255,0.32) !important; } }
+/* every white card and white button in a pop-up: the same crisp thin grey line, no shadow */
+body:not(#z) :is(.sheet, .menu, .cellpop, .gmodal) :is(.agrp, .pvlist, .pvnew, .eplist, .sclose, .btn:not(.primary):not(.danger):not(.link):not(.ghost)) { border: 1px solid rgba(0,0,0,0.17) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) :is(.sheet, .menu, .cellpop, .gmodal) :is(.agrp, .pvlist, .pvnew, .eplist, .sclose, .btn:not(.primary):not(.danger):not(.link):not(.ghost)) { border-color: rgba(255,255,255,0.14) !important; } }
+/* every white card on every page: crisp thin grey line, no soft shadow (matches the pop-up cards) */
+body:not(#z) #main :is(.hcard, .kstrip, .kb, .ccleft, .ccbtn, .ccsel, .vpanel) { border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.hcard, .kstrip, .kb, .ccleft, .ccbtn, .ccsel, .vpanel) { border-color: rgba(255,255,255,0.12) !important; } }
+/* floating buttons and the search bar, made like Claude's: soft off-white, a crisp hairline, the faintest lift */
+body[data-layout="rail"]:not(#z) { --cb-bg: rgb(252 252 250 / calc(0.55 + var(--lg-a, .5) * 0.45)) !important; --cb-line: rgba(0,0,0,0.10) !important; --cb-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.04) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z) { --cb-bg: rgb(44 44 46 / calc(0.6 + var(--lg-a, .5) * 0.4)) !important; --cb-line: rgba(255,255,255,0.12) !important; } }
+body:not(#z) #qsearch { height: 52px !important; border-radius: 26px !important; padding: 0 7px !important; gap: 10px !important; display: flex; align-items: center; animation: none;
+  background: var(--cb-bg) !important; border: 1px solid var(--cb-line) !important; box-shadow: var(--cb-shadow) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.6) !important; backdrop-filter: blur(20px) saturate(1.6) !important; }
+body:not(#z) #qsearch .qsico { flex: none; width: 38px; height: 38px; border-radius: 19px; background: rgba(120,120,128,0.10); display: grid; place-items: center; color: var(--ink); }
+body:not(#z) #qsearch .qsx { width: 38px !important; height: 38px !important; border-radius: 19px !important; background: rgba(120,120,128,0.10) !important; flex: none; }
+body:not(#z) #qsearch .qsin { font-size: 17px; padding: 0 2px; }
+body:not(#z) #qsearch .qsin::placeholder { color: var(--ink3); }
+@media (prefers-color-scheme: dark) { body:not(#z) #qsearch :is(.qsico, .qsx) { background: rgba(255,255,255,0.10) !important; } }
+body:not(#z) #qsearch { background: rgb(252 252 250 / 0.97) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #qsearch { background: rgb(44 44 46 / 0.97) !important; } }
+/* pop-ups made like Claude's menus: soft off-white surface, a crisp hairline, a gentle shadow, big round corners */
+body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) {
+  background: rgb(250 250 248 / calc(0.75 + var(--lg-a, .5) * 0.25)) !important;
+  border: 1px solid rgba(0,0,0,0.08) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4) !important; backdrop-filter: blur(24px) saturate(1.4) !important; }
+body:not(#z) .menu { border-radius: 36px !important; padding: 12px 8px !important; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.25), 0 10px 34px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { box-shadow: 0 10px 34px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .menu > button { min-height: 52px; border-radius: 18px; padding-left: 18px !important; gap: 16px !important; }
+body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist) { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) .menu, body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { background: rgb(38 38 40 / calc(0.8 + var(--lg-a, .5) * 0.2)) !important; border-color: rgba(255,255,255,0.10) !important; }
+  body:not(#z) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist) { background: rgb(52 52 54) !important; } }
+/* thin divider lines between groups in ⋯ menus, inset like Claude's */
+body:not(#z) .menu .sep { display: block !important; height: 1px !important; background: rgba(0,0,0,0.09) !important; margin: 8px 18px !important; border: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .menu .sep { background: rgba(255,255,255,0.10) !important; } }
+body:not(#z) .menu > button:not(:hover):not(:active) { background: transparent !important; }
+body:not(#z) .menu > button > svg { width: 21px !important; height: 21px !important; stroke-width: 1.6; flex: none; }
+/* ECX / ECPAR reference cards: the same crisp thin grey line as the other cards */
+body:not(#z) .refcard { border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .refcard { border-color: rgba(255,255,255,0.12) !important; } }
+/* the remaining cards: Home category tiles, Settings groups, CC choice/answer boxes and notes, iCloud and info cards */
+body:not(#z) #main :is(.ctile, .group, .ccseg, .ccout, .icloud, .ccinfo, .ccref) { border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.ctile, .group, .ccseg, .ccout, .icloud, .ccinfo, .ccref) { border-color: rgba(255,255,255,0.12) !important; } }
+body:not(#z) #main .ccinfo.amber { border-color: rgba(186,117,23,0.35) !important; }
+/* floating things keep the crisp line AND a soft shadow round it, so they read as floating:
+   floating buttons, the search bar, pop-ups, the side menu, the small edit boxes and toasts */
+body[data-layout="rail"]:not(#z) { --cb-shadow: 0 0 0 0.5px rgba(0,0,0,0.02), 0 4px 14px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) #qsearch { box-shadow: 0 4px 16px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) :is(.cellpop, .gmodal, .toast) { border: 1px solid rgba(0,0,0,0.08) !important; box-shadow: 0 8px 28px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) #side { border: 1px solid rgba(0,0,0,0.08) !important; box-shadow: 0 12px 36px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .sheet-back .sheet:not(.ltfull):not(.fviewfs) { box-shadow: 0 12px 38px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.05) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) :is(.cellpop, .gmodal, .toast, #side) { border-color: rgba(255,255,255,0.10) !important; } }
+/* attachment viewer: uses the whole height, top to bottom (same small gap above and below) */
+body[data-layout="rail"]:not(#z) .sheet-back:has(.sheet .fview) { padding-top: max(12px, env(safe-area-inset-top)) !important; }
+body[data-layout="rail"]:not(#z) .sheet-back .sheet:has(.fview):not(.fviewfs) { max-height: 100% !important; height: 100% !important; margin-top: 0 !important; }
+body[data-layout="rail"]:not(#z) .sheet:has(.fview):not(.fviewfs) .fview { flex: 1; min-height: 0; }
+/* fewer lines: only the outer cards keep the crisp line; everything inside a card (section cards, boxes, switches,
+   small buttons, chips, tiles, notes) goes without, standing out by its fill instead */
+body:not(#z) #main :is(.hcard, .kstrip, .group, .vpanel, .ccleft) :is(.ccsec, .ccsel, .ccseg, .ccinp, .ccout, .ccref, .ccapl-add, .btn, .ctile, .dchip, .tperiod, .cseg, .cgrid, .cviews, .tbadge, .clock, .ccbtn, .kb, .icloud, .ccinfo, input, select, textarea) {
+  border-color: transparent !important; box-shadow: none !important; }
+body:not(#z) #main :is(.hcard, .ccleft) .ccref { background: rgba(250,238,218,0.7) !important; }
+/* one outline per titled group: the rows inside a group have no lines between them */
+body:not(#z) #main .group .grow { border-bottom: 0 !important; border-top: 0 !important; }
+/* side menu selection: a crisp thin line round the highlight */
+body:not(#z) #side .nitem.on { border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #side .nitem.on { border-color: rgba(255,255,255,0.14) !important; } }
+body:not(#z) #side .nitem { border: 1px solid transparent; }
+/* cover photos: a crisp thin line round the edge and a soft shadow underneath, so they float */
+body[data-layout="rail"]:not(#z) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) { border: 1px solid rgba(0,0,0,0.10) !important; box-shadow: 0 8px 24px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.05) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) { border-color: rgba(255,255,255,0.12) !important; box-shadow: 0 8px 24px rgba(0,0,0,0.4) !important; } }
+/* the bigger cards float: a soft shadow underneath the crisp line */
+body:not(#z) #main :is(.hcard, .group, .vpanel, .kstrip .kb, .kstrip:not(:has(.kb))) { box-shadow: 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04) !important; }
+body:not(#z) #main :is(.hcard, .group, .vpanel) :is(.hcard, .group, .vpanel, .kb) { box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.hcard, .group, .vpanel, .kstrip .kb, .kstrip:not(:has(.kb))) { box-shadow: 0 6px 20px rgba(0,0,0,0.35) !important; } }
+body:not(#z) #main .kb:not(:is(.hcard, .group, .vpanel) .kb) { box-shadow: 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kb:not(:is(.hcard, .group, .vpanel) .kb) { box-shadow: 0 6px 20px rgba(0,0,0,0.35) !important; } }
+body:not(#z) #main :is(.ccleft, .icloud) { box-shadow: 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.ccleft, .icloud) { box-shadow: 0 6px 20px rgba(0,0,0,0.35) !important; } }
+/* the cover's light fade follows the cover's round corners (it showed as a square box behind the cover) */
+body:not(#z) :is(.fhead, .hero, .vhead)::after, body:not(#z) :is(.fhead, .hero, .vhead)::before { border-radius: inherit !important; }
+/* Open buttons in the tables: crisp thin line and a soft shadow underneath */
+body:not(#z) #main .copen { background: #fff !important; border: 1px solid rgba(0,0,0,0.12) !important; box-shadow: 0 2px 6px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .copen { background: rgb(52 52 54) !important; border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 2px 6px rgba(0,0,0,0.35) !important; } }
+/* pop-up footers: no Close button (tap outside to close); the main button spans the full width */
+body:not(#z) .sheet .sacts > .sclose { display: none !important; }
+body:not(#z) .sheet .sacts > :not(.sclose) { flex: 1 1 auto !important; width: 100% !important; max-width: none !important; }
+body:not(#z) .sheet .sacts:not(:has(> :not(.sclose))) { display: none !important; }
+/* pop-up main buttons: pill shape, fully rounded at the left and right */
+body:not(#z) .sheet :is(.sacts > *, .btn.primary, .btn.danger) { border-radius: 999px !important; }
+/* Remark, Scheme of Supply and the other wide text boxes in cards: plain white boxes you can type in (no line) */
+body:not(#z) #main .kvwide .kvv .val.fv { background: #ffffff !important; border: 0 !important; box-shadow: none !important; border-radius: 14px !important; min-height: 64px; }
+body:not(#z) #main .kvwide .kvv .val.fv.empty { color: var(--ink3); }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kvwide .kvv .val.fv { background: rgb(44 44 46) !important; } }
+/* CC calculator: every box you can type in or pick from is a plain white box (no line); read-only answers stay grey */
+body:not(#z) #main :is(.ccleft, .ccgrid, .hcard) :is(.ccsel, .ccinp, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background: #ffffff !important; border-color: transparent !important; box-shadow: none !important; border-radius: 12px !important; }
+body:not(#z) #main :is(.ccleft, .ccgrid, .hcard) .ccinp :is(input, select) { background: transparent !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main :is(.ccleft, .ccgrid, .hcard) :is(.ccsel, .ccinp, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background: rgb(44 44 46) !important; } }
+/* Long Text: the Copy button gets the crisp thin line */
+body:not(#z) .sheet.ltfull :is(.ccsave, .ltacts, .sacts, footer) .btn:not(.primary):not(.ltclose), body:not(#z) .sheet.ltfull .btn[aria-label^="Copy"], body:not(#z) .sheet.ltfull button:is([title^="Copy"]) { border: 1px solid rgba(0,0,0,0.14) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .sheet.ltfull .btn:not(.primary):not(.ltclose) { border-color: rgba(255,255,255,0.14) !important; } }
+body:not(#z) .sheet.ltfull .ccbtn:not(.primary):not(.ltclose) { border: 1px solid rgba(0,0,0,0.16) !important; box-shadow: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) .sheet.ltfull .ccbtn:not(.primary):not(.ltclose) { border-color: rgba(255,255,255,0.16) !important; } }
+/* Long Text: Source of Fund / Route / Approval cards get a crisp thin line in their own colour */
+body:not(#z) .ltsof { border: 1px solid currentColor !important; border-color: color-mix(in srgb, currentColor 32%, transparent) !important; box-shadow: none !important; }
+/* every white box you type in inside a pop-up (and the small edit box over a table cell): crisp thin line + soft shadow underneath */
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) {
+  border: 1px solid rgba(0,0,0,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04) !important; }
+body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus { border-color: rgba(0,0,0,0.3) !important; box-shadow: 0 3px 12px rgba(0,0,0,0.09), 0 1px 2px rgba(0,0,0,0.05) !important; }
+body:not(#z) .cellpop { border: 1px solid rgba(0,0,0,0.14) !important; box-shadow: 0 6px 20px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.05) !important; }
+body:not(#z) .cellpop :is(input, textarea) { box-shadow: none !important; border-color: transparent !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field) { border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.35) !important; }
+  body:not(#z) .cellpop { border-color: rgba(255,255,255,0.14) !important; } }
+/* status / priority pills: text centred top-to-bottom whatever the font or text size */
+body:not(#z) .hp { height: auto !important; min-height: 22px; padding: 3px 10px !important; line-height: 1.2 !important; align-items: center !important; box-sizing: border-box; vertical-align: middle; }
+body:not(#z) .hp.dot i { align-self: center; }
+/* centre by the letters themselves (iOS mono/serif fonts carry extra space above) */
+@supports (text-box: trim-both cap alphabetic) {
+  body:not(#z) :is(.hp, .badge, .tbadge, .cnt, .hcount, .nbadge) { text-box: trim-both cap alphabetic; padding-top: 6px !important; padding-bottom: 6px !important; min-height: 0; }
+}
+/* project pages (Overview, Site Survey, ECX, ECPAR): every value you can tap to type in is a plain white box, like the CC calculator */
+body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: #ffffff !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 8px 12px !important; min-height: 40px; display: flex; align-items: center; width: 100%; box-sizing: border-box; text-align: left; }
+body:not(#z) #main .kvwide .kvv .val.fv { min-height: 64px; align-items: flex-start; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: rgb(44 44 46) !important; } }
+/* these cards are white, so the type-in boxes use a soft grey fill to stand out (no line) */
+body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: rgba(120,120,128,0.09) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background: rgba(255,255,255,0.07) !important; } }
+/* every tap-to-type value on project pages gets the same soft grey box (incl. property values and links) */
+body:not(#z) #main .kv .kvv :is(.props.pv > .val) { background: rgba(120,120,128,0.09) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 8px 12px !important; min-height: 40px; display: flex; align-items: center; width: 100%; box-sizing: border-box; text-align: left; }
+body:not(#z) #main .kv .kvv .urlrow { display: flex; width: 100%; }
+body:not(#z) #main .kv .kvv .props.pv { width: 100%; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv :is(.props.pv > .val) { background: rgba(255,255,255,0.07) !important; } }
+/* with boxes, the lines between rows are no longer needed */
+body:not(#z) #main .hcard .kv { border-bottom: 0 !important; border-top: 0 !important; }
+body:not(#z) #main .kv .kvv .urlrow { background: rgba(120,120,128,0.09) !important; border-radius: 12px !important; min-height: 40px; align-items: center; padding: 0 12px !important; box-sizing: border-box; }
+body:not(#z) #main .kv .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; padding: 0 !important; min-height: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .kv .kvv .urlrow { background: rgba(255,255,255,0.07) !important; } }
+body:not(#z):not(#y) #main .kv .kvv .urlrow { display: flex !important; align-items: center !important; margin-left: -6px; width: calc(100% + 0px); }
+body:not(#z):not(#y) #main .kv .kvv .urlrow > .val.uedit { background: transparent !important; }
+body:not(#z) #main .hcard .kv { padding-top: 4px !important; padding-bottom: 4px !important; }
+body:not(#z):not(#y) #main .kv .kvv .urlrow { padding: 8px 12px !important; }
+/* floating look (crisp line + soft shadow) for: ECX/ECPAR reference cards at the top, the side-menu selection,
+   the chosen option in switches, the Add / Not required / Undo buttons, and the Long Text SOF / Route / Approval cards */
+body:not(#z) .refcard, body:not(#z) #side .nitem.on, body:not(#z) #main .ccseg > button.on, body:not(#z) #main .ccmiss .link.sm, body:not(#z) #main :is(.ccline, .ccmiss, .ccrow) > .link.sm, body:not(#z) .ltsof {
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05) !important; }
+body:not(#z) .refcard, body:not(#z) #side .nitem.on, body:not(#z) #main .ccseg > button.on { border: 1px solid rgba(0,0,0,0.13) !important; }
+body:not(#z) #main button.link.sm:is(:not(.x)) { }
+@media (prefers-color-scheme: dark) { body:not(#z) :is(.refcard, #side .nitem.on, #main .ccseg > button.on, .ltsof) { box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important; } body:not(#z) :is(.refcard, #side .nitem.on, #main .ccseg > button.on) { border-color: rgba(255,255,255,0.14) !important; } }
+/* Meter Fee etc.: Add / Not required… / Undo become small floating white buttons */
+body:not(#z) #main .ccpi .link.sm { background: #fff !important; border: 1px solid rgba(0,0,0,0.13) !important; border-radius: 999px !important; padding: 5px 12px !important; box-shadow: 0 3px 10px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05) !important; margin-left: 6px; white-space: nowrap; text-decoration: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .ccpi .link.sm { background: rgb(52 52 54) !important; border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important; } }
+/* project tabs match the CC calculator: soft tinted card, white boxes you type in */
+body:not(#z) #main .hcard.pcard { background: color-mix(in srgb, var(--cream) 35%, var(--bg)) !important; }
+body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .props.pv > .val),
+body:not(#z):not(#y) #main .kv .kvv .urlrow { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) #main .kv .kvv :is(.val.fv, .ebtn, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .props.pv > .val),
+  body:not(#z):not(#y) #main .kv .kvv .urlrow { background: rgb(44 44 46) !important; } }
+/* pick-from-a-list values (shown as a coloured chip) sit on the card without a white box */
+body:not(#z):not(#y) #main .kv .kvv :is(.val, .props.pv > .val):has(:is(.tag, .hp, .badge)) { background: transparent !important; box-shadow: none !important; padding-left: 0 !important; }
+
+/* ===== project tabs (Overview, Site Survey, ECX, ECPAR…): grouped list like iPhone Settings =====
+   one white card per section; label on the left, value on the right; thin inset lines between rows; empty shows "Add" */
+body:not(#z) #main .hcard.pcard { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) { body:not(#z) #main .hcard.pcard { background: rgb(28 28 30) !important; } }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) { padding-top: 10px !important; padding-bottom: 10px !important; border-bottom: 0.5px solid rgba(60,60,67,0.18) !important; align-items: center; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide):last-child, body:not(#z):not(#y) #main .hcard .kv:not(.kvwide):has(+ :not(.kv)) { border-bottom: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) { border-bottom-color: rgba(255,255,255,0.12) !important; } }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv :is(.val.fv, .ebtn, .props.pv > .val, .val) {
+  background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 2px 0 !important; min-height: 0 !important; justify-content: flex-end !important; text-align: right !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv { justify-content: flex-end; text-align: right; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .props.pv { justify-items: end; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .urlrow { background: transparent !important; padding: 2px 0 !important; min-height: 0 !important; margin-left: 0 !important; justify-content: flex-end; }
+/* empty value: a faint "Add" */
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .val.empty { font-size: 0 !important; color: transparent !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .val.empty > * { display: none !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .val.empty::after { content: 'Add'; font-size: calc(16px * var(--ts, 1)); color: var(--ink3); }
+/* long text (Remark, Scheme of Supply) keeps a full-width typing box under its label */
+body:not(#z):not(#y) #main .hcard .kvwide .kvv .val.fv { background: rgba(120,120,128,0.08) !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y) #main .hcard .kvwide .kvv .val.fv { background: rgba(255,255,255,0.07) !important; } }
+/* keep right-aligned values clear of the floating button column on narrow screens */
+@media (max-width: 700px) { body[data-layout="rail"]:not([data-device="phone"]):not(#z) #main .hcard .kv:not(.kvwide) .kvv { padding-right: 46px !important; } }
+body:not(#z):not(#y) #main .hcard .kv .kvv .urlrow .ulwrap { text-align: left !important; }
+body:not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv .urlrow { padding: 8px 0 !important; }
+/* Charge Breakdown quantity boxes: white boxes you type in, like the rest of the calculator */
+body:not(#z):not(#y) #main :is(.ccnum, .ccnum.q, .ccqur .tbox, .ccqur [contenteditable]) { background: #ffffff !important; border-color: transparent !important; box-shadow: none !important; border-radius: 10px !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y) #main :is(.ccnum, .ccnum.q, .ccqur .tbox) { background: rgb(44 44 46) !important; } }
+/* fewer lines: rows in the grouped list are separated by space only */
+body:not(#z):not(#y):not(#x) #main .hcard .kv { border-top: 0 !important; border-bottom: 0 !important; }
+body:not(#z):not(#y):not(#x) #main .hcard .kv:not(.kvwide) { padding-top: 9px !important; padding-bottom: 9px !important; }
+body:not(#z):not(#y):not(#x) #main .hcard :is(.hsep, hr) { display: none !important; }
+body:not(#z):not(#y):not(#x) #main .hcard h3.ph { border-top: 0 !important; }
+@media (max-width: 700px) { body[data-layout="rail"]:not([data-device="phone"]):not(#z):not(#y) #main .hcard .kv:not(.kvwide) .kvv:has(> .props.pv) { padding-right: 34px !important; } }
+/* thin separator lines between rows are back (inset, very light) */
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) { border-bottom: 0.5px solid rgba(60,60,67,0.16) !important; }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide):last-child, body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide):has(+ :not(.kv)) { border-bottom: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) { border-bottom-color: rgba(255,255,255,0.12) !important; } }
+/* theme: the page underneath is white; the big cards take the theme's colour */
+@media (prefers-color-scheme: light) {
+  html, body, body #app, body #main, body .wrap { background-color: #ffffff !important; }
+  body:not(#z):not(#y):not(#x):not(#w) #main :is(.hcard, .group, .vpanel, .ccleft, .icloud, .kb:not(:is(.hcard, .group, .vpanel) .kb), .kstrip:not(:has(.kb))) { background: var(--card-tint, #F4F4F6) !important; }
+}
+/* grouped list on tinted cards: every value you can type in gets a compact white box (chips and read-only values stay plain) */
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow {
+  background: #ffffff !important; border-radius: 10px !important; padding: 7px 12px !important; min-height: 38px !important; box-sizing: border-box; width: 100%; }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; padding: 0 !important; min-height: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kvwide .kvv .val.fv { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+  body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow { background: rgb(44 44 46) !important; } }
+body:not(#z):not(#y):not(#x):not(#w) #main .hcard .kv:not(.kvwide) .kvv .urlrow { margin-left: -6px !important; }
+/* cover photos: a sharper edge (stronger hairline drawn on top), shadow kept underneath only */
+body[data-layout="rail"]:not(#z):not(#y) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) {
+  border: 0 !important; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16), 0 10px 18px -8px rgba(0,0,0,0.18) !important; }
+body[data-layout="rail"]:not(#z):not(#y) #main :is(.hero, .fhead)::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16); }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z):not(#y) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16), 0 10px 18px -8px rgba(0,0,0,0.5) !important; } }
+/* cover photos: exactly the same crisp line and soft shadow as the other big cards */
+body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) {
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12), 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04) !important; }
+body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero, .fhead)::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12) !important; }
+@media (prefers-color-scheme: dark) { body[data-layout="rail"]:not(#z):not(#y):not(#x) #main :is(.hero > .cover, .fhead > .fcover, .wrap > .cover, .cover.default, .fcover) { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 6px 20px rgba(0,0,0,0.35) !important; } }
+
+/* ===== Theme layout B: the page is the theme colour, big cards are white, card titles take the theme colour ===== */
+@media (prefers-color-scheme: light) {
+  html, body, body #app, body #main, body .wrap { background-color: var(--card-tint, #F2F2F7) !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main :is(.hcard, .group, .vpanel, .ccleft, .icloud, .kb:not(:is(.hcard, .group, .vpanel) .kb), .kstrip:not(:has(.kb))) { background: #ffffff !important; }
+  /* boxes you type in: a very light shade of the theme so they show on the white card */
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .hcard .kv:not(.kvwide) .kvv .urlrow { background: color-mix(in srgb, var(--btn, #3D8BD9) 7%, #ffffff) !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .hcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; }
+  /* CC calculator: sections a light theme shade, boxes white on them */
+  body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .ccsec { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; }
+}
+/* card titles in the theme colour */
+body:not(#z) #main :is(.hcard, .ccleft, .vpanel, .group) :is(.chead h2, h3.ph, .ccbh h2, > h2, .ccsh) ,
+body:not(#z) #main :is(.chead h2, .ccleft h2, .ccbh h2), body:not(#z) #main .hcard h3.ph,
+body:not(#z) #main .wrap > .ghead { color: var(--btn, #3D8BD9) !important; }
+body:not(#z) #main :is(.chead h2, .ccleft h2, .ccbh h2, .hcard h3.ph) svg { color: var(--btn, #3D8BD9) !important; }
+/* project tabs use the Connection Charge section look: a light theme shade card with white boxes to type in */
+@media (prefers-color-scheme: light) {
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow { background: #ffffff !important; }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { background: transparent !important; }
+}
+/* project tabs exactly like the Connection Charge sections: no lines between rows, boxes full width with text from the left */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv { border-top: 0 !important; border-bottom: 0 !important; padding-top: 5px !important; padding-bottom: 5px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv { justify-content: flex-start !important; text-align: left !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv :is(.val.fv, .props.pv > .val, .val) { justify-content: flex-start !important; text-align: left !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .props.pv { justify-items: stretch !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow { justify-content: flex-start !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .val.empty::after { content: 'Add…'; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .val.fv, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .hcard.pcard .kv:not(.kvwide) .kvv .urlrow { min-height: 44px !important; border-radius: 14px !important; padding-left: 14px !important; }
+/* project tabs exactly like Connection Charge: one white card holds the tab; the sections inside are soft theme-shade panels (no line, no shadow) with white boxes */
+body:not(#z) #main .wrap > .pbody { background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 28px; padding: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04); box-sizing: border-box; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.hcard, .hcard.pcard) { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; border: 0 !important; box-shadow: none !important; border-radius: 20px !important; }
+body:not(#z) #main .pbody .hcard + .hcard, body:not(#z) #main .pbody :is(.pdgrid, .tabstack, .xlist, .pside) { gap: 10px; }
+@media (prefers-color-scheme: dark) {
+  body:not(#z) #main .wrap > .pbody { background: rgb(28 28 30); border-color: rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.hcard, .hcard.pcard) { background: rgb(44 44 46) !important; } }
+/* CC tab: the calculator already is the white card, so it blends into the tab card instead of nesting */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.ccleft, .ccleft.hcard) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .ccgrid .hcard:not(.ccleft) { background: color-mix(in srgb, var(--btn, #3D8BD9) 6%, #ffffff) !important; }
+/* project tab boxes sized exactly like the calculator's: full width to the panel edge, radius 12, same panel padding */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv { padding-right: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody :is(.hcard, .hcard.pcard) { padding: 10px 12px !important; border-radius: 14px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag, .hp, .badge))),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv .urlrow { border-radius: 12px !important; min-height: 40px !important; padding: 6px 10px !important; margin-left: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv .urlrow > :is(.val, .ulwrap) { padding: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) > .kvv { margin-left: -5px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) > .kvv { margin-right: 5px !important; }
+/* project tab rows match the calculator: no icons before labels, dark labels, values 13.5px regular, empty "Add…" in the calculator's light grey */
+body:not(#z) #main .pbody .hcard .kv .kl { color: var(--ink) !important; gap: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val, .ulink) { font-size: calc(13.5px * var(--ts, 1)) !important; font-weight: 400 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .pbody .hcard .kv:not(.kvwide) .kvv .val.empty::after { font-size: calc(13.5px * var(--ts, 1)) !important; color: rgb(155, 154, 151) !important; content: 'Add…'; }
+/* section titles match CC calculator title */
+body:not(#z):not(#y) #main .pbody h3.ph{font-size:18px!important;font-weight:650!important;letter-spacing:-.3px!important;color:var(--btn,#3D8BD9)!important;gap:8px}
+/* title sits on the white card above its shaded panel, like the CC calculator */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard):has(> :is(h3.ph,.phbar)){background:transparent!important;position:relative;isolation:isolate;padding:0 12px 10px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard):has(> :is(h3.ph,.phbar))::before{content:'';position:absolute;inset:var(--ttlh,52px) 0 0 0;background:color-mix(in srgb,var(--btn,#3D8BD9) 6%,#fff);border-radius:14px;z-index:-1;pointer-events:none}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > :is(h3.ph,.phbar){margin:0 -12px 10px!important;padding:4px 2px 10px!important;min-height:52px;box-sizing:border-box;background:transparent!important;display:flex!important;align-items:center!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > .phbar h3.ph{margin:0!important;padding:0!important;line-height:24px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > h3.ph{line-height:24px!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard):has(> :is(h3.ph,.phbar))::before{background:rgb(44 44 46)} }
+/* title icon in a tile, like the CC calculator header */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph > svg{display:block!important;flex:none;box-sizing:content-box;width:20px!important;height:20px!important;padding:11px;border-radius:12px;background:var(--cream);color:var(--ink);margin-right:4px}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody :is(.hcard,.hcard.pcard) > :is(h3.ph,.phbar){padding:0 2px 8px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph{display:flex!important;align-items:center!important;gap:8px}
+/* selected segment is white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main :is(.ccseg,.seg,.cseg) > button.on{background:#fff!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main :is(.ccseg,.seg,.cseg) > button.on{background:rgb(72 72 74)!important} }
+/* reference cards in the project header are white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .refcard{background:#fff!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .refcard{background:rgb(44 44 46)!important} }
+/* long customer names wrap inside their column instead of running into the Applicant ID */
+body:not(#z):not(#y) #main .aplr > .aplname > span{min-width:0!important;max-width:100%;overflow-wrap:anywhere!important}
+body:not(#z):not(#y):not(#x) #main .pbody .kl{gap:7px!important} body:not(#z):not(#y):not(#x) #main .pbody .kl > svg{flex:none}
+/* Due Today / focus pages: the filter chips stay on one row (slide sideways if they don't fit) */
+body:not(#z):not(#y):not(#x) #main .fbar .dchips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}
+body:not(#z):not(#y):not(#x) #main .fbar .dchips::-webkit-scrollbar{display:none}
+body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{flex:none;white-space:nowrap}
+/* file chips in Documents are white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody .fchip .tag{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 6px rgba(0,0,0,.05)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody .fchip .tag{background:rgb(58 58 60)!important;border-color:rgba(255,255,255,.12)!important} }
+/* card titles stay on one line; the status beside them too */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph{white-space:nowrap}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .pbody h3.ph > .val.fv{white-space:nowrap;flex:none}
+/* Due Today chips: a little tighter so all three fit on a phone */
+@media (max-width:520px){ body:not(#z):not(#y):not(#x) #main .fbar .dchips{gap:4px!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{padding:0 8px!important;gap:4px!important} }
+@media (max-width:520px){ body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{padding:0 7px!important;font-size:calc(12.5px * var(--ts, 1))!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip .dcount{margin-left:0!important;padding:0 5px!important;min-width:0!important} }
+/* attachment viewer: background follows the theme, buttons are white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview){background:color-mix(in srgb,var(--btn,#3D8BD9) 12%,#fff)!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview) :is(.shead,.sbody,.sfoot,.pdfview,.pdfbar,.pdfzoom){background:transparent!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview) .fview-bar .btn{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 8px rgba(0,0,0,.06)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview){background:color-mix(in srgb,var(--btn,#3D8BD9) 14%,rgb(28 28 30))!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) .sheet:has(.fview) .fview-bar .btn{background:rgb(58 58 60)!important;border-color:rgba(255,255,255,.12)!important} }
+/* Rejected ECPAR: Archive sits beside Overdue; Paste email goes to the right end */
+body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip.ecarchip{margin-left:0!important}
+body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip.ecpaste{margin-left:auto!important}
+@media (max-width:440px){ body:not(#z):not(#y):not(#x) #main .fbar .dchips{gap:3px!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip{padding:0 6px!important;gap:3px!important;font-size:calc(12px * var(--ts, 1))!important} body:not(#z):not(#y):not(#x) #main .fbar .dchips > .dchip > svg{width:13px;height:13px} }
+/* Reports on a phone: header filters wrap onto their own lines instead of running off the cover */
+@media (max-width:600px){
+  body:not(#z):not(#y):not(#x) #main .vhead .vtools{flex-wrap:wrap!important;overflow:visible!important;row-gap:8px}
+  body:not(#z):not(#y):not(#x) #main .vhead .vtools > *{max-width:100%}
+  /* Project Details: the All / Within / > 7 Days switch gets its own full-width row under the title */
+  body:not(#z):not(#y):not(#x) #main .vtable .chead{flex-wrap:wrap!important}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth{flex:1 1 100%!important;order:9;margin:6px 0 0!important;justify-content:stretch!important;min-width:0}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;width:100%!important;margin:0!important}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg > .cseg{min-width:0;padding:0 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center}
+}
+@media (max-width:600px){
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg{grid-auto-columns:auto!important;justify-content:start;width:auto!important;max-width:100%}
+  body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg > .cseg{overflow:visible;text-overflow:clip;padding:0 9px!important;font-size:calc(12.5px * var(--ts, 1))!important}
+}
+@media (max-width:600px){ body:not(#z):not(#y):not(#x) #main .vtable .chead > .vth > .vseg{overflow-x:auto;scrollbar-width:none} }
+@media (max-width:600px){ body:not(#z):not(#y):not(#x):not(#w) #main .vtable .chead > .vth > .vseg{display:flex!important;flex-wrap:nowrap!important} body:not(#z):not(#y):not(#x):not(#w) #main .vtable .chead > .vth > .vseg > .cseg{flex:none!important;width:auto!important;max-width:none!important} }
+/* less colour: sections inside the big white card are white too; the boxes you type in get a thin line instead */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.hcard,.hcard.pcard), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid .hcard:not(.ccleft){background:#fff!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.hcard,.hcard.pcard)::before{background:transparent!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag,.hp,.badge))),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv .urlrow,
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea){background:#fff!important;border:1px solid rgba(0,0,0,.14)!important;box-shadow:none!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv .urlrow > :is(.val,.ulwrap){border:0!important}
+@media (prefers-color-scheme: dark){
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.hcard,.hcard.pcard), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid .hcard:not(.ccleft){background:rgb(28 28 30)!important}
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag,.hp,.badge))), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hcard .kv .kvv .urlrow, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccgrid :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea){background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important}
+}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.ccsec,.ccsec.ccload){background:#fff!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec :is(.ccsel, label.ccinp, .tbox.ccnum, .ccout, .ccapl-add){background:#fff!important;border:1px solid rgba(0,0,0,.14)!important;box-shadow:none!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec label.ccinp :is(input, .tbox), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec label.ccinp .tbox.ccnum{border:0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccseg{background:rgba(120,120,128,.10)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody :is(.ccsec,.ccsec.ccload){background:rgb(28 28 30)!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .ccsec :is(.ccsel, label.ccinp, .tbox.ccnum, .ccout, .ccapl-add){background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important} }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .pbody .hempty{background:transparent!important}
+/* tables inside the big white cards: plain white rows, no theme tint */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main :is(.hrow, .hrow.hhd, .frow, .frow.fhd, .c-chk, .fc-chk){background:#fff!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main :is(.hrow, .frow) .refcard{border:1px solid rgba(0,0,0,.14)!important;box-shadow:none!important;background:#fff!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main :is(.hrow, .hrow.hhd, .frow, .frow.fhd, .c-chk, .fc-chk){background:rgb(28 28 30)!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main :is(.hrow, .frow) .refcard{background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important} }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main :is(.rrow, .rrow.rhd){background:#fff!important}
+/* each titled section is its own floating white card (not one big combined card) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .wrap > .pbody{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody :is(.hcard,.hcard.pcard), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody .ccsec{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 6px 20px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04)!important;border-radius:24px!important;padding:12px 14px!important;margin-bottom:12px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody :is(.hcard,.hcard.pcard):has(> :is(h3.ph,.phbar)){padding:12px 14px 12px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody :is(.hcard,.hcard.pcard) > :is(h3.ph,.phbar){margin:0 0 8px!important;padding:0!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main :is(.rrow, .rrow.rhd){background:rgb(28 28 30)!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody :is(.hcard,.hcard.pcard), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody .ccsec{background:rgb(28 28 30)!important;border-color:rgba(255,255,255,.12)!important} }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody .cchwrap{background:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 6px 20px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);border-radius:24px;padding:12px 14px;margin-bottom:12px}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody .cchwrap > .ccref{margin-bottom:0!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) #main .pbody .cchwrap{background:rgb(28 28 30);border-color:rgba(255,255,255,.12)} }
+/* boxes you type in: soft light grey, no line (inside white cards and tables) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag,.hp,.badge))),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .hcard .kv .kvv .urlrow,
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .ccgrid :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .ccsec :is(.ccsel, label.ccinp, .tbox.ccnum, .ccout),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main :is(.hrow, .frow) .refcard{background:rgba(120,120,128,.08)!important;border:0!important;box-shadow:none!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .ccsec label.ccinp :is(input, .tbox, .tbox.ccnum){background:transparent!important}
+@media (prefers-color-scheme: dark){
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .hcard .kv .kvv :is(.val.fv, .props.pv > .val):not(:has(:is(.tag,.hp,.badge))), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .hcard .kv .kvv .urlrow, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .ccgrid :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main .pbody .ccsec :is(.ccsel, label.ccinp, .tbox.ccnum, .ccout), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #main :is(.hrow, .frow) .refcard{background:rgba(255,255,255,.08)!important}
+}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main .pbody .hcard .kv .kvv .urlrow :is(.val, .val.fv, .ulwrap, .ulink){background:transparent!important}
+/* pop-ups use the same colour as the cards: white (Liquid Glass still sets how see-through); groups inside are soft grey like the type-in boxes */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) .menu, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) .sheet-back .sheet:not(.ltfull):not(.fviewfs), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) .sheet:has(.fview){background:rgb(255 255 255 / calc(0.55 + var(--lg-a, .5) * 0.45))!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist, .ccard, .sgroup, .group){background:rgba(120,120,128,.08)!important}
+@media (prefers-color-scheme: dark){
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) .menu, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) .sheet-back .sheet:not(.ltfull):not(.fviewfs), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) .sheet:has(.fview){background:rgb(28 28 30 / calc(0.55 + var(--lg-a, .5) * 0.45))!important}
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p) :is(.menu, .sheet) :is(.agrp, .eplist, .pvlist, .ccard, .sgroup, .group){background:rgba(255,255,255,.08)!important}
+}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .menu, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet-back .sheet:not(.ltfull):not(.fviewfs), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet:has(.fview){background:rgb(255 255 255 / calc(0.8 + var(--lg-a, .5) * 0.2))!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select){background:rgba(120,120,128,.08)!important;border:0!important;box-shadow:none!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .menu, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet-back .sheet:not(.ltfull):not(.fviewfs), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet:has(.fview){background:rgb(28 28 30 / calc(0.8 + var(--lg-a, .5) * 0.2))!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select){background:rgba(255,255,255,.08)!important} }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.cellpop, .gmodal){background:rgb(255 255 255 / calc(0.8 + var(--lg-a, .5) * 0.2))!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field){background:rgba(120,120,128,.08)!important;border:0!important;box-shadow:none!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .cellpop, .gmodal, .menu) :is(input, select, textarea, .field):focus{background:rgba(120,120,128,.12)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.cellpop, .gmodal){background:rgb(28 28 30 / calc(0.8 + var(--lg-a, .5) * 0.2))!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .field){background:rgba(255,255,255,.08)!important} }
+/* smaller pop-ups (same text size): narrower, shorter rows and boxes, tighter spacing */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet-back .sheet:not(.ltfull):not(.fviewfs):not(:has(.fview)){max-width:min(340px, calc(100vw - 40px))!important;margin-left:auto!important;margin-right:auto!important;padding:6px 12px 12px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet-back.float .sheet:not(.ltfull):not(.fviewfs):not(:has(.fview)){padding:10px 12px 0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .menu) .arow{min-height:42px!important;height:auto!important;padding:0 14px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .menu) :is(.agrp, .eplist, .pvlist, .sgroup, .group){margin-bottom:8px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .cellpop, .gmodal, .menu) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, .field){min-height:38px!important;padding-top:6px!important;padding-bottom:6px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet > header{min-height:34px!important;padding:2px 0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .menu{min-width:0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .menu :is(.mi, button.mitem, .mrow){min-height:40px!important;padding-top:0!important;padding-bottom:0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .menu) .arow > span:first-of-type{white-space:nowrap}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .menu) .arow .zb{min-width:32px!important;width:32px!important;height:32px!important;padding:0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .menu) .arow:has(.zb){gap:8px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .menu) .arow .zpct{min-width:44px;text-align:center}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) :is(.sheet, .cellpop, .gmodal) .tbox.field{min-height:38px!important;padding-top:6px!important;padding-bottom:6px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .sheet .sacts :is(.btn, button){min-height:42px!important;height:42px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .zoomrow{gap:6px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .zoomrow > span{white-space:nowrap;flex:1 1 auto;min-width:0}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .zoomrow .zb{min-width:32px!important;width:32px!important;height:32px!important;padding:0!important;flex:none}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) .zoomrow .zpct{min-width:44px;text-align:center;flex:none}
+/* side menu (☰) matches the other pop-ups: white like the cards */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #side{background:rgb(255 255 255 / calc(0.8 + var(--lg-a, .5) * 0.2))!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o) #side{background:rgb(28 28 30 / calc(0.8 + var(--lg-a, .5) * 0.2))!important} }
+/* every pop-up is the same white as the cards (almost solid, so the dim page behind can't grey it) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) :is(.menu, .sheet-back .sheet:not(.ltfull):not(.fviewfs), .sheet:has(.fview), #side, .cellpop, .gmodal){background:rgb(255 255 255 / calc(0.94 + var(--lg-a, .5) * 0.06))!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) :is(.menu, .sheet-back .sheet:not(.ltfull):not(.fviewfs), .sheet:has(.fview), #side, .cellpop, .gmodal){background:rgb(28 28 30 / calc(0.94 + var(--lg-a, .5) * 0.06))!important} }
+/* side-by-side boxes (Date assigned / Due date) fit inside the narrower pop-up */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet :is(input[type="date"], input[type="datetime-local"], input[type="time"]){min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet :is(.row2, .two, .frow2, .grid2) > *{min-width:0!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet .f2{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet .f2 > *{min-width:0!important}
+/* Liquid Glass slider sets how see-through every pop-up is: 100% Tinted = solid white like the cards, lower = more see-through (never below 35%) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(.menu, .sheet-back .sheet:not(.ltfull):not(.fviewfs), .sheet:has(.fview), #side, .cellpop, .gmodal){background:rgb(255 255 255 / calc(0.35 + var(--lg-a, .5) * 0.65))!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) :is(.menu, .sheet-back .sheet:not(.ltfull):not(.fviewfs), .sheet:has(.fview), #side, .cellpop, .gmodal){background:rgb(28 28 30 / calc(0.35 + var(--lg-a, .5) * 0.65))!important} }
+/* the dimming only darkens the page: a pop-up's see-through glass undoes it (it shows the page at full brightness) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back.open .sheet:not(.ltfull):not(.fviewfs){-webkit-backdrop-filter:brightness(1.3333) blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.6)!important;backdrop-filter:brightness(1.3333) blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.6)!important}
+body.side-open:not([data-layout="wide"]) body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #side, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m).side-open:not([data-layout="wide"]) #side{-webkit-backdrop-filter:brightness(1.389) blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.6)!important;backdrop-filter:brightness(1.389) blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.6)!important}
+/* quantity boxes in Charge Breakdown: soft grey like every other box you type in */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main .pbody .tbox.ccnum{background:rgba(120,120,128,.08)!important;border:0!important;box-shadow:none!important;border-radius:10px!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main .pbody .tbox.ccnum{background:rgba(255,255,255,.08)!important} }
+/* Total Connection Charge: soft green fade when complete, soft orange-pink when not — the same in every theme */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .pbody .hcard.cctotal{background:linear-gradient(180deg,#E8F4EA 0%,#FFFFFF 85%)!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .pbody .hcard.cctotal.inc{background:linear-gradient(180deg,#FBEDE6 0%,#FFFFFF 85%)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .pbody .hcard.cctotal{background:linear-gradient(180deg,rgba(59,138,85,.22),rgb(28 28 30) 85%)!important} body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .pbody .hcard.cctotal.inc{background:linear-gradient(180deg,rgba(194,68,58,.18),rgb(28 28 30) 85%)!important} }
+/* Long Text: page is white like the cards; boxes you type in are soft grey; the Preview box is white with a crisp outline */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull :is(.sheet-body, .ltwrap, .ltform, .ltout){background:#fff!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull .ltform :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .field, .tbox){background:rgba(120,120,128,.08)!important;border:0!important;box-shadow:none!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull :is(.ltpre, textarea.ltpre, .field.ltpre){background:#fff!important;border:1px solid rgba(0,0,0,.14)!important;box-shadow:0 2px 8px rgba(0,0,0,.05)!important}
+@media (prefers-color-scheme: dark){
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull :is(.sheet-body, .ltwrap, .ltform, .ltout){background:rgb(28 28 30)!important}
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull .ltform :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .field, .tbox){background:rgba(255,255,255,.08)!important}
+  body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull :is(.ltpre, textarea.ltpre, .field.ltpre){background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important}
+}
+/* menus on the iPhone: compact rows (same text size) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):is([data-device="phone"],[data-device="duo"],[data-device="pad"]) .menu > button{min-height:42px!important;border-radius:14px!important;padding-left:14px!important;gap:12px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):is([data-device="phone"],[data-device="duo"],[data-device="pad"]) .menu > button > svg{width:19px!important;height:19px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):is([data-device="phone"],[data-device="duo"],[data-device="pad"]) .menu .sep{margin:4px 14px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):is([data-device="phone"],[data-device="duo"],[data-device="pad"]) .menu{padding:6px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):is([data-device="phone"],[data-device="duo"],[data-device="pad"]) .menu.mlow{width:300px!important;max-width:calc(100vw - 32px)!important;min-width:0!important;right:auto!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v)[data-device="phone"] .menu.mlow{left:calc(50vw - min(150px, 50vw - 16px))!important}
+/* iPhone floating row, centred at the bottom:  🔍   ☰ ⋯ +   ‹  */
+body[data-device="phone"]:not(#z):not(#z):not(#y) { --r0: calc(50vw - 137px); }
+body[data-device="phone"]:not(#z):not(#z):not(#y) #fnav .rcol > .pill:has([aria-label="Search"]) { right: calc(var(--r0) + 224px) !important; }
+body[data-device="phone"]:not(#z):not(#z):not(#y) #fnav .pill:has([aria-label="Menu"]) { right: calc(var(--r0) + 162px) !important; }
+body[data-device="phone"]:not(#z):not(#z):not(#y) :is(#fnav .colmore, #fnav .rcol > .colmore, #main .hbtn[aria-label="More options"], #main :is(.vtools, .ftools) :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Sort projects"], [aria-label="Year"]), #main .ftools, #main .chead .dfilter) { right: calc(var(--r0) + 112px) !important; }
+body[data-device="phone"]:not(#z):not(#z):not(#y) #fnav .rcol > .pill:has([aria-label="New project"]) { right: calc(var(--r0) + 62px) !important; }
+/* iPhone pop-ups (all except New project, Long Text and the file viewer): 300px wide like the menus, sitting just above the floating buttons, in one-thumb reach */
+body[data-device="phone"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back:not(.ltfullback):not(:has(.fview)):has(> .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs)){align-items:flex-end!important;justify-content:center!important;padding-bottom:calc(var(--bb) + 62px)!important}
+body[data-device="phone"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs):not(:has(.fview)){width:300px!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - var(--bb) - 62px - 60px)!important;margin:0!important;border-radius:28px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .zoomrow{gap:4px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .zoomrow .zb{min-width:28px!important;width:28px!important;height:30px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .zoomrow .zpct{min-width:40px!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) :is(.cellpop, .gmodal) :is(input, textarea, .popin){min-height:0!important;padding-top:revert-layer!important;padding-bottom:revert-layer!important}
+body:not(#z):not(#y):not(#x) .cellpop{padding:6px 10px!important}
+#main .pbody .ccref.hintnote{margin:4px 0 10px!important;font-size:calc(13px * var(--ts, 1))!important;line-height:1.45}
+/* Hide / Add Connection Charge: white button, crisp outline, soft shadow */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main :is(.cchide, .ccshow, .ccadd) .ccbtn, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main .cchide > button{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 8px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main :is(.cchide, .ccshow, .ccadd) .ccbtn, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) #main .cchide > button{background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.14)!important} }
+/* Duo / Fold pop-ups (all except New project, Long Text and the file viewer): 300px wide, low at the bottom, left of the floating buttons */
+body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back:not(.ltfullback):not(:has(.fview)):has(> .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs)){align-items:flex-end!important;justify-content:center!important;padding:0 calc(var(--fr, 22px) + 62px) calc(env(safe-area-inset-bottom) + 16px) 8px!important}
+body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n) .sheet-back .sheet:not([aria-label="New project"]):not([aria-label="Actions"]):not(.ltfull):not(.fviewfs):not(:has(.fview)){width:300px!important;max-width:100%!important;max-height:calc(100dvh - 76px)!important;margin:0!important;border-radius:28px!important}
+/* search bar follows the Liquid Glass slider, like the floating buttons */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #qsearch{background:var(--cb-bg)!important;-webkit-backdrop-filter:blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.8)!important;backdrop-filter:blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.8)!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #qsearch{background:var(--cb-bg)!important} }
+/* Duo / Fold: menus sit low (near the bottom edge, left of the floating buttons) and 300px wide, in one-thumb reach */
+body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v) .menu{bottom:calc(env(safe-area-inset-bottom) + 16px)!important;width:min(300px, calc(100vw - var(--fr, 22px) - 62px - 12px))!important;max-height:calc(100dvh - env(safe-area-inset-bottom) - 16px - max(12px, env(safe-area-inset-top)))!important}
+/* ---------- PC: the floating layout plus a sidebar that stays open beside the page ---------- */
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) { --pc-side: 260px; }
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #side{transform:none!important;width:var(--pc-side)!important;left:var(--side-gap, 8px)!important;top:var(--side-gap, 8px)!important;bottom:var(--side-gap, 8px)!important;z-index:40!important;border-radius:24px!important;background:#fff!important;border:1px solid rgba(0,0,0,.10)!important;box-shadow:0 6px 20px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #app{margin-left:calc(var(--pc-side) + 2 * var(--side-gap, 8px))!important;width:calc(100vw - var(--pc-side) - 3 * var(--side-gap, 8px) - var(--fr, 22px) - 62px)!important;max-width:none!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap{max-width:1280px!important;margin-left:auto!important;margin-right:auto!important;padding-left:24px!important;padding-right:24px!important;box-sizing:border-box}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #fnav .pill:has([aria-label="Menu"]){display:none!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #scrim{display:none!important}
+/* PC pop-ups: a comfortable desktop size, in the middle of the screen */
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back:not(.ltfullback):not(:has(.fview)){align-items:center!important;justify-content:center!important;padding:24px!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back .sheet:not(.ltfull):not(.fviewfs):not(:has(.fview)){width:min(520px, calc(100vw - 48px))!important;max-width:min(520px, calc(100vw - 48px))!important;max-height:calc(100dvh - 48px)!important;margin:0!important;border-radius:28px!important;padding:14px 18px 18px!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back.float .sheet:not(.ltfull):not(.fviewfs):not(:has(.fview)){padding:14px 18px 0!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back.open .sheet:not(.ltfull):not(.fviewfs){-webkit-backdrop-filter:brightness(1.3333) blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.6)!important;backdrop-filter:brightness(1.3333) blur(calc(10px + var(--lg-a, .5) * 20px)) saturate(1.6)!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .menu{width:320px!important;max-width:calc(100vw - 32px)!important;min-width:0!important}
+@media (prefers-color-scheme: dark){ body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #side{background:rgb(28 28 30)!important;border-color:rgba(255,255,255,.10)!important} }
+/* PC: covers fill the page column (not the whole screen), with all four corners curved */
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #app #main :is(.hero, .fhead){width:100%!important;margin-left:0!important;margin-right:0!important;border-radius:28px!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main :is(.hero > .cover, .hero > .hero-bg, .fhead .fcover, .hero::after, .fhead::after, .wrap > .cover){border-radius:28px!important}
+/* PC & iPad: big cards and tables keep their curved corners, with room on both sides */
+body:is([data-device="pc"],[data-device="pad"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap > :is(.hcard, .ptable, .htable, section){border-radius:24px!important;overflow:hidden}
+body[data-device="pc"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #side .nclose{display:none!important}
+/* PC: Long Text opens as a pop-up in the middle (not full screen) */
+body[data-device="pc"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back.ltfullback{align-items:center!important;justify-content:center!important;padding:24px!important;background:rgba(0,0,0,.25)!important}
+body[data-device="pc"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet.ltfull{position:relative!important;inset:auto!important;width:min(760px, calc(100vw - 48px))!important;max-width:min(760px, calc(100vw - 48px))!important;height:min(86dvh, 900px)!important;max-height:calc(100dvh - 48px)!important;margin:0!important;border-radius:28px!important;border:1px solid rgba(0,0,0,.10)!important;box-shadow:0 20px 60px rgba(0,0,0,.18)!important;overflow:hidden!important}
+/* Show / Add Connection Charge: dark text and icon on the white button */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main :is(.cchide, .ccshow, .ccadd) .ccbtn, body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .ccbtn.ccaddbtn{color:var(--ink, #1d1d1f)!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .ccbtn.ccaddbtn{background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;box-shadow:0 2px 8px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)!important}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .ccbtn.ccaddbtn svg{color:inherit!important;stroke:currentColor}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main .ccbtn.ccaddbtn{background:rgb(44 44 46)!important;color:#fff!important;border-color:rgba(255,255,255,.14)!important} }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s) #main :is(.hcard, .pbody) .kv .kvv .val.empty::after { content: '' !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s) #main :is(.hcard, .pbody) .kv .kvv .val.empty{min-width:100%;min-height:40px;box-sizing:border-box;flex:1 1 auto}
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r) #main .kv .kvv .urlrow > .val.uedit.empty{height:auto!important;min-height:38px!important;max-height:none!important;align-self:stretch!important;width:100%!important;padding:0!important}
+/* PC (desktop layout): pop-ups keep a comfortable desktop width */
+body[data-device="pc"]:not([data-layout="rail"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .sheet-back .sheet:not(.ltfull):not(.fviewfs):not(:has(.fview)){width:min(520px, calc(100vw - 48px))!important;max-width:min(520px, calc(100vw - 48px))!important}
+body[data-device="pc"]:not([data-layout="rail"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) .menu{min-width:240px}
