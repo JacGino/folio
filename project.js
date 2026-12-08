@@ -78,7 +78,7 @@ function field(rec, f) {
   // a link: the blue text opens it; tapping anywhere else on the row edits it (no globe button)
   if (f.type === 'url' && v) { btn.replaceChildren(); btn.classList.add('uedit'); btn.setAttribute('aria-label', 'Edit ' + f.label + ': ' + v);
     return h('span', { class: 'urlrow ulinkrow' }, btn, h('span', { class: 'ulwrap' }, h('a', { class: 'ulink', href: browserUrl(/^[a-z][a-z0-9+.-]*:/i.test(v) ? v : 'https://' + v), target: '_blank', rel: 'noopener', 'aria-label': 'Open ' + f.label + ': ' + v }, String(v)))); }
-  if (f.tel && v) return h('span', { class: 'fvwrap' }, btn, h('a', { class: 'iconbtn sm', href: (f.tel === 'mail' ? 'mailto:' : 'tel:') + String(v).replace(/\s/g, ''), 'aria-label': (f.tel === 'mail' ? 'Email ' : 'Call ') + v }, icon(f.tel === 'mail' ? 'mail' : 'phone', 16)));
+  // no call / email icon beside the box (the number or address is in the box itself)
   return btn;
 }
 /** an editable field of a linked record (task, ECPAR, ECX), used by the Focus tables */
@@ -248,7 +248,7 @@ export function projectsScreen() {
     cols = C.columns(dbr, { scope: 'projects:' + ptab }); C.gridOf(list, [30], cols, [32]); // each tab keeps its own shown / hidden columns
     const shown = rows.slice(0, pshow);
     list.replaceChildren(...[head(), ...shown.map(t => projectRow(t, n)), rows.length ? null : h('p', { class: 'hempty' }, pq || pcat || pstat || pdue || pfil.length ? 'No project matches. Clear the search or filters.' : ptab === 'archived' ? 'No archived projects.' : 'No projects here.')].filter(Boolean));
-    C.attachResizers(list, dbr);
+    C.attachResizers(list, dbr, 'projects:' + ptab);
     foot.replaceChildren(...[h('span', {}, rows.length ? `Showing 1–${shown.length} of ${rows.length} project${rows.length === 1 ? '' : 's'}` : ''),
       rows.length > shown.length ? h('button', { class: 'btn', onclick: () => { pshow += 100; draw(); } }, 'Show more') : null].filter(Boolean));
     bulk.replaceChildren(...[].concat(sel.size ? h('div', { class: 'hbulk' }, h('b', {}, sel.size + ' selected'),

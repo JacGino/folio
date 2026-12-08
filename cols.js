@@ -32,11 +32,14 @@ const allIds = dbr => [...DB.props(dbr).map(p => 'p:' + p.id), ...COMPUTED.map(c
 export function cfg(dbr, scope = null) {
   const g = cfg0(dbr), raw = D.val(dbr, 'colcfg', null) || {}, sc = scope && raw.scopes && raw.scopes[scope];
   if (!sc) return { ...g, scope };
+  // column widths belong to the page: a width set on one page never changes another (pages not resized yet keep the shared widths)
+  const widths = { ...g.widths, ...(sc.widths || {}) };
+  if (!sc.order) return { ...g, widths, scope };
   const ids = allIds(dbr), t = titleOf(dbr), tid = t ? 'p:' + t.id : null;
   const order = [...new Set((sc.order || []).filter(i => ids.includes(i)))];
   if (tid && !order.includes(tid)) order.unshift(tid);
   for (const i of g.order) if (!order.includes(i)) order.push(i);
-  return { ...g, order, hidden: (sc.hidden || []).filter(i => ids.includes(i) && i !== tid), scope, own: true };
+  return { ...g, widths, order, hidden: (sc.hidden || []).filter(i => ids.includes(i) && i !== tid), scope, own: true };
 }
 function cfg0(dbr) {
   const ids = allIds(dbr), t = titleOf(dbr), tid = t ? 'p:' + t.id : null;
@@ -53,11 +56,18 @@ function cfg0(dbr) {
   return { order, hidden: (c.hidden || []).filter(i => ids.includes(i) && i !== tid), names: { ...(c.names || {}) }, page: { ...(c.page || {}) },
     widths: { ...(c.widths || {}) }, heights: { ...(c.heights || {}) } };
 }
-export function save(dbr, c) {
+export function save(dbr, c, { widthsOnly = false } = {}) {
   const raw = D.val(dbr, 'colcfg', null) || {}, scopes = { ...(raw.scopes || {}) }, g = cfg0(dbr);
-  let order = c.order, hidden = c.hidden;
-  if (c.scope) { scopes[c.scope] = { order: c.order, hidden: c.hidden }; order = g.order; hidden = g.hidden; } // this page only: the main list stays as it was
-  D.update(dbr.id, { colcfg: { order, hidden, names: c.names, page: c.page, widths: c.widths || {}, heights: c.heights || {}, scopes } });
+  let order = c.order, hidden = c.hidden, widths = c.widths || {};
+  if (c.scope) {
+    const prev = scopes[c.scope] || {};
+    if (widthsOnly) { // a column width changed on this page: only this page's widths are saved
+      const own = { ...(prev.widths || {}) }; for (const [k, v] of Object.entries(c.widths || {})) if (g.widths[k] !== v || k in own) own[k] = v;
+      scopes[c.scope] = { ...prev, widths: own };
+    } else scopes[c.scope] = { ...prev, order: c.order, hidden: c.hidden }; // this page only: the main list stays as it was
+    order = g.order; hidden = g.hidden; widths = g.widths;
+  }
+  D.update(dbr.id, { colcfg: { order, hidden, names: c.names, page: c.page, widths, heights: c.heights || {}, scopes } });
 }
 /** a page back to the main list */
 export function resetScope(dbr, scope) { const raw = D.val(dbr, 'colcfg', null); if (!raw || !raw.scopes || !raw.scopes[scope]) return; const scopes = { ...raw.scopes }; delete scopes[scope]; D.update(dbr.id, { colcfg: { ...raw, scopes } }); }
@@ -89,14 +99,14 @@ function regrid(list) {
 let lastTap = { key: '', t: 0 };
 const dbl = key => { const hit = lastTap.key === key && Date.now() - lastTap.t < 400; lastTap = hit ? { key: '', t: 0 } : { key, t: Date.now() }; return hit; };
 /** add the drag lines to a Projects / Focus table: one per column (in the header) and one under every row */
-export function attachResizers(list, dbr) {
+export function attachResizers(list, dbr, scope = null) {
   const head = list.querySelector(':scope > .hhd, :scope > .fhd'); if (!head || !list._spec) return;
   const cells = [...head.children];
   cells.forEach((cell, i) => {
     const s = list._spec[i]; if (!s || !s.id) return;
     cell.classList.add('rzc');
     cell.append(h('span', { class: 'crz', 'aria-hidden': 'true', title: 'Hold and drag to change the column width. Double-tap to reset.', onclick: e => e.stopPropagation(),
-      onpointerdown: e => { e.stopPropagation(); colDrag(e, list, dbr, s, cell); } }));
+      onpointerdown: e => { e.stopPropagation(); colDrag(e, list, dbr, s, cell, scope); } }));
   });
   const c = cfg(dbr);
   for (const row of list.querySelectorAll(':scope > .prow:not(.hhd), :scope > .frow:not(.fhd)')) {
@@ -107,11 +117,11 @@ export function attachResizers(list, dbr) {
   }
   requestAnimationFrame(() => list.style.setProperty('--tblh', list.scrollHeight + 'px'));
 }
-function colDrag(e, list, dbr, s, cell) {
-  if (dbl('c' + s.id)) { const c = cfg(dbr); delete c.widths[s.id]; save(dbr, c); render(); return; }
+function colDrag(e, list, dbr, s, cell, scope = null) {
+  if (dbl('c' + s.id)) { const c = cfg(dbr, scope); if (scope) c.widths[s.id] = 0; else delete c.widths[s.id]; save(dbr, c, { widthsOnly: !!scope }); render(); return; } // double-tap: this page's column back to its default width
   const z = zoomNow(), w0 = Math.round(cell.getBoundingClientRect().width / z);
   drag(e, dx => { s.w = Math.max(60, Math.min(900, Math.round(w0 + dx / z))); s.fixed = true; regrid(list); },
-    moved => { if (!moved) return; const c = cfg(dbr); c.widths[s.id] = s.w; save(dbr, c); list.style.setProperty('--tblh', list.scrollHeight + 'px'); });
+    moved => { if (!moved) return; const c = cfg(dbr, scope); c.widths[s.id] = s.w; save(dbr, c, { widthsOnly: !!scope }); list.style.setProperty('--tblh', list.scrollHeight + 'px'); });
 }
 function rowDrag(e, dbr, row, id) {
   if (dbl('r' + id)) { const c = cfg(dbr); delete c.heights[id]; save(dbr, c); row.style.height = ''; row.classList.remove('rfix'); return; }

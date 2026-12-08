@@ -28,7 +28,7 @@ function host(el) { let p = el.parentElement; while (p && getComputedStyle(p).di
 /** side-by-side columns (e.g. the two columns on a project page): a card may move from one into another */
 function columns(box) {
   if (!box || box.matches(CARD)) return [box];
-  const kids = b => [...b.children].filter(c => /(^|\s)(tabstack|pside)(\s|$)/.test(c.className) && !c.matches(CARD));
+  const kids = b => [...b.children].filter(c => /(^|\s)(tabstack|pside|ccleft|ccright)(\s|$)/.test(c.className) && !c.matches(CARD));
   const root = kids(box).length ? box : box.parentElement; if (!root) return [box];
   const cols = kids(root), direct = [...root.children].some(c => c.matches(CARD));
   const group = direct ? [root, ...cols] : cols;
@@ -44,7 +44,11 @@ function apply() {
     main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); return; }
   if (lay.col) for (const c of main.querySelectorAll(CARD)) { // cards moved into another column go back there
     const k = cardKey(c), i = lay.col[k]; if (i == null) continue;
-    const cols = columns(host(c)); if (cols.length > 1 && cols[i] && cols[i] !== host(c)) cols[i].append(c);
+    const cols = columns(host(c)); if (cols.length > 1 && cols[i] && cols[i] !== host(c)) {
+      // a page that redraws one column leaves the old copy of a moved card behind in the other: drop it first, so a card is never shown twice
+      [...cols[i].children].filter(x => x !== c && x.matches(CARD) && cardKey(x) === k).forEach(x => x.remove());
+      cols[i].append(c);
+    }
   }
   const boxes = new Set([...main.querySelectorAll(CARD)].map(host).filter(Boolean));
   boxes.forEach(b => b.classList.remove('cl-flow'));
@@ -55,12 +59,14 @@ function apply() {
     if (lay.order && keys.some(k => lay.order.includes(k))) {
       const pos = k => { const i = lay.order.indexOf(k); return i < 0 ? 1000 + keys.indexOf(k) : i; };
       const d = getComputedStyle(box).display; if (!/grid|flex/.test(d)) box.classList.add('cl-flow');
-      cards.forEach((c, i) => { c.style.order = String(pos(keys[i])); c.classList.add('cl-ordered'); });
+      cards.forEach((c, i) => { c.style.order = String(pos(keys[i]) * 10); c.classList.add('cl-ordered'); });
+      // the other pieces in the column (button rows, notes) stay right after the card they came after, so nothing jumps around
+      let last = -5; for (const ch of box.children) { if (cards.includes(ch)) { last = +ch.style.order; continue; } if (ch.classList.contains('cl-ordered') || getComputedStyle(ch).display === 'contents') continue; ch.style.order = String(last + 5); ch.dataset.clFollow = '1'; }
     }
     cards.forEach((c, i) => { const s = lay.size && lay.size[keys[i]]; if (s) size(c, box, s); else if (c.classList.contains('cl-sized')) unsize(c); });
   }
 }
-function unstyle(el) { el.style.order = ''; el.classList.remove('cl-ordered'); unsize(el); }
+function unstyle(el) { el.style.order = ''; el.classList.remove('cl-ordered'); unsize(el); el.parentElement && el.parentElement.querySelectorAll(':scope > [data-cl-follow]').forEach(x => { x.style.order = ''; delete x.dataset.clFollow; }); }
 function unsize(el) { for (const p of ['grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self']) el.style.removeProperty(p); el.classList.remove('cl-sized'); }
 /** s = { w: share of the box width (0–1), h: height in px } */
 function size(el, box, s) {

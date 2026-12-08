@@ -4,6 +4,7 @@ import * as DB from './db.js';
 import * as Sync from './sync.js';
 import * as S from './store.js';
 import { startCardLayout } from './cardlayout.js';
+import { startCurves } from './curves.js';
 import { h, icon, logo, $, toast, menu, sheet, promptBox, later, pickImage, iconButtons } from './ui.js';
 import { formatDate, toISODate } from './dates.js';
 import { renderPage, renderRow, newPage, propEditor } from './page.js';
@@ -113,9 +114,14 @@ const alertKeys = () => { const n = now(); if (!DB.kpiDb()) return [];
   return [...DB.kpiTasks(n).filter(t => t.days != null && t.days <= 0).map(t => 'p:' + t.id + ':' + (t.days < 0 ? 'o' : 'd') + ':' + (t.status || '')),
     ...E.dueTasks(n).map(o => 't:' + o.task.id + ':' + (o.days < 0 ? 'o' : 'd'))]; };
 const SEEN_K = 'folio-alerts-seen';
-const seenAlerts = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_K) || '[]')); } catch { return new Set(); } };
-export const hasNewAlerts = () => { const seen = seenAlerts(); return alertKeys().some(k => !seen.has(k)); };
-export function markAlertsSeen() { try { localStorage.setItem(SEEN_K, JSON.stringify(alertKeys())); } catch {} document.querySelectorAll('.hdot').forEach(d => d.remove()); }
+// "seen" is kept with the synced home record too, so opening Notifications on one device clears the badge on the others
+const seenAlerts = () => { const s = new Set(); try { JSON.parse(localStorage.getItem(SEEN_K) || '[]').forEach(k => s.add(k)); } catch {}
+  try { const r = D.live('home') || D.getRec('home'); (r && D.val(r, 'alertsSeen') || []).forEach(k => s.add(k)); } catch {} return s; };
+export const newAlertCount = () => { const seen = seenAlerts(); return alertKeys().filter(k => !seen.has(k)).length; };
+export const hasNewAlerts = () => newAlertCount() > 0;
+export function markAlertsSeen() { const keys = alertKeys(); try { localStorage.setItem(SEEN_K, JSON.stringify(keys)); } catch {}
+  try { const r = D.live('home') || D.getRec('home'); if (r && JSON.stringify(D.val(r, 'alertsSeen') || []) !== JSON.stringify(keys)) D.update(r.id, { alertsSeen: keys }); } catch {}
+  document.querySelectorAll('.hdot').forEach(d => d.remove()); }
 export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}) {
   const kp = DB.kpiDb() && D.val(DB.kpiDb(), 'page');
   if (!rec && (state.route[0] === 'tracker' || state.route[0] === 'archive') && kp) rec = D.live(kp);
@@ -142,7 +148,7 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
   };
   const photo = (field, label) => () => pickImage(async f => { const ref = await Sync.addFile(null, f); Sync.soon(); D.update(rec.id, { [field]: ref }); render(); }, { max: field === 'cover' ? 2000 : 800 });
   const body = h('div', { class: 'actions' },
-    grp(act('bell', 'Notifications', () => go('#/inbox'), { value: alertCount() ? String(alertCount()) : '', chev: true })), // the bell lives here now
+    grp(act('bell', 'Notifications', () => go('#/inbox'), { value: newAlertCount() ? String(newAlertCount()) : '', chev: true })), // the bell lives here now: only alerts you have not seen yet
     (() => { const pa = pageActs(); return pa.length ? grp(pa.map(a => h('button', { class: 'arow' + (a.danger ? ' danger' : ''), type: 'button', disabled: a.off ? true : null, onclick: () => { s.close(); setTimeout(a.run, 220); } }, (a.svg.setAttribute('width', 20), a.svg.setAttribute('height', 20), a.svg), h('span', {}, a.label)))) : null; })(),
     (() => { if (document.body.dataset.layout !== 'rail') return null; // Duo screens: Properties, Sort and Year live in ⋯ (the page keeps them hidden)
       const q = l => document.querySelector(`#main :is(.vtools, .ftools) [aria-label="${l}"]`);
@@ -888,7 +894,7 @@ export async function boot() {
     e.preventDefault(); const redo = k === 'y' || e.shiftKey; const n = redo ? D.redo() : D.undo();
     toast(n ? (redo ? 'Redone' : 'Undone') : (redo ? 'Nothing to redo' : 'Nothing to undo')); if (n) render();
   });
-  addEventListener('resize', layout); layout(); iconButtons(); startCardLayout();
+  addEventListener('resize', layout); layout(); iconButtons(); startCardLayout(); startCurves();
   // iOS reports the new size a moment after a rotation: look again once it has settled
   const relayout = () => [60, 200, 450, 900].forEach(t => setTimeout(layout, t));
   addEventListener('orientationchange', relayout); window.visualViewport && visualViewport.addEventListener('resize', layout);

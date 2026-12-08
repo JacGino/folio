@@ -931,7 +931,7 @@ body:not(#z):not(#y):not(#x):not(#w) .cl-edit::after { content: ''; position: ab
 
 
 /* iPhone, Duo and iPad: the cards sit the same distance from the screen's left and right edges as the cover photo (8px) */
-body:not([data-layout="wide"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main > .wrap { padding-left: max(8px, env(safe-area-inset-left)) !important; padding-right: max(8px, env(safe-area-inset-right)) !important; }
+body:not([data-layout="wide"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main > .wrap { padding-left: 8px !important; padding-right: 8px !important; }
 body:not([data-layout="wide"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main > .wrap > :is(.hero, .fhead) { margin-left: 0 !important; margin-right: 0 !important; }
 
 /* One corner curve on every device (iPhone, Duo outer and inner, iPad, laptop, Mac mini):
@@ -954,3 +954,67 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .cgrid.month { overflow: hidden; }
 /* ECX No / ECPAR No boxes never get cut off by a narrow column: they shrink to fit, so both rounded ends always show */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .refcard { max-width: 100%; box-sizing: border-box; min-width: 0; }
+/* project cards: every value pill (Project Category, Station, Sub-category, Type of Supply, Meter Type, Tariff …) is the same size,
+   and all of them start in line with the left edge of the grey value boxes */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pcard .kvv :is(.val, .props) .tag { padding: 6px 10px !important; font-size: 12.5px !important; line-height: 15px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pcard .kvv .val:has(> :is(.hp, .tag)) { padding-left: 0 !important; margin-left: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pcard .kvv :is(.val, .props) > :is(.hp, .tag) { margin-left: 0 !important; }
+/* tinted boxes follow the 24px curve too: Residential / Non-Residential switch, highlighted checklist rows, iCloud and reminder boxes,
+   Reports filters and view tabs, today on the calendar; the tracker's cover photo matches the other covers (40px) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main :is(.seg, .seg > *, .ckl-i, .ckl-i > label, .icloud, .remind, .pushrow, .vnav, .vdd, .sbtn, .vtabs, .mcal .md.now, .mcal .md.sel) { border-radius: 24px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pgcover { border-radius: 40px !important; }
+/* Hide Connection Charge sits in the centre */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .cchide { display: flex !important; justify-content: center !important; text-align: center; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .cchide > .ccbtn { margin-left: auto !important; margin-right: auto !important; width: auto !important; flex: none !important; }
+/* one grey for every box you type in or pick from (fields, dropdowns, number boxes, unit labels, segmented switches, reference boxes in tables):
+   a solid grey, so the card's theme tint never shows through and every box is the same colour */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) :is(#main .pcard, .sheet) :is(.val, .val.fv, .tval, .urlrow), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main :is(.ccsec, .cchwrap) :is(.ccsel, .ccout, .tbox, .ccinp, .ccseg, .urlrow), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main :is(.seg, .refcards:not(.big) .refcard) { background: rgb(242, 242, 247) !important; background-color: rgb(242, 242, 247) !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) :is(#main :is(.hcard, .kb, .kstrip, .ccsec, .cchwrap, .group, .vpanel), .sheet) :is(.ccinp, .tbox, .urlrow) :is(input, .ccu, select) { background: transparent !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) .sheet .agrp.eplist { background: #ffffff !important; }
+/* a value shown as a pill (Category, Sub-category, Station, Type of Supply …) has no grey box behind it: just the pill */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g) #main :is(.hcard, .ccsec, .group) :is(.val, .val.fv, .props) :is(.val:has(> :is(.hp, .tag)), .props:has(> .val > :is(.hp, .tag))),
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g) #main :is(.hcard, .ccsec, .group) .val:has(> :is(.hp, .tag)), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g) .sheet .val:has(> :is(.hp, .tag)) { background: transparent !important; background-color: transparent !important; }
+/* Charge Breakdown: the lines above and below the header row match the group divider (1px light grey), and the header text is bold */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .cctable { border-top: 1px solid rgb(236, 234, 229) !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .cctable > .ccr.cchd { border-bottom: 1px solid rgb(236, 234, 229) !important; font-weight: 700 !important; color: var(--ink, #2b2a28) !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #main .cctable > .ccr.cchd > span { font-weight: 700 !important; }
+/* the Archived badge next to the project's ECX No: black badge, white text, crisp outline and soft shadow underneath */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pdt > :is(.hp, .badge) { background: #111111 !important; color: #ffffff !important; border: 1px solid #111111 !important; box-shadow: rgba(0, 0, 0, 0.08) 0px 3px 10px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pdt > .hp.dot > i { background: #ffffff !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .pdt > :is(.hp, .badge) { background: #000000 !important; color: #ffffff !important; border-color: rgba(255,255,255,0.18) !important; } }
+/* cards keep their soft shadow directly underneath, never to the sides, so one card's shadow never shows as a grey line on the card next to it */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main :is(.hcard, .kb, .kstrip, .vpanel, .ccsec, .cchwrap) { box-shadow: 0 8px 14px -8px rgba(0, 0, 0, 0.14), 0 1px 1px rgba(0, 0, 0, 0.04) !important; }
+/* profile photo Zoom slider in the Reposition & resize bar */
+.adjbar .adjzl { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2, #555); }
+.adjbar .adjzoom { width: 120px; accent-color: var(--btn, #3D8BD9); }
+/* computer / non-floating layouts: the Reposition & resize bar floats just under the photo or cover too (never on top of it) */
+body:not([data-layout="rail"]) .adjbar.adjfloat { position: fixed !important; z-index: 95; left: 50% !important; transform: translateX(-50%); bottom: auto !important; right: auto !important; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 24px)); }
+/* the frame around the cover on list pages (Projects, Reports, Calendar, Due Today, Settings …) has the same 40px curve as the cover itself, on every device */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main :is(.fhead, .hero, .fhead .fcover, .hero > .cover, .pgcover) { border-radius: 40px !important; }
+/* ECPAR Rejected table (Reports): the grey header row has the 24px curve; header and rows get matching side padding so the text clears the curve and stays in line */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .rjtbl > .rjr.rhd { border-radius: 24px !important; border-bottom-color: transparent !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .rjtbl > .rjr { padding-left: 14px !important; padding-right: 14px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .rjks > * { border-radius: 24px !important; }
+/* computer: on Due Today, Pending Site Survey, Rejected ECX and Rejected ECPAR the filter / properties buttons sit right next to the grey tabs (not at the far right) */
+body:not([data-layout="rail"]):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q) #main .fbar .ftools { margin-left: 0 !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; justify-content: flex-start !important; }
+/* rejection detail boxes (ECPAR / ECX tables): enough inside space that no text sits in the 24px curved corners */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main :is(.rjd, .rjedit) { padding: 12px 18px 12px 18px !important; box-sizing: border-box; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main :is(.ccinfo, .ccref, .rhist) { padding-left: 18px !important; padding-right: 18px !important; }
+/* inner padding so nothing sits in a curved corner (checked by measuring every card, box and button) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) :is(#main, .sheet) .val:not(:has(> :is(.hp, .tag))) { padding-left: 14px !important; padding-right: 14px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main .group { overflow: hidden !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main .kb { padding-left: 16px !important; padding-right: 18px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) .menu { padding: 12px 10px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) .menu button { border-radius: 24px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main .tools .split { overflow: hidden !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main .kch { padding: 3px 12px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main :is(.hcard.dcard, .hcard.mcard, .hcard.tcard, .hcard.ccard, .hcard.calcard) { padding-top: 18px !important; padding-left: 20px !important; padding-right: 20px !important; padding-bottom: 18px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main :is(.hcard.htable, .hcard.ftable) { padding-top: 14px !important; padding-left: 20px !important; padding-right: 20px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) .sheet.float { padding: 16px 18px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h) #main .cover.pgcover .pgcover-a { top: 18px !important; right: 22px !important; }
+/* computer: the gap between the menu bar and the cards stays 12px whatever width the menu bar is resized to
+   (the column = menu width + 12px gap; the menu already sits 12px in from the screen edge) */
+body.cl-sidew[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #app { grid-template-columns: calc(var(--sidew) + 12px) minmax(0,1fr) !important; }
+body.cl-sidew[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u) #app.has-pane { grid-template-columns: calc(var(--sidew) + 12px) minmax(0,1fr) minmax(340px,34%) !important; }
+/* ECX No / ECPAR No boxes stacked one above the other: a clear 8px gap between them */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i) #main .refcards:not(.big) { gap: 8px !important; }

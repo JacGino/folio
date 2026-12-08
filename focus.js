@@ -219,7 +219,7 @@ function tableCard(kind, def, S, base, rows, n) {
       lay.shared.map(c => h('span', { class: 'cc', role: 'columnheader' }, C.headCell(dbr, c, { scope: 'focus:' + kind, sort: S.col, onSort: c.p ? v => { S.col = v; render(); } : null, onFilter: addFilter }))), lay.tail.map(pageHead), h('span', { class: 'fc-act' })),
     ...shown.map(r => recordRow(kind, r, S, n, lay)),
     rows.length ? null : h('p', { class: 'hempty' }, active.length ? 'Nothing matches these filters. Clear them to see everything.' : { today: 'Nothing due today. Nice.', survey: 'No site survey is pending.', ecpar: 'No rejected ECPAR needs action.', ecx: 'No rejected ECX application here.' }[kind])].filter(Boolean));
-  C.attachResizers(list, dbr);
+  C.attachResizers(list, dbr, 'focus:' + kind);
   return h('section', { class: 'hcard ftable' },
     h('div', { class: 'fbar' }, h('div', { class: 'dchips' }, tabEls),
       h('div', { class: 'ftools' }, // no search box on these pages (only the Projects page has one)

@@ -206,8 +206,19 @@ export function coverAndPhoto(rec, { always = false } = {}) {
     ...(!cover ? [{ label: 'Add cover', icon: 'paint', run: () => pick('cover') }] : [])]) }, photo ? null : icon('person', 34));
   if (photo) showImage(av, rec, 'icon');
   av.style.backgroundPosition = D.val(rec, 'iconPos', '50% 50%');
+  const zm = +D.val(rec, 'iconZoom', 1); if (photo && zm > 1) { let n = 0; const t = setInterval(() => { if (av.style.backgroundImage || ++n > 40) { clearInterval(t); photoZoom(av, zm); } }, 100); }
   const sz = D.val(rec, 'iconSize'); if (sz) { av.style.setProperty('width', sz + 'px', 'important'); av.style.setProperty('height', sz + 'px', 'important'); }
   return { out, av, hasPhotoUi: !!(cover || photo) };
+}
+
+// the profile photo can be zoomed inside its circle (so there is always room to move it): 1 = just fills the circle
+function photoZoom(el, zoom) {
+  zoom = +zoom || 1;
+  if (zoom <= 1.001) { el.style.backgroundSize = ''; return; }
+  const m = /url\("?(.*?)"?\)/.exec(el.style.backgroundImage || ''); if (!m) return;
+  const set = ar => { el.style.setProperty('background-size', ar < 1 ? `${(zoom * 100).toFixed(1)}% auto` : `auto ${(zoom * 100).toFixed(1)}%`, 'important'); };
+  if (el._ar && el._arUrl === m[1]) return set(el._ar);
+  const img = new Image(); img.onload = () => { el._ar = img.naturalWidth / img.naturalHeight; el._arUrl = m[1]; set(el._ar); }; img.src = m[1];
 }
 
 // ---------- reposition & resize the cover or the profile photo ----------
@@ -217,21 +228,26 @@ function adjust(el, rec, kind) {
   const isCover = kind === 'cover';
   let [px, py] = (D.val(rec, isCover ? 'coverPos' : 'iconPos', '50% 50%') + '').split(' ').map(v => parseFloat(v) || 50);
   let size = isCover ? el.offsetHeight : el.offsetWidth;
+  let zoom = isCover ? 1 : (+D.val(rec, 'iconZoom', 1) || 1);
   const z = parseFloat(getComputedStyle(el.closest('.wrap') || el).zoom) || 1;
   const apply = () => { el.style.backgroundPosition = `${px.toFixed(1)}% ${py.toFixed(1)}%`;
-    if (isCover) el.style.setProperty('height', size + 'px', 'important'); else { el.style.setProperty('width', size + 'px', 'important'); el.style.setProperty('height', size + 'px', 'important'); } };
+    if (isCover) el.style.setProperty('height', size + 'px', 'important'); else { el.style.setProperty('width', size + 'px', 'important'); el.style.setProperty('height', size + 'px', 'important'); photoZoom(el, zoom); } };
   const handle = h('span', { class: 'adjh ' + (isCover ? 'edge' : 'corner'), 'aria-label': isCover ? 'Drag to change the cover height' : 'Drag to change the photo size' });
-  const done = () => { D.update(rec.id, isCover ? { coverPos: `${px.toFixed(1)}% ${py.toFixed(1)}%`, coverH: Math.round(size) } : { iconPos: `${px.toFixed(1)}% ${py.toFixed(1)}%`, iconSize: Math.round(size) }); finish(); toast('Saved'); };
-  const reset = () => { px = py = 50; size = isCover ? (+el.dataset.base || 150) : 72; apply(); };
-  const bar = h('div', { class: 'adjbar glass' }, h('span', {}, isCover ? 'Drag to move · drag the bottom edge to resize' : 'Drag to move · drag the corner to resize'),
+  const done = () => { D.update(rec.id, isCover ? { coverPos: `${px.toFixed(1)}% ${py.toFixed(1)}%`, coverH: Math.round(size) } : { iconPos: `${px.toFixed(1)}% ${py.toFixed(1)}%`, iconSize: Math.round(size), iconZoom: +zoom.toFixed(2) }); finish(); toast('Saved'); };
+  const reset = () => { px = py = 50; size = isCover ? (+el.dataset.base || 150) : 72; zoom = 1; if (zr) zr.value = 100; apply(); };
+  // photo: a Zoom slider, so even a square photo has room to be moved inside the circle
+  const zr = isCover ? null : h('input', { type: 'range', class: 'adjzoom', min: '100', max: '300', step: '5', value: String(Math.round(zoom * 100)), 'aria-label': 'Zoom photo',
+    onpointerdown: e => e.stopPropagation(), oninput: e => { zoom = (+e.target.value || 100) / 100; apply(); } });
+  const bar = h('div', { class: 'adjbar glass' }, h('span', {}, isCover ? 'Drag to move · drag the bottom edge to resize' : 'Drag to move · drag the corner to resize · zoom'),
+    zr ? h('label', { class: 'adjzl', onpointerdown: e => e.stopPropagation() }, 'Zoom', zr) : null,
     h('button', { class: 'btn', type: 'button', onclick: e => { e.stopPropagation(); reset(); } }, 'Reset'),
     h('button', { class: 'btn primary', type: 'button', onclick: e => { e.stopPropagation(); done(); } }, 'Done'));
   el.classList.add('adjust'); el.append(handle);
-  if (document.body.dataset.layout === 'rail') { // Duo: the bar floats right under the photo / cover and follows it as it is resized
+  { // every device: the bar floats right under the photo / cover and follows it as it is resized (never on top of the photo)
     bar.classList.add('adjfloat'); document.body.append(bar);
     const place = () => { if (!bar.isConnected) return; const r = el.getBoundingClientRect(); bar.style.setProperty('top', Math.round(Math.max(12, Math.min(r.bottom + 12, innerHeight - bar.offsetHeight - 12))) + 'px', 'important'); };
     place(); const ro = new ResizeObserver(place); ro.observe(el); const tick = setInterval(() => bar.isConnected ? place() : (clearInterval(tick), ro.disconnect()), 120);
-  } else (isCover ? el : el.parentElement).append(bar); // Duo: the bar floats at the bottom, clear of the Wi-Fi strip
+  }
   const stopClick = e => { if (e.target.closest('.adjbar')) return; e.stopPropagation(); e.preventDefault(); };
   el.addEventListener('click', stopClick, true);
   const onDown = e => {
