@@ -220,6 +220,10 @@ export function menu(anchor, items, { width = 240, side = false } = {}) {
   const mh = m.offsetHeight * z;
   let left = Math.min(Math.max(8, r.left), innerWidth - mw - 8);
   let top = r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - 6 - mh) : r.bottom + 6;
+  // desktop: a menu from the sidebar (your profile) opens beside the sidebar, not on top of it
+  const sideEl = anchor && anchor.closest && anchor.closest('#side');
+  if (sideEl && document.body.dataset.layout === 'wide') { const sr = sideEl.getBoundingClientRect();
+    left = Math.min(sr.right + 10, innerWidth - mw - 8); top = Math.max(8, Math.min(r.top - 8, innerHeight - 8 - mh)); }
   // iPhone: menus sit low, just above the floating buttons, so they are in reach of one thumb
   const dev = document.body.dataset.device;
   if (dev === 'phone') {

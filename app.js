@@ -623,7 +623,7 @@ function renderSide() {
         nav('#/ecx', 'ecxs', 'Rejected ECX', cur === 'ecx', counts.ecx)),
       favs.length ? [head('favs', 'Favourites'), h('div', { class: 'ngroup nfavs' }, favs.map(item))] : null,
       head('pages', 'Pages', h('button', { class: 'smore', 'aria-label': 'Private options', onclick: e => privateMenu(e.currentTarget) }, icon('more', 16))),
-      h('div', { class: 'ngroup npages' }, pages.map(item),
+      privHideAll ? null : h('div', { class: 'ngroup npages' }, pages.map(item), // "Hide pages from the menu" folds the whole Pages list (⋯ brings it back)
         h('button', { class: 'nitem sm muted', onclick: () => go('#/p/' + newPage().id) }, icon('plus', 18), h('span', { class: 'nl' }, 'New page')),
         nav('#/comments', 'history', 'Activity Log', cur === 'comments'),
         nav('#/trash', 'trash', 'Trash', cur === 'trash'))),

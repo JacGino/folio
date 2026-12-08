@@ -142,7 +142,14 @@ function imgView(u, name, id) {
 export function fileViewer(f, u, blob) {
   const type = blob?.type || '', name = f.name || 'File' + (type === 'application/pdf' ? '.pdf' : '');
   const file = blob ? new File([blob], name, { type }) : null;
-  const save = () => { const a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); };
+  // iPhone / iPad: Save opens the share sheet (Save to Files, AirDrop…) instead of Apple's file preview window (which brings its own two ✕ buttons)
+  const save = async () => {
+    if (isIOS() && blob && navigator.canShare) {
+      try { const file = new File([blob], name, { type: type || blob.type || 'application/octet-stream' });
+        if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } }
+      catch (e) { if (e && e.name === 'AbortError') return; } // closed the share sheet: nothing more to do
+    }
+    const a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); };
   const view = type.startsWith('image/') && type !== 'image/heic' ? imgView(u, name, f.id)
     // a PDF sits in a box you can scroll and pinch: iPad draws the whole document inside the frame but would not scroll it, so only one corner showed
     : type === 'application/pdf' ? pdfPages(u, name, blob, f.id)

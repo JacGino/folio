@@ -476,8 +476,8 @@ export function ltPrefix(f, row, totals) {
   else res = /commercial|industrial|\bc1\b/i.test(a) ? false : /domestic|residential/i.test(a) || f.layout === 'subsidy' ? true : isResidential(row);
   if (res) { const pct = f.layout === 'subsidy' ? +(totals && totals.pct) || 0 : 0; return pct === 100 ? 'BTU-D-SF' : pct === 70 ? 'BTU-D-S7' : 'BTU-D-'; }
   if ((f.layout === 'ntk' && f.ntkType === 'jkrf') || /PERSEKUTUAN|FEDERAL|KEMENTERIAN/i.test(String(f.client || ''))) return 'BTU-G-'; // government agency (not local government)
-  const portion = +(totals && totals.cdpSeek) > 0.004 && !f.sstExempt; // the customer pays a portion (CDP for the rest), with 6% SST
-  return portion ? 'BTU-C-' : 'BTU-B-';
+  // B = B2B tax exemption only (0% SST, "SST relief letter attached" ticked); every other commercial / council / mixed job is C (6% SST)
+  return f.sstExempt ? 'BTU-B-' : 'BTU-C-';
 }
 const PREFIX_RE = /^\s*BTU-(?:D-(?:SF|S7)?|[BCG]-(?:TP)?)\s*/i; // only the front titles themselves, so a code typed right after (BTU-C-LTSC) is kept
 /** put (or swap) the front title at the start of Short title and Project title; true when something changed */
@@ -493,7 +493,7 @@ function ltApplyPrefix(f, row, totals) {
 function ltHead(f, row, res, totals) { const pre = ltPrefix(f, row, totals), code = ltCode(f, res);
   if (f.layout === 'tk2') return pre + (code ? code + ' TP' : 'TP'); // Turnkey Stage 2: BTU-C-HTLT TP / BTU-C-LTSL TP / BTU-C-SC TP / BTU-C-ST LIGHT TP
   return pre + (code ? (/-$/.test(pre) ? '' : ' ') + code : ''); }
-const CODE_RE = /^(?:(?:UOS|TOS)(?:\/(?:ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC))?|ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC)(?:\s+TP)?(?=\s|$)|TP(?=\s|$)/i;
+const CODE_RE = /^(?:(?:UOS|TOS|UPG|TEMP)(?:\/(?:ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC))?|ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC)(?:\s+TP)?(?=\s|$)|TP(?=\s|$)/i;
 /** a title with Folio's front part and the rest exactly as typed */
 function ltWithHead(text, head) { const rest = String(text || '').replace(PREFIX_RE, '').replace(CODE_RE, '').replace(/^\s+/, ''); return rest ? head + (/-$/.test(head) ? '' : ' ') + rest : head; }
 /** the Short title Folio writes: front title + work code + TO + first customer name + AT + short address (40 characters at most) */
@@ -521,7 +521,7 @@ function ltMeasure(el, text) {
   d.textContent = text.replace(/\s+$/, '') + '\u200b'; document.body.appendChild(d); const hgt = d.getBoundingClientRect().height; d.remove(); return Math.ceil(hgt) + 2;
 }
 const ltGrowAll = root => requestAnimationFrame(() => root.querySelectorAll('textarea.ltgrow').forEach(ltGrow));
-/** work code for the titles; Upgrading of Supply / Temporary Supply go in front: UOS/SL, TOS/LTSC (UOS / TOS alone when there are no items yet) */
+/** work code for the titles; Upgrading of Supply / Temporary Supply go in front: UPG/SL, TEMP/LTSC (UPG / TEMP alone when there are no items yet; older UOS / TOS titles are swapped) */
 /** public lighting is known from the Type of use (PUBLIC LIGHTING / STREET LIGHTING), whatever Connection Charge items it has */
 const isPubLight = f => /PUBLIC\s*LIGHT|STREET\s*LIGHT/i.test(String(f.use || ''));
 /** work code from the Site Survey's Technical findings — only these boxes count:
@@ -536,7 +536,7 @@ function findingsCode(row) {
   if (ht && lt) return 'HTLT';
   return [ht && 'HT', lt && 'LT', /\bSL\b|SERVICE LINE/.test(ss) && 'SL', /\bSC\b|SERVICE CABLE/.test(ss) && 'SC'].filter(Boolean).join('');
 }
-function ltCode(f, res) { const c = isPubLight(f) ? 'ST LIGHT' : String(f.tfCode || workCode(res.lines) || '').replace(/^HTLT(?:SL|SC)+$/, 'HTLT'), /* Technical findings first (LT + SL = LTSL), else the Connection Charge items */ k = { uos: 'UOS', tos: 'TOS' }[f.layout]; return k ? k + (c ? '/' + c : '') : c; }
+function ltCode(f, res) { const c = isPubLight(f) ? 'ST LIGHT' : String(f.tfCode || workCode(res.lines) || '').replace(/^HTLT(?:SL|SC)+$/, 'HTLT'), /* Technical findings first (LT + SL = LTSL), else the Connection Charge items */ k = { uos: 'UPG', tos: 'TEMP' }[f.layout]; return k ? k + (c ? '/' + c : '') : c; }
 /** a longhouse (several customers on one ECX): the total units from the calculator, else the number of applicants; 0 for one customer */
 function ltUnits(info, row) {
   if (!E.isMultiApplicant(info.title)) return 0;
