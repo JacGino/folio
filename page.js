@@ -430,7 +430,7 @@ export function propEditor(rec, p, dbr, { compact = false, dfmt } = {}) {
         menu(btn, [...shownOpts.map(o => ({ label: o.name, checked: vals.includes(o.name) || (cat && o.name === 'SAL100KW' && vals.some(salFam)), run: () => { if (cat && o.name === 'SAL100KW' && vals.some(salFam)) return; set(one ? (vals.length === 1 && vals[0] === o.name ? vals : [o.name]) : vals.includes(o.name) ? vals.filter(x => x !== o.name) : [...vals, o.name]); refresh(btn); } })), '-',
           { label: 'New option…', icon: 'plus', run: async () => { const n = await promptBox('New option'); if (n && n.trim()) { DB.addOption(DB.db(dbr.id), p, n.trim()); set(one ? [n.trim()] : [...vals, n.trim()]); refresh(btn); } } },
           { label: 'Choose colours…', icon: 'paint', run: dbColours(dbr, p, cat ? opts.filter(o => DB.CATEGORIES.includes(o.name) || salFam(o.name) || vals.includes(o.name)) : opts, () => refresh(btn)) }]); // Upgrading / Temporary Supply can be coloured too (they show on the project)
-      } }, vals.length ? vals.map(x => chip(p, x)) : 'Empty');
+      } }, vals.length ? DB.shownCats(p, vals).map(x => chip(p, x)) : 'Empty');
       return btn;
     }
     case 'date': {

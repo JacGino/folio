@@ -12,6 +12,7 @@ import { guessSide } from './checklists.js';
 import { longText, needUtilWayleave, sourceOfFund, routeToCosting, layoutFor, NTK_TYPES, ntkTypeFor, extras as extrasOf, LAYOUTS, RM as RMS, applicantsOf, workCode, firstName, autoShortTitle, autoProjectTitle } from './longtext.js';
 import { badge, optPill } from './project.js';
 import { GUIDELINE, RATE, PREMISES, PREMISE, COMPONENTS, TABLE51_NOTES } from './ccrates.js';
+const CAPC = new Set(['scc', 'lcc']); // the two capacity charges (Charge Item: Capacity Charge)
 import { CATS, SCOPES, METHODS, ELIGIBLE_PROJECT_CATS, methodology, calculate, contributionEligible, itemsFor, upgradeMin, serviceCableSplit, perCircuit, snapshot, rm } from './ccengine.js';
 
 export const ccEligible = cats => cats.some(c => ELIGIBLE_PROJECT_CATS.includes(c));
@@ -227,10 +228,10 @@ function right(row, info, w, res) {
   const table = h('div', { class: 'cctable', role: 'table', 'aria-label': 'Charge breakdown' },
     h('div', { class: 'ccr cchd', role: 'row' }, h('span', {}, h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select all items', checked: lines.length && lines.filter(l => !l.auto).every(l => sel.has(l.id)) ? true : null, onchange: e => { lines.filter(l => !l.auto).forEach(l => e.target.checked ? sel.add(l.id) : sel.delete(l.id)); render(); } })),
       h('span', {}, 'Charge Item'), h('span', {}, 'Specification / Description'), h('span', { class: 'r' }, 'Qty'), h('span', {}, 'Unit'), h('span', { class: 'r' }, 'Rate (RM)'), h('span', { class: 'r' }, 'Amount (RM)'), h('span')),
-    ...withGroupLines(lines, l => l.comp, () => h('div', { class: 'ccgsep', role: 'separator', 'aria-hidden': 'true' })).map(l => l.nodeType ? l : h('div', { class: 'ccr' + (l.override ? ' ovr' : ''), role: 'row' },
+    ...withGroupLines(lines, l => CAPC.has(l.comp) ? 'cap' : l.comp, () => h('div', { class: 'ccgsep', role: 'separator', 'aria-hidden': 'true' })).map(l => l.nodeType ? l : h('div', { class: 'ccr' + (l.override ? ' ovr' : ''), role: 'row' },
       h('span', {}, l.auto ? h('span', { class: 'ccauto', title: 'Added by the methodology' }, icon('check', 13)) : h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select ' + l.desc, checked: sel.has(l.id) ? true : null, onchange: e => { e.target.checked ? sel.add(l.id) : sel.delete(l.id); render(); } })),
-      h('b', { class: 'cci' }, COMPONENTS[l.comp] || l.comp),
-      h('span', { class: 'ccd' }, l.spec || l.desc, l.override ? h('small', {}, 'Rate overridden: ' + l.override.reason) : null),
+      h('b', { class: 'cci' }, CAPC.has(l.comp) ? 'Capacity Charge' : COMPONENTS[l.comp] || l.comp), // Substation / Line Capacity Charge: the item is Capacity Charge, the kind goes in Specification
+      h('span', { class: 'ccd' }, CAPC.has(l.comp) ? COMPONENTS[l.comp] : l.spec || l.desc, l.override ? h('small', {}, 'Rate overridden: ' + l.override.reason) : null),
       // quantity, unit and rate: separate columns on a wide screen, one line under the item on a narrow one
       h('span', { class: 'ccqur' }, h('span', { class: 'r' }, qtyCell(l)), h('span', { class: 'ccunit' }, String(l.unit || '').replace(/^RM\s*\//i, '')), // the quantity is in kVA (the RM/kVA is the rate)
         h('span', { class: 'r num ccrate' + (l.override ? ' ovr' : '') }, money(l.rate))), h('span', { class: 'r num amt' }, money(l.amount)),
@@ -675,7 +676,7 @@ function longTextSheet(row, info, w) {
     sums.replaceChildren(...[[f.layout === 'tk2' ? 'Material price' : 'Connection cost (c)', f.layout === 'tk2' ? t.mat : t.c], ...(f.layout === 'tk2' ? [['Administration fee', t.adm]] : []), ['Capacity charge', t.d], ['Meter fee', t.e], ['Total (without SST)', t.total], ['CDP to seek', t.cdpSeek],
       ...(subs ? [[t.pct ? `Government subsidy ${t.pct}%` : 'Government subsidy', t.gov], ['Customer', t.cust]] : [['Total with SST', t.h], [f.layout === 'ntk' && f.ntkType === 'bda' ? 'BDA Service Order' : f.layout === 'ntk' && /^jkr/.test(f.ntkType || '') ? 'JKR Service Order' : 'Customer', t.h]])] // the customer's contribution: the total cost when there is no subsidy
       .map(([k, v]) => h('span', {}, h('small', {}, k), h('b', {}, RMS(v)))));
-    { const so = sourceOfFund(f, t); sof.replaceChildren(h('small', {}, '1) Source of Fund (SOF)'), h('b', {}, so.text), so.cdp ? h('span', {}, 'With CDP ' + RMS(t.cdpSeek)) : null); /* no project group (UOS…) line */ }
+    { const so = sourceOfFund(f, t); sof.replaceChildren(...[h('small', {}, '1) Source of Fund (SOF)'), h('b', {}, so.text), so.cdp ? h('span', {}, 'With CDP ' + RMS(t.cdpSeek)) : null].filter(Boolean)); /* nothing under the payer when there is no CDP (never the word null) */ /* no project group (UOS…) line */ }
     route.replaceChildren(h('small', {}, '2) Route to Regional Costing'), h('b', {}, routeToCosting(f, t)));
     warn.replaceChildren(...out.warnings.map(x => h('p', { class: 'ccinfo amber' }, icon('info', 14), x)));
     // who releases the CDP (partially customer funded): (b) up to RM25,000 → Manager (Theresa); above RM25,000 → Regional Manager (Hung)

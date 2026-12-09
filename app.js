@@ -2,10 +2,11 @@
 import * as D from './data.js';
 import { richNode } from './richtext.js';
 import { startAlign } from './align.js';
+import { startPopMove } from './popmove.js';
 import * as DB from './db.js';
 import * as Sync from './sync.js';
 import * as S from './store.js';
-import { startCardLayout } from './cardlayout.js';
+import { startCardLayout, resetPage as resetCardLayout, hasLayout as hasCardLayout } from './cardlayout.js';
 import { startCurves } from './curves.js';
 import { h, icon, logo, $, toast, menu, sheet, promptBox, later, pickImage, iconButtons } from './ui.js';
 import { formatDate, toISODate } from './dates.js';
@@ -162,6 +163,7 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
     h('div', { class: 'agrp fonts' }, fontCard('default', 'Default', '-apple-system, sans-serif'), fontCard('serif', 'Serif', 'var(--serif)'), fontCard('mono', 'Mono', 'var(--mono)')),
     h('div', { class: 'agrp' }, themeRow(), glassRow()),
     extra.length ? grp(extra.map(e => act(e.icon || 'chevr', e.label, e.run))) : null,
+    hasCardLayout() ? grp(act('undo', 'Reset card layout', resetCardLayout)) : null, // cards moved or resized on this page: put them all back
     grp(rec ? act('star', fav ? 'Remove from Favourites' : 'Add to Favourites', () => { D.update(rec.id, { fav: !fav }); toast(fav ? 'Removed from Favourites' : 'Added to Favourites'); render(); }) : null,
       act('export', 'Share', () => ctx.export ? ctx.export(anchor) : window.print()),
       act('link', 'Copy link', () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Could not copy the link'))),
@@ -896,7 +898,7 @@ export async function boot() {
     e.preventDefault(); const redo = k === 'y' || e.shiftKey; const n = redo ? D.redo() : D.undo();
     toast(n ? (redo ? 'Redone' : 'Undone') : (redo ? 'Nothing to redo' : 'Nothing to undo')); if (n) render();
   });
-  addEventListener('resize', layout); layout(); iconButtons(); startCardLayout(); startCurves();  startAlign();
+  addEventListener('resize', layout); layout(); iconButtons(); startCardLayout(); startCurves();  startAlign(); startPopMove();
   // iOS reports the new size a moment after a rotation: look again once it has settled
   const relayout = () => [60, 200, 450, 900].forEach(t => setTimeout(layout, t));
   addEventListener('orientationchange', relayout); window.visualViewport && visualViewport.addEventListener('resize', layout);

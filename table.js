@@ -105,7 +105,7 @@ function cell(r, p, dbr, first, bg, ncom = 0) {
     if (C.isRefCol(p) && dbr === DB.kpiDb()) { td.classList.add('crefs'); td.append(C.refCards(r)); return; } // ECX No + ECPAR No as two cards
     if (p.type === 'checkbox') { td.append(h('input', { type: 'checkbox', checked: v ? true : null, 'aria-label': p.name, style: { width: '16px', height: '16px', accentColor: 'var(--blue)' }, onclick: e => e.stopPropagation(), onchange: e => D.update(r.id, { ['p:' + p.id]: e.target.checked }) })); return; }
     if (p.type === 'select' || p.type === 'status') { if (v) td.append(chip(p, v)); return; }
-    if (p.type === 'multi') { for (const x of v) td.append(chip(p, x)); return; }
+    if (p.type === 'multi') { for (const x of DB.shownCats(p, v)) td.append(chip(p, x)); return; }
     if (p.type === 'url' && v) { td.append(h('a', { class: 'ulink', href: browserUrl(v), target: '_blank', rel: 'noopener', style: { color: 'var(--blue)', textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, onclick: e => e.stopPropagation() }, v.replace(/^https?:\/\//, ''))); return; }
     const txt = DB.display(r, p, now());
     if (p.type === 'formula') { td.classList.add('fx'); td.title = txt; td.style.fontWeight = /[🔴🚨🟠✅❌🔵]/u.test(txt) ? 600 : 400; td.style.color = /OVERDUE|REJECTED/.test(txt) ? 'var(--red)' : /COMPLETED/.test(txt) ? '#448361' : /🟠/.test(txt) ? 'var(--orange)' : ''; }

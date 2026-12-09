@@ -126,6 +126,11 @@ export function saveProps(dbr, list) { D.update(dbr.id, { props: list }); }
 export function saveViews(dbr, list) { D.update(dbr.id, { views: list }); }
 // multi-select columns that take one choice only
 export const SINGLE_CHOICE = ['Project Category'];
+// UOS and TOS are SAL100KW sub-categories: they are still kept as their own category underneath (KPI codes, checklists, calculator),
+// but wherever the Project Category is shown they appear as SAL100KW (the sub-category shows UOS / TOS)
+const SAL_FAMILY = ['Upgrading of Supply', 'Temporary Supply', 'Upgrading', 'Temporary'];
+export const shownCat = name => SAL_FAMILY.includes(name) ? 'SAL100KW' : name;
+export const shownCats = (p, vals) => p && p.name === 'Project Category' ? [...new Set(vals.map(shownCat))] : vals;
 export function addOption(dbr, p, name) {
   const list = props(dbr).map(x => x.id === p.id ? { ...x, options: [...(x.options || []), { name, color: COLOR_NAMES[(x.options || []).length % COLOR_NAMES.length] }] } : x);
   saveProps(dbr, list); return list.find(x => x.id === p.id);

@@ -14,6 +14,7 @@ import { applicantsOf, NTK_TYPES } from './longtext.js';
 import * as C from './cols.js';
 import { viewTabs, head as coverHead } from './views.js';
 import { heroNav } from './home.js';
+import { resetPage as resetCardLayout, hasLayout as hasCardLayout } from './cardlayout.js';
 import { checklistsFor, guessSide } from './checklists.js';
 
 const { g } = E;
@@ -41,6 +42,7 @@ export function badge(text, tone = STATE_TONE[text] || 'gray', dot = true) {
 }
 const shade = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 'inherit'; const v = parseInt(m[1], 16), f = x => Math.round(x * 0.62); return `rgb(${f(v >> 16 & 255)},${f(v >> 8 & 255)},${f(v & 255)})`; };
 export function optPill(propName, name, dot = false) {
+  if (propName === 'Project Category') name = DB.shownCat(name); // UOS / TOS show as SAL100KW
   const p = P(propName), c = p ? DB.optColor(p, name) : ['#E3E2E0', '#9B9A97'], pastel = p && DB.isPastel(DB.optColorName(p, name));
   return h('span', { class: 'hp' + (dot ? ' dot' : ''), style: { background: c[0], color: pastel ? c[1] : shade(c[1]) } }, dot ? h('i', { style: { background: c[1] } }) : null, name);
 }
@@ -323,7 +325,7 @@ export function projectsScreen() {
         h('button', { class: 'hbtn glass', 'aria-label': 'Sort projects', onclick: e => menu(e.currentTarget, [['due', 'Due date'], ['name', 'Customer name'], ['assigned', 'Date assigned (newest)']].map(([k, l]) => ({ label: 'Sort by ' + l, checked: psort === k, run: () => { psort = k; pcol = null; keepSort(); render(); } }))) }, icon('sort', 18)),
         h('button', { class: 'hnew', onclick: () => newProjectSheet() }, icon('plus', 17), h('span', {}, 'New Project'))] }),
     h('section', { class: 'hcard htable ptable' },
-      h('div', { class: 'hbar' }, h('div', { class: 'htabs', role: 'tablist' }, PTABS.map(([k, l]) => h('button', { class: 'htab' + (ptab === k ? ' on' : ''), role: 'tab', 'aria-selected': ptab === k ? 'true' : 'false',
+      h('div', { class: 'hbar' }, h('div', { class: 'htabs pchips', role: 'tablist' }, PTABS.map(([k, l]) => h('button', { class: 'htab' + (ptab === k ? ' on' : ''), role: 'tab', 'aria-selected': ptab === k ? 'true' : 'false',
         onclick: () => { ptab = k; pshow = 50; sel.clear(); render(); } }, h('span', {}, l), h('span', { class: 'hcount' + (k === 'overdue' && counts.overdue ? ' red' : '') }, counts[k]))))),
       chips.length ? h('div', { class: 'hchips' }, chips) : null, bulk, list, foot));
   draw();
@@ -341,6 +343,7 @@ function projectMenu(anchor, row) {
       { el: h('button', { role: 'menuitem', disabled: D.canRedo() ? null : true, onclick: () => { closeMenus(); doRedo(); } }, icon('redo', 16), h('span', {}, 'Redo')) }, '-'] : []),
     ...(state.route[0] === 'project' ? (pa => (pa = pa.filter(a => a.label.toLowerCase() !== 'edit project')).length ? [...pa.map(a => ({ el: h('button', { role: 'menuitem', class: a.danger ? 'danger' : '', disabled: a.off ? true : null, title: a.off ? 'Choose the Category, Method and Scope first' : null, onclick: () => { closeMenus(); setTimeout(a.run, 60); } }, (a.svg.setAttribute('width', 16), a.svg.setAttribute('height', 16), a.svg), h('span', {}, a.label)) })), '-'] : [])(pageActs()) : []), // Duo: this tab's own buttons
     ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' && !(state.route[2] && state.route[2] !== 'overview') ? [{ label: 'Open site survey', icon: 'target', run: () => go(`#/project/${row.id}/survey`) }] : []), // Duo: moved here from the Overview's Project Progress
+    ...(hasCardLayout() ? [{ label: 'Reset card layout', icon: 'undo', run: () => resetCardLayout() }, '-'] : []), // cards moved or resized on this page: put them all back
     ...(state.route[0] === 'project' && state.route[2] && state.route[2] !== 'overview' ? [] : [ // inside a project: only on the Overview tab
     ...(state.route[0] === 'project' ? [] : [{ label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) }]),
     { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) },
@@ -591,8 +594,7 @@ function overview(row, info, n) {
           h('h3', { class: 'ph' }, icon('users', 17), 'Registered Customer Details'),
           h('div', { class: 'kvs' }, applicantsBlock(row, info, c, { name: 'Customer / Client Name', id: 'IC No / Company No' }) || kv('building', 'Customer / Client Name', custName),
             kv('pin', 'Address', c ? field(c, { key: 'address', label: 'Address', onSet: v => E.setCustomer(c, 'address', v), ph: E.custAddress(row, c) || 'Empty' }) : '—'),
-            cf('phone', 'Contact No', 'phone', { tel: 'tel' }), cf('mail', 'Email', 'email', { tel: 'mail' }),
-            cf('person', 'Contractor / Consultant', 'pic'),
+            cf('phone', 'Contact No', 'phone', { tel: 'tel' }), cf('mail', 'Email', 'email', { tel: 'mail' }), // no Contractor / Consultant here: Application Detail has the Submitting Contractor
             uos ? kv('users', 'Is there change of ownership?', c ? ynSwitch(c, 'ownerChange', 'Is there change of ownership?') : '—') // UOS: change of ownership
               : cats.includes('SAL100KW') ? kv('check', 'Subsidy Eligibility', c ? ynSwitch(c, 'subsidyElig', 'Subsidy Eligibility') : '—') : null, // SAL100KW (not UOS)
             kv('globe', 'Pin Location', c ? field(c, { key: 'map', label: 'Pin Location', type: 'url', onSet: v => E.setCustomer(c, 'map', v) }) : '—'))),
