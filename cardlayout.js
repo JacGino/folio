@@ -32,8 +32,19 @@ function columns(box) {
   const root = kids(box).length ? box : box.parentElement; if (!root) return [box];
   const cols = kids(root), direct = [...root.children].some(c => c.matches(CARD));
   const group = direct ? [root, ...cols] : cols;
-  return group.length > 1 && group.includes(box) ? group : [box];
+  return group.length > 1 && (group.includes(box) || kids(box).length) ? group : [box]; // the grid itself (its columns have no frame of their own on the computer) groups them too
 }
+/** the column a card sits in, even one with no frame of its own (display: contents) */
+function colOf(el, cols) { return cols.includes(el.parentElement) ? el.parentElement : host(el); }
+/** a column's place on screen: its own box, or the cards it holds when it has no frame */
+function rectOf(col) {
+  if (getComputedStyle(col).display !== 'contents') return col.getBoundingClientRect();
+  const rs = [...col.children].filter(c => c.offsetParent !== null).map(c => c.getBoundingClientRect()); if (!rs.length) return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+  const l = Math.min(...rs.map(r => r.left)), r = Math.max(...rs.map(r => r.right)), t = Math.min(...rs.map(r => r.top)), bt = Math.max(...rs.map(r => r.bottom));
+  return { left: l, right: r, top: t, bottom: bt, width: r - l, height: bt - t };
+}
+/** the cards of one column, in the order you see them */
+function colCards(col, skip) { return (getComputedStyle(col).display === 'contents' ? [...col.children].filter(c => c.matches(CARD) && c.offsetParent !== null) : cardsIn(col)).filter(c => c !== skip).map(c => [c, c.getBoundingClientRect()]).sort((a, b) => Math.abs(a[1].top - b[1].top) > 12 ? a[1].top - b[1].top : a[1].left - b[1].left).map(x => x[0]); }
 function cardsIn(box) { return [...box.querySelectorAll(CARD)].filter(c => host(c) === box && c.offsetParent !== null); }
 
 // ---------- apply the saved layout ----------
@@ -44,7 +55,7 @@ function apply() {
     main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); main.querySelectorAll('.cl-wrap').forEach(b => b.classList.remove('cl-wrap')); return; }
   if (lay.col) for (const c of main.querySelectorAll(CARD)) { // cards moved into another column go back there
     const k = cardKey(c), i = lay.col[k]; if (i == null) continue;
-    const cols = columns(host(c)), own = cols.includes(c.parentElement) ? c.parentElement : host(c); if (cols.length > 1 && cols[i] && cols[i] !== own) {
+    const cols = columns(host(c)), own = colOf(c, cols); if (cols.length > 1 && cols[i] && cols[i] !== own) {
       // a page that redraws one column leaves the old copy of a moved card behind in the other: drop it first, so a card is never shown twice
       [...cols[i].children].filter(x => x !== c && x.matches(CARD) && cardKey(x) === k).forEach(x => x.remove());
       // back where it was dropped: right after the card saved before it in that column (else before the first card there), never behind the other boxes
@@ -54,6 +65,7 @@ function apply() {
     }
   }
   const boxes = new Set([...main.querySelectorAll(CARD)].map(host).filter(Boolean));
+  main.querySelectorAll('.cl-wrap').forEach(b => { if (!boxes.has(b)) b.classList.remove('cl-wrap'); }); // a column that no longer holds its own cards (wide screens) drops its old side-by-side mode
   boxes.forEach(b => b.classList.remove('cl-flow'));
   if (!lay) return;
   for (const box of boxes) {
@@ -64,18 +76,22 @@ function apply() {
       const d = getComputedStyle(box).display; if (!/grid|flex/.test(d)) box.classList.add('cl-flow');
       cards.forEach((c, i) => { c.style.order = String(pos(keys[i]) * 10); c.classList.add('cl-ordered'); });
       // the other pieces in the column (button rows, notes) stay right after the card they came after, so nothing jumps around
-      let last = -5; for (const ch of box.children) { if (cards.includes(ch)) { last = +ch.style.order; continue; } if (ch.classList.contains('cl-ordered') || getComputedStyle(ch).display === 'contents') continue; ch.style.order = String(last + 5); ch.dataset.clFollow = '1'; }
+      let last = -5, hi = -5; for (const ch of box.children) { if (cards.includes(ch)) { last = +ch.style.order; hi = Math.max(hi, last); continue; } if (ch.classList.contains('cl-ordered') || getComputedStyle(ch).display === 'contents') continue; ch.style.order = String((ch.querySelector(CARD) ? hi : last) + 5); ch.dataset.clFollow = '1'; }
     }
     cards.forEach((c, i) => { const s = lay.size && lay.size[keys[i]]; if (s) size(c, box, s); else if (c.classList.contains('cl-sized')) unsize(c); });
     wrapCheck(box);
   }
 }
 function unstyle(el) { el.style.order = ''; el.classList.remove('cl-ordered'); unsize(el); el.parentElement && el.parentElement.querySelectorAll(':scope > [data-cl-follow]').forEach(x => { x.style.order = ''; delete x.dataset.clFollow; }); }
-function unsize(el) { for (const p of ['grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self']) el.style.removeProperty(p); const was = el.classList.contains('cl-narrow'); el.classList.remove('cl-sized', 'cl-narrow'); if (was) wrapCheck(el.parentElement); }
+function unsize(el) { for (const p of ['grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self', 'margin-left']) el.style.removeProperty(p); const was = el.classList.contains('cl-narrow'); el.classList.remove('cl-sized', 'cl-narrow'); if (was) wrapCheck(el.parentElement); }
 /** s = { w: share of the box width (0–1), h: height in px } */
 /** a box that lays its cards out one under another (one grid column, a flex column or plain blocks) */
 function oneCol(box) {
-  if (box.classList.contains('cl-wrap')) return true;
+  // measured from the box's own layout every time (never from an earlier wrap): a page that is one column on a narrow window is two on a wide one
+  const had = box.classList.contains('cl-wrap'); if (had) box.classList.remove('cl-wrap');
+  try { return oneColNow(box); } finally { if (had) box.classList.add('cl-wrap'); }
+}
+function oneColNow(box) {
   const cs = getComputedStyle(box);
   if (cs.display.includes('grid')) return cs.gridTemplateColumns.split(' ').filter(Boolean).length <= 1;
   if (cs.display.includes('flex')) return cs.flexDirection.startsWith('column') || box.classList.contains('cl-flow');
@@ -92,14 +108,16 @@ function size(el, box, s) {
     for (const p of ['grid-column', 'justify-self', 'align-self']) el.style.removeProperty(p);
     el.style.setProperty('width', `calc(${(s.w * 100).toFixed(2)}% - ${((1 - s.w) * gap).toFixed(1)}px)`, 'important');
     el.style.setProperty('max-width', '100%', 'important');
+    if (s.al === 'end') el.style.setProperty('margin-left', 'auto', 'important'); else el.style.removeProperty('margin-left');
   } else if (s.w) {
+    el.style.removeProperty('margin-left');
     if (cs.display.includes('grid')) {
       const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length || 1;
       const span = Math.max(1, Math.min(cols, Math.ceil(s.w * cols - 0.08)));
       el.style.setProperty('grid-column', span >= cols ? '1 / -1' : 'span ' + span, 'important');
       el.style.setProperty('width', Math.min(100, s.w / (span / cols) * 100).toFixed(2) + '%', 'important');
-      el.style.setProperty('justify-self', 'start', 'important');
-    } else { el.style.setProperty('width', (s.w * 100).toFixed(2) + '%', 'important'); el.style.setProperty('align-self', 'flex-start', 'important'); }
+      el.style.setProperty('justify-self', s.al === 'end' ? 'end' : 'start', 'important');
+    } else { el.style.setProperty('width', (s.w * 100).toFixed(2) + '%', 'important'); el.style.setProperty('align-self', s.al === 'end' ? 'flex-end' : 'flex-start', 'important'); }
     el.style.setProperty('max-width', '100%', 'important');
   }
   if (s.h) { el.style.setProperty('height', s.h + 'px', 'important'); el.style.setProperty('overflow', 'auto', 'important'); el.style.setProperty('align-self', 'start', 'important'); }
@@ -117,7 +135,7 @@ function open(card, x, y) {
   ]);
   setTimeout(() => anchor.remove(), 400);
 }
-function resetPage() { const a = all(); if (!a[pageKey()]) { toast('This page already has the default layout'); return; } delete a[pageKey()]; save(a); main_unstyle(); dispatchEvent(new HashChangeEvent('hashchange')); toast('Layout reset'); } // the page is drawn again, so cards moved into another column go home too
+function resetPage() { const a = all(); if (!a[pageKey()]) { toast('This page already has the default layout'); return; } delete a[pageKey()]; save(a); try { sessionStorage.setItem('folio-toast', 'Layout reset'); } catch {} setTimeout(() => location.reload(), 250); } // a fresh page: every card back in its own column and place // the page is drawn again, so cards moved into another column go home too
 function main_unstyle() { const m = document.getElementById('main'); if (m) apply(); }
 function store(fn) { const a = all(), k = pageKey(); a[k] = a[k] || {}; fn(a[k]); save(a); }
 
@@ -137,11 +155,11 @@ function bar(text, onDone, onReset, card) {
   return b;
 }
 
-// ---------- resize: drag the right edge, the bottom edge or the corner ----------
+// ---------- resize: drag any edge (left, top, right, bottom) or the corner ----------
 function resize(card) {
   const box = host(card), key = cardKey(card);
   card.classList.add('cl-edit');
-  const hs = ['r', 'b', 'rb'].map(k => h('span', { class: 'clh clh-' + k, 'aria-label': 'Drag to resize' }));
+  const hs = ['l', 't', 'r', 'b', 'rb'].map(k => h('span', { class: 'clh clh-' + k, 'aria-label': 'Drag to resize' })); // all four edges and the corner
   card.append(...hs);
   let s = { ...((all()[pageKey()] || {}).size || {})[key] };
   const finish = () => { card.classList.remove('cl-edit'); hs.forEach(x => x.remove()); b.remove(); document.removeEventListener('keydown', esc); };
@@ -153,10 +171,13 @@ function resize(card) {
     e.preventDefault(); e.stopPropagation(); try { hd.setPointerCapture(e.pointerId); } catch {}
     const r0 = card.getBoundingClientRect(), bw = box.getBoundingClientRect().width, x0 = e.clientX, y0 = e.clientY, k = hd.className;
     const move = ev => {
-      if (k.includes('clh-r')) s.w = Math.max(0.15, Math.min(1, (r0.width + ev.clientX - x0) / bw));
+      const side = k.includes('clh-l') ? 'l' : k.includes('clh-t') ? 't' : '';
+      if (k.includes('clh-r')) { s.w = Math.max(0.15, Math.min(1, (r0.width + ev.clientX - x0) / bw)); delete s.al; }
+      if (side === 'l') { s.w = Math.max(0.15, Math.min(1, (r0.width - (ev.clientX - x0)) / bw)); s.al = 'end'; } // from the left: the right edge stays put
       if (k.includes('clh-b') || k.includes('clh-rb')) s.h = Math.round(Math.max(60, r0.height + ev.clientY - y0));
-      if (s.w > 0.985) s.w = 1;
-      else if (k.includes('clh-r')) { const near = [1 / 3, 1 / 2, 2 / 3].find(f => Math.abs(s.w - f) < 0.06); if (near) s.w = +near.toFixed(4); } // snaps to ⅓ · ½ · ⅔, so narrowed cards fit side by side
+      if (side === 't') s.h = Math.round(Math.max(60, r0.height - (ev.clientY - y0))); // from the top: drag up for taller, down for shorter
+      if (s.w > 0.985) { s.w = 1; delete s.al; }
+      else if (k.includes('clh-r') || side === 'l') { const near = [1 / 3, 1 / 2, 2 / 3].find(f => Math.abs(s.w - f) < 0.06); if (near) s.w = +near.toFixed(4); } // snaps to ⅓ · ½ · ⅔, so narrowed cards fit side by side
       size(card, box, s); wrapCheck(box);
     };
     const up = () => { hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up); };
@@ -211,11 +232,11 @@ function reposition(first) {
     const sc = scroller(card), st0 = sc.scrollTop;
     const noScroll = ev => ev.preventDefault(); document.addEventListener('touchmove', noScroll, { passive: false }); // while a card is held the finger moves the card, not the page
     const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift'); dragging = true; b.style.pointerEvents = 'none'; // the floating bar never hides the place under the finger
-    const cols = columns(box), outer = cols.length > 1 ? box.parentElement : box;
+    const cols = columns(box), outer = cols.length > 1 && cols.includes(box) ? box.parentElement : box;
     let tx = 0, ty = 0, target = null, after = false, into = null, last = { clientX: x0, clientY: y0 }, raf = 0; const g = lockGaps(outer); // measured once per drag, so moving stays smooth
     const colAt = (x, y) => { // a column under the finger, also its empty space below the last card
-      const hit = cols.filter(c => { const r = c.getBoundingClientRect(); return r.width && x >= r.left && x <= r.right; }).sort((a, b) => a.getBoundingClientRect().width - b.getBoundingClientRect().width); // a column inside another (the side column in the grid) wins
-      return hit.find(c => y >= c.getBoundingClientRect().top) || null; // narrowest first: under the finger, or the empty space below its last card
+      const hit = cols.filter(c => { const r = rectOf(c); return r.width && x >= r.left && x <= r.right; }).sort((a, b) => rectOf(a).width - rectOf(b).width); // a column inside another (the side column in the grid) wins
+      return hit.find(c => y >= rectOf(c).top) || null; // narrowest first: under the finger, or the empty space below its last card
     };
     const move = ev => {
       last = { clientX: ev.clientX, clientY: ev.clientY };
@@ -227,13 +248,17 @@ function reposition(first) {
       card.style.setProperty('transform', `translate(${tx}px, ${ty}px)`, 'important');
       card.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY); card.style.pointerEvents = '';
       const t = over && over.closest(CARD); clear(); target = null; into = null;
-      if (t && t !== card && cols.includes(host(t))) {
-        const hb = host(t), rt = t.getBoundingClientRect(); const wide = rt.width > hb.getBoundingClientRect().width * 0.7;
+      if (t && t !== card && cols.includes(colOf(t, cols))) {
+        const hb = colOf(t, cols), rt = t.getBoundingClientRect(); const wide = rt.width > rectOf(hb).width * 0.7;
         after = wide ? ev.clientY > rt.top + rt.height / 2 : ev.clientX > rt.left + rt.width / 2;
         t.classList.add(after ? 'cl-after' : 'cl-before'); target = t;
       } else if (cols.length > 1) { // empty space in a column (even below its last card): the card goes to the end of that column
         const col = colAt(ev.clientX, ev.clientY);
-        if (col && col !== box) { const lc = cardsIn(col).pop(); if (lc) { target = lc; after = true; lc.classList.add('cl-after'); } else into = col; }
+        if (col && col !== colOf(card, cols)) { const lc = colCards(col, card).pop(); if (lc) { target = lc; after = true; lc.classList.add('cl-after'); } else into = col; }
+      }
+      if (!target && !into && !(t && t !== card)) { // empty space under a card that shares a grid with this one (two cards side by side): goes after the lowest card above the finger
+        const above = cols.flatMap(c => colCards(c, card)).map(c => [c, c.getBoundingClientRect()]).filter(([, r]) => ev.clientX >= r.left && ev.clientX <= r.right && r.bottom <= ev.clientY).sort((a, b) => b[1].bottom - a[1].bottom)[0];
+        if (above) { target = above[0]; after = true; above[0].classList.add('cl-after'); }
       }
     };
     // keeps scrolling while the finger rests near the top or bottom edge
@@ -250,18 +275,16 @@ function reposition(first) {
       card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
       document.removeEventListener('touchmove', noScroll); cancelAnimationFrame(raf); sc.removeEventListener('scroll', onScroll); removeEventListener('scroll', onScroll);
       card.style.removeProperty('transform'); card.classList.remove('cl-lift'); dragging = false; b.style.pointerEvents = '';
-      const to = target ? host(target) : into;
-      // the column a card really sits in (on the computer the side column is only a group inside the main grid)
-      const where = el => cols.includes(el.parentElement) ? el.parentElement : host(el);
-      const toCol = target ? where(target) : into, fromCol = where(card);
-      if (to) {
-        const from = visualOrder(box).filter(c => c !== card);
-        const list = to === box ? from : visualOrder(to); const i = target ? list.indexOf(target) : list.length; list.splice(target && after ? i + 1 : i, 0, card);
-        const keys = [...(to === box ? [] : from.map(cardKey)), ...list.map(cardKey)];
-        if (toCol !== fromCol) { if (target) (after ? target.after(card) : target.before(card)); else to.append(card); }
+      const toCol = target ? colOf(target, cols) : into, fromCol = colOf(card, cols);
+      if (toCol) {
+        // the order of the column it lands in (and of the one it left), as you see them
+        const list = colCards(toCol, card); const i = target ? list.indexOf(target) : list.length; list.splice(target && after ? i + 1 : i, 0, card);
+        const from = toCol === fromCol ? [] : colCards(fromCol, card);
+        const keys = [...from.map(cardKey), ...list.map(cardKey)];
+        if (toCol !== fromCol) { if (target) (after ? target.after(card) : target.before(card)); else toCol.append(card); }
         store(l => {
           const old = (l.order || []).filter(k => !keys.includes(k)); l.order = [...old, ...keys];
-          if (cols.length > 1) { l.col = l.col || {}; [...from, card].forEach(c => { const ci = cols.indexOf(where(c)); if (ci > -1) l.col[cardKey(c)] = ci; }); }
+          if (cols.length > 1) { l.col = l.col || {}; list.forEach(c => l.col[cardKey(c)] = cols.indexOf(toCol)); from.forEach(c => l.col[cardKey(c)] = cols.indexOf(fromCol)); }
         });
         apply(); toast('Moved');
       }
@@ -290,6 +313,7 @@ function sideApply(w) { if (w) { document.body.style.setProperty('--sidew', w + 
 
 // ---------- start ----------
 export function startCardLayout() {
+  try { const t = sessionStorage.getItem('folio-toast'); if (t) { sessionStorage.removeItem('folio-toast'); setTimeout(() => toast(t), 400); } } catch {}
   // right-click / two-finger click
   document.addEventListener('contextmenu', e => {
     if (e.defaultPrevented || !e.target.closest) return;

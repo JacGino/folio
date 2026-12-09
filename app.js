@@ -1,6 +1,7 @@
 // Folio v2 — boot, router, layout modes, sidebar, floating navigation, list screens.
 import * as D from './data.js';
 import { richNode } from './richtext.js';
+import { startAlign } from './align.js';
 import * as DB from './db.js';
 import * as Sync from './sync.js';
 import * as S from './store.js';
@@ -895,7 +896,7 @@ export async function boot() {
     e.preventDefault(); const redo = k === 'y' || e.shiftKey; const n = redo ? D.redo() : D.undo();
     toast(n ? (redo ? 'Redone' : 'Undone') : (redo ? 'Nothing to redo' : 'Nothing to undo')); if (n) render();
   });
-  addEventListener('resize', layout); layout(); iconButtons(); startCardLayout(); startCurves();
+  addEventListener('resize', layout); layout(); iconButtons(); startCardLayout(); startCurves();  startAlign();
   // iOS reports the new size a moment after a rotation: look again once it has settled
   const relayout = () => [60, 200, 450, 900].forEach(t => setTimeout(layout, t));
   addEventListener('orientationchange', relayout); window.visualViewport && visualViewport.addEventListener('resize', layout);

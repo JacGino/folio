@@ -154,7 +154,7 @@ function place() {
     return;
   }
   bar.style.removeProperty('left');
-  if (tog && !tog.hidden) { const vv0 = window.visualViewport, b0 = vv0 ? vv0.offsetTop + vv0.height : innerHeight; tog.style.top = Math.round(b0 + 4) + 'px'; } // level with the iPhone's ↑ ↓ ✓ bar, on its right
+  if (tog && !tog.hidden) { const vv0 = window.visualViewport, b0 = vv0 ? vv0.offsetTop + vv0.height : innerHeight; tog.style.top = Math.round(b0 - 8 - 21 - 23.5) + 'px'; } // just above the iPhone's ↑ ↓ ✓ bar, on the format bar's row (iOS keeps every tap beside its own bar) // level with the iPhone's ↑ ↓ ✓ bar, on its right
   const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
   // with ⋯ → Zoom on, the bar is scaled, and so is the 'top' we give it: work in screen pixels, then divide by the zoom
   const z = document.documentElement.classList.contains('zoomed') ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1) : 1;
@@ -170,9 +170,12 @@ function liftSearch(barTop) {
 }
 function show(el) { target = el; update(); }
 function update() {
-  const on = !!target && editable(document.activeElement) && (isTouch() ? keyboardUp() : deskField());
+  const inPop = !!(target && target.closest && target.closest('.cellpop')); // an edit box is open: that is typing, even before the keyboard is measured
+  if (target && !target.isConnected) target = null; // its edit box closed (Esc, ✓ or a tap elsewhere)
+  const on = !!target && editable(document.activeElement) && (isTouch() ? (keyboardUp() || inPop) : deskField());
   if (on && !bar) build();
   const touchOn = on && isTouch(), show = on && (!isTouch() || barOpen()); // touch screens: only when turned on
+  if (bar) bar.classList.toggle('kwithtog', touchOn); // leaves room on the right for Aa
   if (tog) { tog.hidden = !touchOn; tog.setAttribute('aria-pressed', barOpen() ? 'true' : 'false'); }
   if (bar) { bar.hidden = !show; if (on) { bar.classList.toggle('plain', !rich()); bar.classList.toggle('kfield', fieldBox()); bar.classList.toggle('kdesk', deskField()); place(); } else { const pk = bar.querySelector('.kpick'); if (pk) { pk.remove(); bar.querySelector('.kscroll').hidden = false; } } }
   if (!on) liftSearch(null);
@@ -185,6 +188,7 @@ export function initKeyboardBar() {
   document.addEventListener('focusout', () => setTimeout(() => { if (!editable(document.activeElement)) hide(); else show(document.activeElement); }, 60));
   if (window.visualViewport) { visualViewport.addEventListener('resize', () => { update(); setTimeout(update, 250); }); visualViewport.addEventListener('scroll', place); }
   addEventListener('resize', place);
+  document.addEventListener('folio-popclose', () => setTimeout(() => { if (editable(document.activeElement)) show(document.activeElement); else hide(); }, 0));
   document.addEventListener('scroll', () => { if (bar && !bar.hidden && deskField()) place(); }, true);
   document.addEventListener('input', () => { if (bar && !bar.hidden && deskField()) requestAnimationFrame(place); }, true); // the box grows as you type // the edit box scrolls with the page; the bar follows it
 }

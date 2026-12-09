@@ -64,24 +64,41 @@ function colourSheet(key, label, options) {
 }
 /** one editable value of a linked record (customer, task, ECPAR, ECX, work): tap to change it */
 function field(rec, f) {
-  const v = g(D.getRec(rec.id), f.key);
-  const set = val => { if (f.onSet) f.onSet(val); else D.update(rec.id, { ['p:' + f.key]: val }); render(); };
+  // rec may be missing when f.make is given: the record is only made once something is entered (opening a page never adds an undo step)
+  const real = () => rec || (rec = f.make());
+  const v = rec ? g(D.getRec(rec.id), f.key) : undefined;
+  const set = val => { if (f.onSet) f.onSet(val); else D.update(real().id, { ['p:' + f.key]: val }); render(); };
   const empty = v == null || v === '';
   const shown = empty ? (f.ph || 'Empty') : f.type === 'date' ? dmy(v) : f.type === 'money' ? 'RM ' + Number(v).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.type === 'select' ? pillFor(f.key, v) : String(v);
   const btn = h('button', { class: 'val fv' + (empty ? (f.ph && f.key === 'address' && f.ph !== 'Empty' ? ' fallback' : ' empty') : '') + (f.mono ? ' mono' : ''), type: 'button', 'aria-label': f.label + ': ' + (empty ? 'Empty' : (f.type === 'date' ? dmy(v) : v)) });
-  const rn = !empty && (!f.type || f.type === 'text') ? richNode(D.getRec(rec.id), f.key, v) : null; // formatting typed in the edit box
+  const rn = rec && !empty && (!f.type || f.type === 'text') ? richNode(D.getRec(rec.id), f.key, v) : null; // formatting typed in the edit box
   btn.append(rn || (typeof shown === 'string' ? h('span', {}, shown) : shown));
   btn.addEventListener('click', e => {
     e.stopPropagation();
     if (f.type === 'select') return pick(btn, f.options, v, set, { clear: true, colours: { key: f.key, label: f.label } });
     if (f.type === 'date') return dateSheet(f.label, v, set);
-    popEdit(btn, D.getRec(rec.id), { id: f.key, name: f.label, type: f.type === 'money' ? 'number' : f.type === 'url' ? 'url' : 'text' }, () => { if (f.onSet) f.onSet(g(D.getRec(rec.id), f.key)); render(); });
+    popEdit(btn, D.getRec(real().id), { id: f.key, name: f.label, type: f.type === 'money' ? 'number' : f.type === 'url' ? 'url' : 'text' }, () => { if (f.onSet) f.onSet(g(D.getRec(rec.id), f.key)); render(); });
   });
   // a link: the blue text opens it; tapping anywhere else on the row edits it (no globe button)
   if (f.type === 'url' && v) { btn.replaceChildren(); btn.classList.add('uedit'); btn.setAttribute('aria-label', 'Edit ' + f.label + ': ' + v);
     return h('span', { class: 'urlrow ulinkrow' }, btn, h('span', { class: 'ulwrap' }, h('a', { class: 'ulink', href: browserUrl(/^[a-z][a-z0-9+.-]*:/i.test(v) ? v : 'https://' + v), target: '_blank', rel: 'noopener', 'aria-label': 'Open ' + f.label + ': ' + v }, String(v)))); }
   // no call / email icon beside the box (the number or address is in the box itself)
   return btn;
+}
+/** Distribution Planning card (every project category): Scope of Work (LT / HT) and the Planning Engineer's remark */
+function distPlanCard(row) {
+  const wk = E.workOf(row) || null, make = () => E.work(row);
+  return h('section', { class: 'hcard pcard dplan' },
+    h('h3', { class: 'ph' }, icon('layers', 17), 'Distribution Planning'),
+    h('div', { class: 'kvs' },
+      kv('layers', 'Scope of Work', field(wk, { key: 'dpScope', label: 'Scope of Work', type: 'select', options: ['LT', 'HT'], make })),
+      h('div', { class: 'kv kvwide' }, h('span', { class: 'kl' }, icon('text', 16), 'Remark by Planning Engineer'), h('div', { class: 'kvv' }, field(wk, { key: 'dpRemark', label: 'Remark by Planning Engineer', make })))));
+}
+/** on / off switch for a customer field (the same switch as in the calculator): on = true, off = false */
+function ynSwitch(rec, key, label) {
+  const on = g(D.getRec(rec.id), key) === true;
+  return h('button', { type: 'button', class: 'cctog pswitch' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': label,
+    onclick: e => { e.stopPropagation(); D.update(rec.id, { ['p:' + key]: !on }); render(); } }, h('i'));
 }
 /** an editable field of a linked record (task, ECPAR, ECX), used by the Focus tables */
 export const linkedField = (rec, f) => field(rec, f);
@@ -550,6 +567,7 @@ function overview(row, info, n) {
             kv('pin', 'Address', c ? field(c, { key: 'address', label: 'Address', onSet: v => E.setCustomer(c, 'address', v), ph: E.custAddress(row, c) || 'Empty' }) : '—'),
             kv('globe', 'Pin Location', c ? field(c, { key: 'map', label: 'Pin Location', type: 'url', onSet: v => E.setCustomer(c, 'map', v) }) : '—'),
             cf('home', 'Premise Type', 'use', { ph: 'e.g. DWELLING' }))),
+        distPlanCard(row),
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('barchart', 17), 'Metering Scheme'),
           h('div', { class: 'kvs' }, cf('today', 'Meter Type', 'meter', { type: 'select', options: E.NEM_METER_TYPES }),
@@ -562,6 +580,7 @@ function overview(row, info, n) {
   }
   // SAL100KW (Normal Project / CCGFA), Upgrading of Supply and Temporary Supply: Applications Detail, Metering Scheme, Project Information
   if (['SAL100KW', 'Upgrading of Supply', 'Temporary Supply'].some(k => cats.includes(k))) {
+    const uos = cats.includes('Upgrading of Supply') || E.subOf(row, cats) === 'Upgrading of Supply (UOS)';
     const load = appliedOf(row);
     const loadBtn = h('button', { class: 'val fv' + (load === '' || load == null ? ' empty' : ''), type: 'button', 'aria-label': 'Applied Load (kVA): ' + (load || 'Empty'), onclick: e => { e.stopPropagation();
       editInline(e.currentTarget, 'Applied Load (kVA)', load, v => { const t = v.trim().replace(/kva$/i, '').trim();
@@ -569,16 +588,28 @@ function overview(row, info, n) {
     return h('div', { class: 'pdgrid' },
       h('div', { class: 'tabstack' },
         h('section', { class: 'hcard pcard' },
-          h('h3', { class: 'ph' }, icon('users', 17), 'Applications Detail'),
+          h('h3', { class: 'ph' }, icon('users', 17), 'Registered Customer Details'),
           h('div', { class: 'kvs' }, applicantsBlock(row, info, c, { name: 'Customer / Client Name', id: 'IC No / Company No' }) || kv('building', 'Customer / Client Name', custName),
             kv('pin', 'Address', c ? field(c, { key: 'address', label: 'Address', onSet: v => E.setCustomer(c, 'address', v), ph: E.custAddress(row, c) || 'Empty' }) : '—'),
             cf('phone', 'Contact No', 'phone', { tel: 'tel' }), cf('mail', 'Email', 'email', { tel: 'mail' }),
-            cf('home', 'Premise Type', 'use', { ph: 'e.g. DWELLING' }), // the Long Text's Type of use (linked both ways); Table 5.1 premise stays in Connection Charge
             cf('person', 'Contractor / Consultant', 'pic'),
+            uos ? kv('users', 'Is there change of ownership?', c ? ynSwitch(c, 'ownerChange', 'Is there change of ownership?') : '—') // UOS: change of ownership
+              : cats.includes('SAL100KW') ? kv('check', 'Subsidy Eligibility', c ? ynSwitch(c, 'subsidyElig', 'Subsidy Eligibility') : '—') : null, // SAL100KW (not UOS)
             kv('globe', 'Pin Location', c ? field(c, { key: 'map', label: 'Pin Location', type: 'url', onSet: v => E.setCustomer(c, 'map', v) }) : '—'))),
+        h('section', { class: 'hcard pcard appdet' }, // every SAL100KW project (NP, subsidy, UOS, TOS): the application itself
+          h('h3', { class: 'ph' }, icon('page', 17), 'Application Detail'),
+          h('div', { class: 'kvs' }, cf('person', 'Submitting Contractor', 'subContractor'), cf('phone', 'Contact No', 'subContact'),
+            kv('home', 'Is this application for Longhouse?', c ? ynSwitch(c, 'longhouse', 'Is this application for Longhouse?') : '—'),
+            ...(c && !uos ? [ // SAL100KW except UOS: the same eligibility switches as NTK / TK2
+              kv('page', 'Is Eligible for B2B Exemption?', ynSwitch(c, 'b2bExempt', 'Is Eligible for B2B Exemption?')),
+              kv('home', 'Is Eligible for Mixed Development (Residential)?', ynSwitch(c, 'mixedRes', 'Is Eligible for Mixed Development (Residential)?')),
+              kv('star', 'Is Eligible for Place of Worship?', ynSwitch(c, 'worship', 'Is Eligible for Place of Worship?'))] : []),
+            c ? h('div', { class: 'kv kvwide' }, h('span', { class: 'kl' }, icon('text', 16), 'Remarks'), h('div', { class: 'kvv' }, field(c, { key: 'appRemarks', label: 'Remarks', onSet: v => E.setCustomer(c, 'appRemarks', v) }))) : null)),
+        distPlanCard(row),
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('barchart', 17), 'Metering Scheme'),
-          h('div', { class: 'kvs' }, cf('layers', 'Type of Supply', 'apptype', { type: 'select', options: E.APP_TYPES }),
+          h('div', { class: 'kvs' }, cf('home', 'Premise Type', 'use', { ph: 'e.g. DWELLING' }), // the Long Text's Type of use (linked both ways); Table 5.1 premise stays in Connection Charge
+            cf('layers', 'Type of Supply', 'apptype', { type: 'select', options: E.APP_TYPES }),
             cf('today', 'Meter Type', 'meter', { type: 'select', options: E.METER_TYPES }),
             cf('status', 'Proposed Tariff', 'tariff', { type: 'select', options: E.TARIFFS }),
             kv('number', 'Applied Load (kVA)', c ? loadBtn : '—'))),
@@ -601,7 +632,9 @@ function overview(row, info, n) {
           h('h3', { class: 'ph' }, icon('page', 17), 'Applications Detail'),
           h('div', { class: 'kvs' }, cf('text', 'Application Title', 'appTitle', { ph: 'e.g. PROPOSED 20 UNITS DOUBLE STOREY TERRACE' }),
             kv('pin', 'Address', c ? field(c, { key: 'address', label: 'Address', onSet: v => E.setCustomer(c, 'address', v), ph: E.custAddress(row, c) || 'Empty' }) : '—'),
-            kv('globe', 'Pin Location', c ? field(c, { key: 'map', label: 'Pin Location', type: 'url', onSet: v => E.setCustomer(c, 'map', v) }) : '—'))),
+            kv('globe', 'Pin Location', c ? field(c, { key: 'map', label: 'Pin Location', type: 'url', onSet: v => E.setCustomer(c, 'map', v) }) : '—'),
+            h('div', { class: 'kv kvwide' }, h('span', { class: 'kl' }, icon('text', 16), 'Remark'), h('div', { class: 'kvv' }, field(E.workOf(row) || null, { key: 'remark', label: 'Remark', make: () => E.work(row) }))))), // the same Remark as Site Survey
+        distPlanCard(row),
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('person', 17), 'Application Agent'),
           h('div', { class: 'kvs' }, cf('building', 'Company Name', 'pic'), cf('person', 'Agent Name', 'agent'), cf('phone', 'Contact No', 'agentPhone', { tel: 'tel' }))),
@@ -614,7 +647,12 @@ function overview(row, info, n) {
             kv('formula', 'Total Development Loading (kVA)', cnum('devLoad', 'Total Development Loading (kVA)', ' kVA')))),
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('users', 17), 'Developer / Owner'),
-          h('div', { class: 'kvs' }, kv('building', 'Developer / Owner Name', custName))),
+          h('div', { class: 'kvs' }, kv('building', 'Developer / Owner Name', custName),
+            ...((cats.includes('Non Turnkey') || cats.includes('Turnkey Stage 2')) && c ? [ // NTK and TK2: Yes / No for each, an icon in front
+              kv('page', 'Is Eligible for B2B Exemption?', ynSwitch(c, 'b2bExempt', 'Is Eligible for B2B Exemption?')),
+              kv('home', 'Is Eligible for Mixed Development (Residential)?', ynSwitch(c, 'mixedRes', 'Is Eligible for Mixed Development (Residential)?')),
+              kv('star', 'Is Eligible for Place of Worship?', ynSwitch(c, 'worship', 'Is Eligible for Place of Worship?')),
+              kv('building', 'Is Government Customer?', ynSwitch(c, 'govCust', 'Is Government Customer?'))] : []))),
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('info', 17), 'Project Information'),
           h('div', { class: 'kvs' }, kv('layers', 'Project Category', propVal(row, 'Project Category')), ...subType,
@@ -639,6 +677,7 @@ function overview(row, info, n) {
       h('h3', { class: 'ph' }, icon('info', 17), 'Project Information'),
       h('div', { class: 'kvs' }, kv('layers', 'Category', propVal(row, 'Project Category')), ...subType, kv('text', 'Reference No (ECX No)', propVal(row, DB.REF_ECX)), kv('text', 'Project Reference (ECPAR No)', E.noEcparRef(info.category) ? h('span', { class: 'muted' }, 'Not applicable') : propVal(row, DB.REF_ECPAR)), kv('pin', 'Station', propVal(row, 'Station')),
         kv('date', 'Date Assigned', propVal(row, 'Date Assigned')), kv('date', 'Due Date', propVal(row, 'Due Date')))),
+    distPlanCard(row),
     progress());
 }
 
@@ -752,7 +791,7 @@ function ecparTab(row, info, n) {
       h('div', { class: 'wfacts' }, ...ecparButtons())),
     h('div', { class: 'kvs two' },
       kv('text', 'Project Reference', ef('ref', 'Project Reference (ECPAR No)', { mono: true })), kv('date', 'Submission Date', ef('submitted', 'Submission date', { type: 'date' })),
-      kv('number', 'Budget Amount', ef('budget', 'Budget amount (RM)', { type: 'money' })), kv('layers', 'Version', h('span', { class: 'mono' }, E.ecparVersion(e))),
+      kv('number', 'Budget Amount', ef('budget', 'Budget amount (RM)', { type: 'money' })), kv('layers', 'Version', h('span', { class: 'val fv mono vro', 'aria-label': 'Version: ' + E.ecparVersion(e) }, h('span', {}, E.ecparVersion(e)))), // a read-only box like the others
       kv('date', 'Rejection Date', ef('rejected', 'Rejection date', { type: 'date' })), kv('date', 'Resubmission Date', ef('resubmitted', 'Resubmission date', { type: 'date' })),
       kv('pencil', 'Required Correction', ef('correction', 'Required correction')),
     ),

@@ -47,7 +47,7 @@ export function popEdit(anchor, rec, p, after) {
     requestAnimationFrame(() => {
       revealQueued = false; if (!box.isConnected) return;
       const vv = window.visualViewport, vh = vv ? vv.height : innerHeight;
-      const kb = document.querySelector('.kbar:not([hidden])'), kr = kb && kb.getBoundingClientRect();
+      const kb = document.querySelector('.kbar:not([hidden])') || document.querySelector('.ktog:not([hidden])'), kr = kb && kb.getBoundingClientRect(); // the format bar, or Aa when the bar is off: both sit right above the iPhone's bar
       let top, bottom;
       if (kr && kr.height) { bottom = kr.top - 10; top = kr.bottom + 8 - vh + TOPBAR; }
       else { top = (vv ? vv.offsetTop : 0) + TOPBAR; bottom = (vv ? vv.offsetTop + vv.height : innerHeight) - BAR; }
@@ -60,7 +60,7 @@ export function popEdit(anchor, rec, p, after) {
   const narrow = () => host.clientWidth < 700;
   const tall = !single && (!!anchor.closest('.kvwide') || narrow()); // on a narrow screen every multi-line field opens tall
   // never taller than the space between the top bar and the keyboard / shortcut bar (in CSS px: the card is zoomed with ⋯ → Zoom)
-  const room = () => { const vv = window.visualViewport, kb = document.querySelector('.kbar:not([hidden])'), kr = kb && kb.getBoundingClientRect();
+  const room = () => { const vv = window.visualViewport, kb = document.querySelector('.kbar:not([hidden])') || document.querySelector('.ktog:not([hidden])'), kr = kb && kb.getBoundingClientRect();
     const bottom = kr && kr.height ? kr.top : (vv ? vv.height : innerHeight); const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1;
     return Math.max(60, (bottom - TOPBAR - 24) / z); };
   const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(room(), Math.max(tall ? 120 : 0, Math.min(inp.scrollHeight, innerHeight * (tall ? 0.42 : 0.35)))) + 'px'; };
@@ -77,7 +77,7 @@ export function popEdit(anchor, rec, p, after) {
     }
     if (save && rich) RT.saveFmt(rec.id, p.id, inp.innerHTML); // the formatting is kept beside the plain text
     if (save && !p.save && anchor.isConnected && anchor.childElementCount === 0 && inp.value.trim()) anchor.textContent = inp.value.replace(/\n+$/, ''); // show the new text right away
-    box.remove(); anchor.classList.remove('editing');
+    box.remove(); anchor.classList.remove('editing'); document.dispatchEvent(new Event('folio-popclose')); // the format bar hides with the box (a removed box sends no blur)
     { const st = host.scrollTop; spacer.remove(); host.scrollTop = Math.min(st, host.scrollHeight - host.clientHeight); }
     if (window.visualViewport) { visualViewport.removeEventListener('resize', vvOn); visualViewport.removeEventListener('scroll', vvOn); }
     after && after();

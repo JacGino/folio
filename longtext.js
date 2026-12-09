@@ -381,7 +381,7 @@ function uosText(f, res) {
   if (f.noRyb) { if (feederName(f)) P(`FEEDER : ${feederName(f)}`); }
   else if (f.feeder || f.r || f.y || f.b) P(`FEEDER : ${f.feeder || ''}`, `R - ${f.r ?? ''} A   Y - ${f.y ?? ''} A   B - ${f.b ?? ''} A`);
   P('', `15) SUBMITTED BY : ${up(f.submittedBy)}`, '', `16) REMARKS : ${up(remarkOf(f, sst, cdpSeek))}`, '', `17) DATE OF SUBMISSION : ${up(f.date)}`);
-  if (p.cap.length && num(f.existing) == null) W.push('Upgrading of Supply: enter the existing / minimum assigned load in the calculator to show "actual declared load − existing load".');
+  if (p.cap.length && num(f.existing) == null && !(res.load && res.load.minus != null)) W.push('Upgrading of Supply: enter the existing / minimum assigned load in the calculator to show "actual declared load − existing load".');
   check(W, res, total, p);
   return { text: out.join('\r\n'), totals: { c: p.c, d: p.d, e: p.e, total, cdp, cdpSeek, h: bt.grand, pct: 0, gov: 0, cust: bt.grand, band: null }, warnings: W };
 }

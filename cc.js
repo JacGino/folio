@@ -675,7 +675,7 @@ function longTextSheet(row, info, w) {
     sums.replaceChildren(...[[f.layout === 'tk2' ? 'Material price' : 'Connection cost (c)', f.layout === 'tk2' ? t.mat : t.c], ...(f.layout === 'tk2' ? [['Administration fee', t.adm]] : []), ['Capacity charge', t.d], ['Meter fee', t.e], ['Total (without SST)', t.total], ['CDP to seek', t.cdpSeek],
       ...(subs ? [[t.pct ? `Government subsidy ${t.pct}%` : 'Government subsidy', t.gov], ['Customer', t.cust]] : [['Total with SST', t.h], [f.layout === 'ntk' && f.ntkType === 'bda' ? 'BDA Service Order' : f.layout === 'ntk' && /^jkr/.test(f.ntkType || '') ? 'JKR Service Order' : 'Customer', t.h]])] // the customer's contribution: the total cost when there is no subsidy
       .map(([k, v]) => h('span', {}, h('small', {}, k), h('b', {}, RMS(v)))));
-    { const so = sourceOfFund(f, t); sof.replaceChildren(h('small', {}, '1) Source of Fund (SOF)'), h('b', {}, so.text), h('span', {}, so.group + (so.cdp ? ' · with CDP ' + RMS(t.cdpSeek) : ''))); }
+    { const so = sourceOfFund(f, t); sof.replaceChildren(h('small', {}, '1) Source of Fund (SOF)'), h('b', {}, so.text), so.cdp ? h('span', {}, 'With CDP ' + RMS(t.cdpSeek)) : null); /* no project group (UOS…) line */ }
     route.replaceChildren(h('small', {}, '2) Route to Regional Costing'), h('b', {}, routeToCosting(f, t)));
     warn.replaceChildren(...out.warnings.map(x => h('p', { class: 'ccinfo amber' }, icon('info', 14), x)));
     // who releases the CDP (partially customer funded): (b) up to RM25,000 → Manager (Theresa); above RM25,000 → Regional Manager (Hung)
@@ -754,7 +754,7 @@ function longTextSheet(row, info, w) {
       h('h4', {}, 'Costs & funding'), inp('costOH', '(a) Cost of project with OH (RM)', { money: true }), inp('costNoOH', '(b) Cost of project without OH (RM)', { money: true }), inp('sst', 'SST %', { num: true }),
       ...only('subsidy', inp('subsidy', 'Government subsidy (Domestic only)', { opts: [['auto', 'By amount (≤ RM5,000 100% · ≤ RM10,000 70%)'], ['100', '100%'], ['70', '70%'], ['none', 'No subsidy']] }), inp('subsidyBV', 'Subsidy BV no.')),
       inp('cdpBV', 'CDP BV no.'),
-      ...only('uos', inp('existing', 'Existing / minimum assigned load (kVA)', { num: true }), inp('existingLabel', 'Wording for the existing load', { wide: true, ph: 'Minimum assigned load (Terrace/Quadrant house up to 3-storey)' })),
+      // (Existing / minimum assigned load and its wording: removed from the Long Text page; the calculator's figure is used)
       ...only('tk2', h('h4', {}, 'Turnkey (TK2)'), inp('hvLen', 'HV U/G cable total length (m)', { num: true }), inp('ltOhLen', 'LT O/H line total length (m)', { num: true }), inp('ltUgLen', 'LT U/G line total length (m)', { num: true }),
         inp('material', 'Material price (RM, blank = controlled items)', { num: true }), inp('trafoKva', 'Transformer kVA (performance bond)', { num: true }), inp('bondRate', 'Bond rate (RM/kVA)', { num: true }),
         inp('bondTrafoYears', 'Transformer bond valid for'), inp('bondOtherYears', 'Other installation bond valid for')),
