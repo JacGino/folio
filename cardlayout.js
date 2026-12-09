@@ -41,13 +41,16 @@ function apply() {
   const main = document.getElementById('main'); if (!main) return;
   const lay = all()[pageKey()];
   if (!lay) { // nothing saved for this page: only undo what a reset left behind, and measure nothing (no lag while typing)
-    main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); return; }
+    main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); main.querySelectorAll('.cl-wrap').forEach(b => b.classList.remove('cl-wrap')); return; }
   if (lay.col) for (const c of main.querySelectorAll(CARD)) { // cards moved into another column go back there
     const k = cardKey(c), i = lay.col[k]; if (i == null) continue;
     const cols = columns(host(c)); if (cols.length > 1 && cols[i] && cols[i] !== host(c)) {
       // a page that redraws one column leaves the old copy of a moved card behind in the other: drop it first, so a card is never shown twice
       [...cols[i].children].filter(x => x !== c && x.matches(CARD) && cardKey(x) === k).forEach(x => x.remove());
-      cols[i].append(c);
+      // back where it was dropped: right after the card saved before it in that column (else before the first card there), never behind the other boxes
+      const inCol = [...cols[i].children].filter(x => x !== c && x.matches(CARD)), ord = lay.order || [], at = ord.indexOf(k);
+      const prev = at > 0 ? inCol.filter(x => { const j = ord.indexOf(cardKey(x)); return j > -1 && j < at; }).sort((a, b) => ord.indexOf(cardKey(b)) - ord.indexOf(cardKey(a)))[0] : null;
+      if (prev) prev.after(c); else if (inCol[0]) inCol[0].before(c); else cols[i].append(c);
     }
   }
   const boxes = new Set([...main.querySelectorAll(CARD)].map(host).filter(Boolean));
@@ -64,14 +67,32 @@ function apply() {
       let last = -5; for (const ch of box.children) { if (cards.includes(ch)) { last = +ch.style.order; continue; } if (ch.classList.contains('cl-ordered') || getComputedStyle(ch).display === 'contents') continue; ch.style.order = String(last + 5); ch.dataset.clFollow = '1'; }
     }
     cards.forEach((c, i) => { const s = lay.size && lay.size[keys[i]]; if (s) size(c, box, s); else if (c.classList.contains('cl-sized')) unsize(c); });
+    wrapCheck(box);
   }
 }
 function unstyle(el) { el.style.order = ''; el.classList.remove('cl-ordered'); unsize(el); el.parentElement && el.parentElement.querySelectorAll(':scope > [data-cl-follow]').forEach(x => { x.style.order = ''; delete x.dataset.clFollow; }); }
-function unsize(el) { for (const p of ['grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self']) el.style.removeProperty(p); el.classList.remove('cl-sized'); }
+function unsize(el) { for (const p of ['grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self']) el.style.removeProperty(p); const was = el.classList.contains('cl-narrow'); el.classList.remove('cl-sized', 'cl-narrow'); if (was) wrapCheck(el.parentElement); }
 /** s = { w: share of the box width (0–1), h: height in px } */
+/** a box that lays its cards out one under another (one grid column, a flex column or plain blocks) */
+function oneCol(box) {
+  if (box.classList.contains('cl-wrap')) return true;
+  const cs = getComputedStyle(box);
+  if (cs.display.includes('grid')) return cs.gridTemplateColumns.split(' ').filter(Boolean).length <= 1;
+  if (cs.display.includes('flex')) return cs.flexDirection.startsWith('column') || box.classList.contains('cl-flow');
+  return true;
+}
+/** in a one-column box, narrowed cards sit side by side when they fit (two half-width cards share a row) */
+function wrapCheck(box) { if (!box) return; const any = [...box.children].some(c => c.classList.contains('cl-narrow')); box.classList.toggle('cl-wrap', any); }
 function size(el, box, s) {
   const cs = getComputedStyle(box);
-  if (s.w) {
+  el.classList.remove('cl-narrow');
+  if (s.w && s.w < 1 && oneCol(box)) {
+    box.classList.add('cl-wrap'); el.classList.add('cl-narrow');
+    const gap = parseFloat(getComputedStyle(box).columnGap) || 12;
+    for (const p of ['grid-column', 'justify-self', 'align-self']) el.style.removeProperty(p);
+    el.style.setProperty('width', `calc(${(s.w * 100).toFixed(2)}% - ${((1 - s.w) * gap).toFixed(1)}px)`, 'important');
+    el.style.setProperty('max-width', '100%', 'important');
+  } else if (s.w) {
     if (cs.display.includes('grid')) {
       const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length || 1;
       const span = Math.max(1, Math.min(cols, Math.ceil(s.w * cols - 0.08)));
@@ -134,7 +155,8 @@ function resize(card) {
       if (k.includes('clh-r')) s.w = Math.max(0.15, Math.min(1, (r0.width + ev.clientX - x0) / bw));
       if (k.includes('clh-b') || k.includes('clh-rb')) s.h = Math.round(Math.max(60, r0.height + ev.clientY - y0));
       if (s.w > 0.985) s.w = 1;
-      size(card, box, s);
+      else if (k.includes('clh-r')) { const near = [1 / 3, 1 / 2, 2 / 3].find(f => Math.abs(s.w - f) < 0.06); if (near) s.w = +near.toFixed(4); } // snaps to ⅓ · ½ · ⅔, so narrowed cards fit side by side
+      size(card, box, s); wrapCheck(box);
     };
     const up = () => { hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up); };
     hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);

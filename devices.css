@@ -1089,3 +1089,9 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .pbody :is(.ccgrid, .ccright, .tabstack) { gap: 12px !important; }
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .pbody :is(.ccright, .tabstack, .ccleft) > :is(.hcard, .ccsec, .cchwrap) { margin-top: 0 !important; margin-bottom: 0 !important; }
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .pbody .ccgrid > .ccleft { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 0 !important; }
+/* one-column pages: narrowed cards sit side by side when they fit; everything else keeps the full row */
+#main .cl-wrap { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: flex-start !important; align-content: flex-start !important; }
+#main .cl-wrap > * { flex: 0 0 100%; max-width: 100%; min-width: 0; }
+#main .cl-wrap > .cl-narrow { flex: 0 0 auto !important; }
+/* Long Text on iPhone / Duo / iPad: truly full screen, no rounded corners, edge or shadow */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f):not([data-layout="wide"]) .sheet-back .sheet.ltfull { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; inset: 0 !important; width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important; }
