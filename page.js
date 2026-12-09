@@ -1,5 +1,6 @@
 // Folio v2 — pages and task pages: cover, photo, title, properties, comments, block body.
 import * as D from './data.js';
+import { richNode } from './richtext.js';
 import * as DB from './db.js';
 import * as Sync from './sync.js';
 import { h, icon, toast, menu, sheet, group, row, confirmBox, promptBox, esc, textbox, pickImage, pickFile } from './ui.js';
@@ -389,7 +390,7 @@ export function propEditor(rec, p, dbr, { compact = false, dfmt } = {}) {
       const show = val => {
         if (val == null || val === '') return h('span', { class: 'muted emptyv' }, 'Empty');
         if (p.type === 'url') { try { const x = new URL(/^[a-z][a-z0-9+.-]*:/i.test(val) ? val : 'https://' + val); return h('span', { class: 'url' }, h('b', {}, x.hostname), h('i', {}, decodeURIComponent(x.pathname + x.search).replace(/\/$/, ''))); } catch {} } // like Notion: host dark, rest grey
-        return String(val);
+        return (p.type === 'text' || p.type === 'title') && richNode(D.getRec(rec.id), p.id, val) || String(val); // formatting typed in the edit box
       };
       if (p.type === 'url') {
         // a link: the blue text opens it; tapping anywhere else in the cell edits it (no globe button)

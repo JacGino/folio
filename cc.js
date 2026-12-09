@@ -113,7 +113,7 @@ function refreshResults(row, info) {
 // ---------- left: configuration ----------
 const segs = (opts, cur, set, label) => h('div', { class: 'ccseg', role: 'radiogroup', 'aria-label': label }, opts.map(([v, l]) => h('button', { class: cur === v ? 'on' : '', role: 'radio', 'aria-checked': cur === v ? 'true' : 'false', onclick: () => set(v) }, l)));
 const pickBtn = (label, cur, opts, set, ph = 'Choose…') => {
-  const b = h('button', { class: 'ccsel' + (cur ? '' : ' empty'), 'aria-label': label + ': ' + ((opts.find(o => o[0] === cur) || [])[1] || 'not chosen'), onclick: () => menu(b, opts.map(([v, l]) => ({ label: l, checked: v === cur, run: () => set(v) })), { width: Math.min(420, innerWidth - 24) }) },
+  const b = h('button', { class: 'ccsel' + (cur ? '' : ' empty'), 'aria-label': label + ': ' + ((opts.find(o => o[0] === cur) || [])[1] || 'not chosen'), onclick: () => menu(b, opts.map(([v, l]) => ({ label: l, checked: v === cur, run: () => set(v) })), { width: Math.min(560, innerWidth - 16), long: true }) },
     h('span', {}, (opts.find(o => o[0] === cur) || [])[1] || ph), icon('chevd', 15));
   return b;
 };
@@ -300,13 +300,13 @@ function extrasCard(row, info, w) {
 function addItemSheet(row, info, w, res, onlyComp) {
   const m = res.method, comps = m.comps.filter(c => c.mode === 'items' && (!onlyComp || c.key === onlyComp));
   const q = h('input', { class: 'field', placeholder: 'Search items, codes or units', 'aria-label': 'Search items', oninput: () => draw() });
-  const list = h('div', { class: 'ccadd' });
+  const list = h('div', { class: 'ccpick' }); // own name: .ccadd is the dashed 'Add Connection Charge' box
   const draw = () => {
     const s = q.value.trim().toLowerCase();
     list.replaceChildren(...comps.map(c => {
       const items = itemsFor(c.key, w.inputs).filter(r => !s || (r.desc + ' ' + r.code + ' ' + r.unit).toLowerCase().includes(s));
       return items.length ? h('div', { class: 'ccag' }, h('h4', {}, c.label + (c.required ? '' : ' (where applicable)')), items.map(r => h('button', { class: 'ccai', onclick: () => { sh.close(); addItem(row, info, w, res, c, r); } },
-        h('span', {}, r.desc), h('span', { class: 'ccar' }, money(r.rate), h('small', {}, r.unit))))) : null;
+        h('span', {}, r.desc), h('span', { class: 'ccar' }, 'RM ' + money(r.rate), h('small', {}, r.unit))))) : null;
     }).filter(Boolean));
     if (!list.childElementCount) list.append(h('p', { class: 'hempty' }, 'No applicable items match.'));
   };
@@ -455,15 +455,19 @@ function exportPdf(row, info, w) {
   const doc = h('div', { id: 'ccprint', class: 'budget' },
     h('div', { class: 'bhead' }, h('div', {}, h('h1', {}, 'Budgetary Estimate'), h('div', { class: 'sub' }, 'Electricity supply connection charge')),
       h('div', { class: 'stamp' }, 'FOR REFERENCE ONLY', h('small', {}, 'Not a bill or invoice'))),
-    h('table', { class: 'meta' },
-      // no customer name, address or reference: this goes straight to someone who has not applied yet
-      h('tr', {}, h('th', {}, 'Date'), h('td', {}, today), h('th', {}, 'Supply'), h('td', {}, I.phase === 1 ? 'Single phase' : 'Three phase')),
-      h('tr', {}, h('th', {}, 'Project category'), h('td', {}, info.category.join(', ') || '—'), h('th', {}, 'Charging method'), h('td', {}, METHODS[I.method] || '—')),
-      h('tr', {}, h('th', {}, 'Connection charging category'), h('td', {}, CATS[I.cat] || '—'), h('th', {}, 'Scope of work'), h('td', {}, SCOPES[I.scope] || '—')),
-      h('tr', {}, h('th', {}, 'Premise type'), h('td', {}, PREMISE[I.premise]?.label || '—'), h('th', {}, 'Chargeable load'), h('td', {}, res.load && res.load.total != null ? res.load.total + ' kVA' : '—'))),
-    h('p', { class: 'intro' }, 'Below is an early budgetary estimate of the connection charge for the proposed electricity supply, so you can plan ahead. The final amount will only be confirmed in the official Connection Charge bill after an application is submitted and the design is completed.'),
-    h('table', { class: 'items' }, h('thead', {}, h('tr', {}, h('th', { class: 'n' }, 'No.'), h('th', {}, 'Description'), h('th', { class: 'r' }, 'Amount (RM)'))), h('tbody', {}, bodyRows)),
-    h('table', { class: 'tot' }, h('tr', { class: 'g' }, h('th', {}, 'Estimated connection charge'), h('td', {}, rm(res.total + extrasSum(w))))),
+    // only what the customer needs: the date, the project, and from the Overview the premise and its metering scheme
+    (() => { const cu = E.customerOf(row), cv = k => { const v = cu ? g(cu, k, '') : ''; return v === '' || v == null ? '—' : String(v); };
+      const al = appliedOf(row);
+      return h('table', { class: 'meta' },
+        // no customer name, address or reference: this goes straight to someone who has not applied yet
+        h('tr', {}, h('th', {}, 'Date'), h('td', {}, today), h('th', {}, 'Project category'), h('td', {}, info.category.join(', ') || '—')),
+        h('tr', {}, h('th', {}, 'Station'), h('td', {}, info.station || '—'), h('th', {}, 'Premise type'), h('td', {}, cv('use'))),
+        h('tr', {}, h('th', {}, 'Type of supply'), h('td', {}, cv('apptype')), h('th', {}, 'Meter type'), h('td', {}, cv('meter'))),
+        h('tr', {}, h('th', {}, 'Proposed tariff'), h('td', {}, cv('tariff')), h('th', {}, 'Applied load'), h('td', {}, al === '' || al == null ? '—' : al + ' kVA'))); })(),
+    // the charges and the total sit on one tinted panel; the rest of the page is white
+    h('div', { class: 'bcharges' },
+      h('table', { class: 'items' }, h('thead', {}, h('tr', {}, h('th', { class: 'n' }, 'No.'), h('th', {}, 'Description'), h('th', { class: 'r' }, 'Amount (RM)'))), h('tbody', {}, bodyRows)),
+      h('table', { class: 'tot' }, h('tr', { class: 'g' }, h('th', {}, 'Estimated connection charge'), h('td', {}, rm(res.total + extrasSum(w)))))),
     res.complete ? null : h('p', { class: 'warn' }, 'Estimate incomplete — some items are not yet known: ' + res.incomplete.join('; ')),
     h('div', { class: 'notes' }, h('h2', {}, 'Please note'), h('ol', {},
       h('li', {}, 'This is a budgetary estimate for your reference only. It is not a bill, an invoice or an offer, and no payment should be made against it.'),

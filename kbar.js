@@ -3,12 +3,16 @@
 import { h, icon, esc, toast, TEXT_COLORS } from './ui.js';
 import { formatDate } from './dates.js';
 
-let bar = null, target = null;
+let bar = null, target = null, tog = null;
+// iPhone / Duo / iPad: the format bar stays hidden until you turn it on with the round button beside the iPhone's ↑ ↓ ✓ bar; remembered
+const barOpen = () => { try { return localStorage.getItem('folio-kbar-open') === '1'; } catch { return false; } };
+const setOpen = v => { try { localStorage.setItem('folio-kbar-open', v ? '1' : '0'); } catch {} };
 const isTouch = () => window.FOLIO_KBAR === true || matchMedia('(pointer: coarse)').matches;
 // the on-screen keyboard is up when it takes a good part of the screen (a hardware keyboard does not)
 const keyboardUp = () => window.FOLIO_KBAR === true || (window.visualViewport ? innerHeight - visualViewport.height > 150 : false);
 const editable = el => el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|url|email|tel|number|)$/.test(el.type)));
-const rich = () => target && target.isContentEditable && !target.classList.contains('tbox') && target.contentEditable !== 'plaintext-only';
+const rich = () => target && target.isContentEditable && target.contentEditable !== 'plaintext-only' && (!target.classList.contains('tbox') || target.classList.contains('rich')); // a field's edit box takes formatting when it is marked rich
+const fieldBox = () => !!(target && target.classList.contains('tbox') && target.classList.contains('rich')); // fields: no code, link removal or text size (field text size is fixed)
 const fire = () => target && target.dispatchEvent(new Event('input', { bubbles: true }));
 const insert = text => { if (!target) return; target.focus(); document.execCommand('insertText', false, text); fire(); };
 
@@ -135,9 +139,22 @@ function build() {
     b('Hide keyboard', icon('keyboard', 22), () => run('hide')));
   bar.addEventListener('pointerdown', e => { if (e.target === bar) e.preventDefault(); });
   document.body.append(bar);
+  tog = keep(h('button', { class: 'ktog glass', type: 'button', 'aria-label': 'Format bar', title: 'Format bar', 'aria-pressed': 'false',
+    onclick: e => { e.preventDefault(); setOpen(!barOpen()); update(); } }, h('span', { class: 'kt' }, 'Aa')));
+  document.body.append(tog);
 }
+// laptop / Mac mini: the bar sits just under a field's edit box (fields that take formatting), not above a keyboard
+const deskField = () => !isTouch() && fieldBox() && !!target.closest('.cellpop');
 function place() {
   if (!bar || !target) return;
+  if (deskField()) {
+    const r = target.closest('.cellpop').getBoundingClientRect(), bw = bar.offsetWidth || 360;
+    bar.style.top = Math.round(Math.min(r.bottom + 8, innerHeight - bar.offsetHeight - 8)) + 'px';
+    bar.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - bw - 8))) + 'px';
+    return;
+  }
+  bar.style.removeProperty('left');
+  if (tog && !tog.hidden) { const vv0 = window.visualViewport, b0 = vv0 ? vv0.offsetTop + vv0.height : innerHeight; tog.style.top = Math.round(b0 + 4) + 'px'; } // level with the iPhone's ↑ ↓ ✓ bar, on its right
   const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
   // with ⋯ → Zoom on, the bar is scaled, and so is the 'top' we give it: work in screen pixels, then divide by the zoom
   const z = document.documentElement.classList.contains('zoomed') ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1) : 1;
@@ -153,9 +170,11 @@ function liftSearch(barTop) {
 }
 function show(el) { target = el; update(); }
 function update() {
-  const on = !!target && isTouch() && keyboardUp() && editable(document.activeElement);
+  const on = !!target && editable(document.activeElement) && (isTouch() ? keyboardUp() : deskField());
   if (on && !bar) build();
-  if (bar) { bar.hidden = !on; if (on) { bar.classList.toggle('plain', !rich()); place(); } else { const pk = bar.querySelector('.kpick'); if (pk) { pk.remove(); bar.querySelector('.kscroll').hidden = false; } } }
+  const touchOn = on && isTouch(), show = on && (!isTouch() || barOpen()); // touch screens: only when turned on
+  if (tog) { tog.hidden = !touchOn; tog.setAttribute('aria-pressed', barOpen() ? 'true' : 'false'); }
+  if (bar) { bar.hidden = !show; if (on) { bar.classList.toggle('plain', !rich()); bar.classList.toggle('kfield', fieldBox()); bar.classList.toggle('kdesk', deskField()); place(); } else { const pk = bar.querySelector('.kpick'); if (pk) { pk.remove(); bar.querySelector('.kscroll').hidden = false; } } }
   if (!on) liftSearch(null);
   document.body.classList.toggle('typing', on);
 }
@@ -166,4 +185,6 @@ export function initKeyboardBar() {
   document.addEventListener('focusout', () => setTimeout(() => { if (!editable(document.activeElement)) hide(); else show(document.activeElement); }, 60));
   if (window.visualViewport) { visualViewport.addEventListener('resize', () => { update(); setTimeout(update, 250); }); visualViewport.addEventListener('scroll', place); }
   addEventListener('resize', place);
+  document.addEventListener('scroll', () => { if (bar && !bar.hidden && deskField()) place(); }, true);
+  document.addEventListener('input', () => { if (bar && !bar.hidden && deskField()) requestAnimationFrame(place); }, true); // the box grows as you type // the edit box scrolls with the page; the bar follows it
 }

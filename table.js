@@ -1,5 +1,6 @@
 // Folio v2 — database views (table, board, calendar, list), toolbar, filter & settings sheets.
 import * as D from './data.js';
+import { richNode } from './richtext.js';
 import * as DB from './db.js';
 import { h, icon, menu, sheet, group, row, toast, promptBox, confirmBox, esc, later, textbox } from './ui.js';
 import { formatDate, parseDate, toISODate, dateAdd } from './dates.js';
@@ -100,7 +101,7 @@ function cell(r, p, dbr, first, bg, ncom = 0) {
   const v = DB.value(r, p, now());
   const fill = () => {
     td.replaceChildren();
-    if (first) { td.append(icon('page', 18, 'pgi'), h('span', { class: 'nmtxt' }, DB.raw(r, p) || h('span', { class: 'muted' }, 'Untitled'), ncom ? h('span', { class: 'ccount', 'aria-label': ncom + (ncom === 1 ? ' comment' : ' comments') }, icon('comment', 15), ncom) : null), h('button', { class: 'open', onclick: e => { e.stopPropagation(); openTask(r.id); } }, 'Open')); return; }
+    if (first) { td.append(icon('page', 18, 'pgi'), h('span', { class: 'nmtxt' }, (DB.raw(r, p) && richNode(D.getRec(r.id), p.id, DB.raw(r, p))) || DB.raw(r, p) || h('span', { class: 'muted' }, 'Untitled'), ncom ? h('span', { class: 'ccount', 'aria-label': ncom + (ncom === 1 ? ' comment' : ' comments') }, icon('comment', 15), ncom) : null), h('button', { class: 'open', onclick: e => { e.stopPropagation(); openTask(r.id); } }, 'Open')); return; }
     if (C.isRefCol(p) && dbr === DB.kpiDb()) { td.classList.add('crefs'); td.append(C.refCards(r)); return; } // ECX No + ECPAR No as two cards
     if (p.type === 'checkbox') { td.append(h('input', { type: 'checkbox', checked: v ? true : null, 'aria-label': p.name, style: { width: '16px', height: '16px', accentColor: 'var(--blue)' }, onclick: e => e.stopPropagation(), onchange: e => D.update(r.id, { ['p:' + p.id]: e.target.checked }) })); return; }
     if (p.type === 'select' || p.type === 'status') { if (v) td.append(chip(p, v)); return; }
@@ -109,7 +110,7 @@ function cell(r, p, dbr, first, bg, ncom = 0) {
     const txt = DB.display(r, p, now());
     if (p.type === 'formula') { td.classList.add('fx'); td.title = txt; td.style.fontWeight = /[🔴🚨🟠✅❌🔵]/u.test(txt) ? 600 : 400; td.style.color = /OVERDUE|REJECTED/.test(txt) ? 'var(--red)' : /COMPLETED/.test(txt) ? '#448361' : /🟠/.test(txt) ? 'var(--orange)' : ''; }
     if (p.type === 'date') td.style.color = 'var(--ink2)';
-    td.append(txt);
+    td.append((p.type === 'text' && txt && richNode(D.getRec(r.id), p.id, txt)) || txt); // formatting typed in the edit box
   };
   fill();
   const edit = () => {

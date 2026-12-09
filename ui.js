@@ -215,16 +215,16 @@ export function row({ icon: ic, label, value = '', chev = true, onclick, active 
 // ---- small popover menu ----
 /** the zoom chosen in ⋯ → Zoom (1 = 100%) */
 export const zoomNow = () => document.documentElement.classList.contains('zoomed') ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1) : 1;
-export function menu(anchor, items, { width = 240, side = false } = {}) {
+export function menu(anchor, items, { width = 240, side = false, long = false } = {}) { // long: options with long text: as wide as the screen allows, spaced apart
   closeMenus();
   const r = anchor.getBoundingClientRect();
-  const m = h('div', { class: 'menu', role: 'menu', style: { width: width + 'px' } },
+  const m = h('div', { class: 'menu' + (long ? ' mlong' : ''), role: 'menu', style: { width: width + 'px' } },
     items.filter(Boolean).filter((it, i, a) => it !== '-' || (i > 0 && i < a.length - 1 && a[i - 1] !== '-')).map(it => it === '-' ? h('div', { class: 'sep' }) : it.el ? it.el :
       h('button', { role: 'menuitem', class: it.danger ? 'danger' : '', onclick: () => { closeMenus(); it.run(); } },
         it.icon ? icon(it.icon, 16) : null, h('span', {}, it.label), it.checked ? icon('check', 16, 'chk') : null)));
   document.body.append(m);
   // with zoom on (⋯ → Zoom) the menu is scaled from its top-left corner, so place it by its scaled size
-  const z = zoomNow(), mw = Math.min(width * z, innerWidth - 16, ['phone', 'duo', 'pad'].includes(document.body.dataset.device) ? 300 * z : Infinity);
+  const z = zoomNow(), mw = Math.min(width * z, innerWidth - 16, ['phone', 'duo', 'pad'].includes(document.body.dataset.device) && !long ? 300 * z : Infinity);
   if (mw < width * z) m.style.width = (mw / z) + 'px'; // never wider than the screen (a computer: 320 wide)
   const mh = m.offsetHeight * z;
   let left = Math.min(Math.max(8, r.left), innerWidth - mw - 8);

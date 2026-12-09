@@ -3,6 +3,7 @@
 import * as D from './data.js';
 import * as DB from './db.js';
 import * as E from './entities.js';
+import { richNode } from './richtext.js';
 import { h, icon, menu, sheet, toast, confirmBox, promptBox, textbox, closeMenus } from './ui.js';
 import { formatDate, toISODate, parseDate, dateAdd, startOfDay } from './dates.js';
 import { state, now as NOW, render, go, moreMenu, hasNewAlerts, elabel, longPress, rowActions, browserUrl, exportList, toggleSide, pageActs } from './app.js';
@@ -68,7 +69,8 @@ function field(rec, f) {
   const empty = v == null || v === '';
   const shown = empty ? (f.ph || 'Empty') : f.type === 'date' ? dmy(v) : f.type === 'money' ? 'RM ' + Number(v).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.type === 'select' ? pillFor(f.key, v) : String(v);
   const btn = h('button', { class: 'val fv' + (empty ? (f.ph && f.key === 'address' && f.ph !== 'Empty' ? ' fallback' : ' empty') : '') + (f.mono ? ' mono' : ''), type: 'button', 'aria-label': f.label + ': ' + (empty ? 'Empty' : (f.type === 'date' ? dmy(v) : v)) });
-  btn.append(typeof shown === 'string' ? h('span', {}, shown) : shown);
+  const rn = !empty && (!f.type || f.type === 'text') ? richNode(D.getRec(rec.id), f.key, v) : null; // formatting typed in the edit box
+  btn.append(rn || (typeof shown === 'string' ? h('span', {}, shown) : shown));
   btn.addEventListener('click', e => {
     e.stopPropagation();
     if (f.type === 'select') return pick(btn, f.options, v, set, { clear: true, colours: { key: f.key, label: f.label } });

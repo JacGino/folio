@@ -1524,7 +1524,7 @@ svg.ok { color: #3B8A55; }
 .ccsave { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .ccdirty { margin-right: auto; font-size: calc(12.5px * var(--ts, 1)); color: #B4610F; } .ccdirty.saved { color: var(--ink2); }
 .ccbtn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border-radius: 20px; border: 0.5px solid var(--rule); background: rgba(255,255,255,calc(var(--lg-a, .5) + .3)); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 1px 3px rgba(0,0,0,.06); font: inherit; font-size: calc(13.5px * var(--ts, 1)); color: var(--ink); cursor: pointer; }
-.ccadd { max-height: 60vh; overflow: auto; margin-top: 8px; } .ccag h4 { margin: 12px 0 4px; font-size: calc(12.5px * var(--ts, 1)); color: var(--ink2); font-weight: 600; text-transform: none; }
+.ccpick { max-height: 60vh; overflow: auto; margin-top: 8px; } .ccag h4 { margin: 12px 0 4px; font-size: calc(12.5px * var(--ts, 1)); color: var(--ink2); font-weight: 600; text-transform: none; }
 .ccai { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 0; border-bottom: 0.5px solid var(--line); background: none; padding: 9px 4px; text-align: left; font: inherit; font-size: calc(13.5px * var(--ts, 1)); color: var(--ink); cursor: pointer; }
 .ccai small { display: block; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink3); } .ccar { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; } .ccar small { font-weight: 400; }
 .cchist { display: flex; flex-direction: column; gap: 4px; }
@@ -3129,3 +3129,14 @@ body[data-layout="rail"] .sheet:not(.ltfull):not(.fviewfs) > header h2 { white-s
 @container cctable (max-width: 640px) { .ccxr { grid-template-columns: repeat(3, minmax(0, 1fr)) 34px !important; grid-template-areas: "d d d x" "r m q ." "u a a ." !important; } .ccxr .amt { text-align: right; } }
 /* top blur strip removed (it did not work on the device) */
 body[data-duo="inner"][data-orient="portrait"]::before { content: none !important; display: none !important; }
+/* Budgetary Estimate PDF: white page, tint only behind the charges and total; no browser address / date / page lines (zero page margin, the margin is inside the page) */
+@media print {
+  @page { margin: 0; }
+  html:has(body.cc-printing), body.cc-printing { background: #fff !important; }
+  body.cc-printing #ccprint.budget { background: #fff !important; padding: 14mm 14mm 12mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #ccprint.budget .bcharges { background: #f4f1ec; border-radius: 6pt; padding: 6pt 10pt 8pt; margin: 12pt 0 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #ccprint.budget .bcharges table { margin: 0; background: transparent; }
+  #ccprint.budget .bcharges .items th { background: transparent; }
+  #ccprint.budget .bcharges .items .grp td { background: transparent; }
+}
+@media print { #ccprint.budget table.meta tr.msh td { font-weight: 700; color: #1b1b1b; padding-top: 9pt !important; border: 0; font-size: 10pt; } }

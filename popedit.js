@@ -4,6 +4,7 @@
 import * as D from './data.js';
 import * as DB from './db.js';
 import { h, textbox } from './ui.js';
+import * as RT from './richtext.js';
 
 const TOPBAR = 64, BAR = 76; // room for the top bar, and for the shortcut bar above the keyboard
 export function popEdit(anchor, rec, p, after) {
@@ -17,14 +18,25 @@ export function popEdit(anchor, rec, p, after) {
   const inp = textbox({ cls: 'popin', multiline: true, label: p.name, attrs: { inputmode: num ? 'decimal' : p.type === 'url' ? 'url' : null, autocapitalize: p.type === 'url' ? 'off' : null, spellcheck: p.type === 'text' || p.type === 'title' ? null : 'false' } });
   if (/^ecx/i.test(p.name)) inp.style.fontFamily = 'var(--mono)';
   inp.value = 'value' in p ? (p.value ?? '') : (DB.raw(rec, p) ?? '');
+  // formatting (B / I / U / S, text colour, highlight) in text fields of a record; never numbers, links, phone, email or reference numbers,
+  // never the Long Text or the Connection Charge calculator (those use their own boxes or editInline, which has no record)
+  const rich = !!rec && p.rich !== false && !num && p.type !== 'url' && !/\b(ecx|ecpar|wbs|ref|reference|id|phone|contact|tel|email|e-mail|ic)\b/i.test(p.name || '');
+  if (rich) { inp.contentEditable = 'true'; inp.classList.add('rich'); const html = RT.fmtOf(rec, p.id, inp.value); if (html) inp.innerHTML = RT.clean(html); }
   if (p.ph) { inp.placeholder = p.ph; inp.setAttribute('aria-label', p.ph); }
-  const box = h('div', { class: 'cellpop' }, inp);
+  const box = h('div', { class: 'cellpop' + (host.clientWidth < 700 ? ' popwide' : '') }, inp);
   // room below the page while editing, so a field near the bottom (Wayleave, Technical findings…) can still scroll up above the keyboard
   const spacer = h('div', { class: 'popspace', 'aria-hidden': 'true', style: `height:${Math.round(innerHeight * 0.7)}px` });
   const place = () => {
     const a = anchor.getBoundingClientRect(), hr = host.getBoundingClientRect();
-    const w = Math.min(Math.max(a.width + 2, 260), anchor.closest('.kvwide') ? 1200 : 460, host.clientWidth - 16); // full-width rows edit at full width
-    const left = Math.max(8, Math.min(a.left - hr.left + host.scrollLeft - 1, host.clientWidth - w - 8));
+    // narrow screens (iPhone, Duo outer): the card takes the whole width, short of the floating buttons on the right, so the text being typed is easy to see
+    // the floating buttons standing on the right side (Duo outer, iPad): the card stops just before them; at the bottom (iPhone) they don't matter
+    const side = [...document.querySelectorAll('#fnav *, #fplate, #backfab')].map(e => e.getBoundingClientRect()).filter(r => r.width > 20 && r.width < 140 && r.left > innerWidth * 0.6 && r.bottom > 0 && r.top < innerHeight);
+    const column = side.length && Math.max(...side.map(r => r.bottom)) - Math.min(...side.map(r => r.top)) > 150; // a column of buttons, not the iPhone's row at the bottom
+    const fl = column ? Math.min(...side.map(r => r.left)) : Infinity;
+    const rightEdge = (fl < Infinity ? Math.min(host.clientWidth, fl - hr.left) : host.clientWidth) - 8;
+    const wide = narrow();
+    const w = wide ? rightEdge - 8 : Math.min(Math.max(a.width + 2, 260), anchor.closest('.kvwide') ? 1200 : 460, host.clientWidth - 16); // full-width rows edit at full width
+    const left = wide ? 8 : Math.max(8, Math.min(a.left - hr.left + host.scrollLeft - 1, host.clientWidth - w - 8));
     box.style.left = left + 'px'; box.style.top = (a.top - hr.top + host.scrollTop - 1) + 'px'; box.style.width = w + 'px';
   };
   // keep the card between the top bar and the keyboard
@@ -45,7 +57,8 @@ export function popEdit(anchor, rec, p, after) {
     });
   };
   // long text (a full-width row such as Technical findings) opens as a taller box
-  const tall = !single && !!anchor.closest('.kvwide');
+  const narrow = () => host.clientWidth < 700;
+  const tall = !single && (!!anchor.closest('.kvwide') || narrow()); // on a narrow screen every multi-line field opens tall
   // never taller than the space between the top bar and the keyboard / shortcut bar (in CSS px: the card is zoomed with ⋯ → Zoom)
   const room = () => { const vv = window.visualViewport, kb = document.querySelector('.kbar:not([hidden])'), kr = kb && kb.getBoundingClientRect();
     const bottom = kr && kr.height ? kr.top : (vv ? vv.height : innerHeight); const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1;
@@ -62,6 +75,7 @@ export function popEdit(anchor, rec, p, after) {
       const cur = D.getRec(rec.id);
       if (cur && val !== (DB.raw(cur, p) ?? (num ? null : ''))) { D.update(rec.id, { ['p:' + p.id]: val }); document.dispatchEvent(new CustomEvent('folio-row', { detail: rec.id })); }
     }
+    if (save && rich) RT.saveFmt(rec.id, p.id, inp.innerHTML); // the formatting is kept beside the plain text
     if (save && !p.save && anchor.isConnected && anchor.childElementCount === 0 && inp.value.trim()) anchor.textContent = inp.value.replace(/\n+$/, ''); // show the new text right away
     box.remove(); anchor.classList.remove('editing');
     { const st = host.scrollTop; spacer.remove(); host.scrollTop = Math.min(st, host.scrollHeight - host.clientHeight); }

@@ -1,5 +1,6 @@
 // Folio v2 — boot, router, layout modes, sidebar, floating navigation, list screens.
 import * as D from './data.js';
+import { richNode } from './richtext.js';
 import * as DB from './db.js';
 import * as Sync from './sync.js';
 import * as S from './store.js';
@@ -784,9 +785,9 @@ function taskRow(t, color, kind) {
     : h('button', { class: 'lnk ebtn empty', onclick: editLink }, icon('filelink', 16), 'Paste a link');
   const mapRow = h('div', { class: 'links' }, mapLink, linkEl);
   let addrEl;
-  addrEl = h('button', { class: 'addr ebtn' + (t.address ? '' : ' empty'), onclick: () => ed.text(addrEl, 'Address') }, t.address || 'Add address');
+  addrEl = h('button', { class: 'addr ebtn' + (t.address ? '' : ' empty'), onclick: () => ed.text(addrEl, 'Address') }, (t.address && DB.propByName(dbr, 'Address') && richNode(D.getRec(t.id), DB.propByName(dbr, 'Address').id, t.address)) || t.address || 'Add address');
   let nameEl;
-  nameEl = h('button', { class: 'name ebtn', onclick: () => ed.text(nameEl, DB.titleProp(dbr)?.name || 'Customer Name') }, t.title || 'Untitled');
+  nameEl = h('button', { class: 'name ebtn', onclick: () => ed.text(nameEl, DB.titleProp(dbr)?.name || 'Customer Name') }, (t.title && DB.titleProp(dbr) && richNode(D.getRec(t.id), DB.titleProp(dbr).id, t.title)) || t.title || 'Untitled');
   const taskEl = h('div', { class: 'task ' + color + (state.pane === t.id ? ' sel' : '') },
     h('button', { class: 'rail', 'aria-label': 'Open ' + (t.title || 'task'), onclick: () => openTask(t.id) }, h('b', {}, d == null ? '–' : Math.abs(d)), d == null ? h('small', {}, 'no date') : null),
     h('div', { class: 'body' },
