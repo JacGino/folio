@@ -1284,3 +1284,46 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 #main .cl-cur-grab, #main .cl-cur-grab * { cursor: grab !important; }
 body.cl-dragging, body.cl-dragging * { -webkit-user-select: none !important; user-select: none !important; }
 body.cl-side-edge, body.cl-side-edge * { cursor: ew-resize !important; }
+
+/* iPhone / iPad: a long-press on a card starts editing; never the system preview that greys the screen */
+#main :is(.hcard, .ccsec, .cchwrap, .kb, .kstrip) { -webkit-touch-callout: none; }
+/* a shortened card keeps its content inside, also while editing */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-edit.cl-sized { overflow: hidden !important; }
+
+/* a resized card: everything inside follows its width (the text and small cards wrap; nothing keeps it wide) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized { min-width: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized:not(.cl-edit) { overflow-x: auto !important; }
+#main .cl-sized :where(*) { min-width: 0; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.kbv, .kbh, .kbt, .kbl, .chead, .hbar, .htabs, .dchips, .fbar, .ftools, .vtools, .ctiles, .tbar, .phbar, .aplhead, .aplr) { flex-wrap: wrap !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.kch, .hcount, .dcount, .tag, .hp) { white-space: normal !important; }
+/* cards and the links inside them never start the browser's own drag (the card moves instead) */
+#main :is(.hcard, .ccsec, .cchwrap, .kb, .kstrip), #main :is(.hcard, .ccsec, .cchwrap, .kb, .kstrip) :is(a, img) { -webkit-user-drag: none; }
+
+/* a resized card: its text and small chips wrap instead of being cut off at the edge */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(small, span, b, em, p, label, h2, h3, h4, strong, .kch, .kbt, .kbv, .vmv, .vmsub, .tag, .hp) { white-space: normal !important; overflow-wrap: anywhere; min-width: 0 !important; max-width: 100%; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.kbt, .kbv, .kbh, .vm) { min-width: 0 !important; max-width: 100%; }
+/* a very narrow tile: icon above, then the label, the number and its chip */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-tiny:is(.kb, .ctile, .vm), body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-tiny > :is(.kb, .ctile, .vm) { flex-direction: column !important; align-items: flex-start !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-tiny :is(.kbv) { flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
+
+/* Charge Breakdown: room between the columns (Charge Item · Specification · Qty …); the specification wraps inside its own column */
+/* wider column gap only where the table has room for it */
+@container cctable (min-width: 720px) { body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .ccr { column-gap: 16px !important; } }
+@container cctable (max-width: 560px) { body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .ccr { column-gap: 16px !important; } }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .ccr > .ccd { min-width: 0 !important; overflow-wrap: anywhere; white-space: normal !important; }
+
+/* menus and the side panel: same resize edges and move bar as the pop-up cards */
+.menu > .pmh, #side > .pmh { position: absolute; z-index: 5; touch-action: none; }
+.menu > .pmh-l, .menu > .pmh-r, #side > .pmh-l, #side > .pmh-r { top: 18px; bottom: 18px; width: 12px; cursor: ew-resize; }
+.menu > .pmh-l, #side > .pmh-l { left: -2px; } .menu > .pmh-r, #side > .pmh-r { right: -2px; }
+.menu > .pmh-t, .menu > .pmh-b, #side > .pmh-t, #side > .pmh-b { left: 18px; right: 18px; height: 10px; cursor: ns-resize; }
+.menu > .pmh-t, #side > .pmh-t { top: -2px; } .menu > .pmh-b, #side > .pmh-b { bottom: -2px; }
+.menu > .pm-grab { position: absolute; top: 0; left: 30px; right: 30px; height: 14px; z-index: 4; cursor: grab; touch-action: none; }
+.menu > .pm-grab::after { content: ''; position: absolute; left: 50%; top: 4px; width: 32px; height: 4px; margin-left: -16px; border-radius: 2px; background: rgba(0,0,0,0.16); }
+.menu.pm-wrapped { display: flex !important; flex-direction: column !important; overflow: hidden !important; padding: 14px 8px 8px !important; }
+.menu.pm-wrapped > .pm-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#side.pm-on { overflow-y: auto !important; }
+/* menu edges: inside the frame (the 8px border around the items), never over an item */
+.menu > .pmh-l { left: 0 !important; width: 8px !important; } .menu > .pmh-r { right: 0 !important; width: 8px !important; }
+.menu > .pmh-b { bottom: 0 !important; height: 8px !important; } .menu > .pmh-t { top: 0 !important; height: 4px !important; }
+#side > .nbrand.pm-bar { cursor: grab; }

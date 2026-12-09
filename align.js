@@ -4,6 +4,9 @@ const GAP = 10;
 const TIGHT = 340; // a card resized narrower than this puts each label above its box, so the text and boxes wrap instead of squeezing
 function run() {
   for (const c of document.querySelectorAll('#main .pbody .hcard')) { const w = c.offsetWidth; if (w) c.classList.toggle('cl-tight', w < TIGHT); }
+  // any card you made narrower (tiles, charts, tables…): a very narrow one stacks its parts so nothing is cut off
+  for (const c of document.querySelectorAll('#main :is(.kb, .kstrip > *, .ccsec, .cchwrap, .hcard, .group).cl-sized')) { const w = c.offsetWidth; if (w) c.classList.toggle('cl-tiny', w < 220); }
+  for (const c of document.querySelectorAll('#main .cl-tiny:not(.cl-sized)')) c.classList.remove('cl-tiny');
   for (const ap of document.querySelectorAll('#main .aplwrap')) {
     if (!ap.offsetWidth) continue;
     if (ap.closest('.cl-tight')) { ap.style.removeProperty('--apl-c1'); continue; } // labels above the boxes: the name / IC columns share the width evenly

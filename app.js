@@ -855,7 +855,8 @@ function trashScreen() {
 // ---------- boot ----------
 export async function boot() {
   // Folio always opens on Home (the Home Screen icon used to open Due Today; links to a project or page still open that page)
-  if (!location.hash || /^#\/?(today)?$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/home');
+  let stay = null; try { stay = sessionStorage.getItem('folio-stay'); sessionStorage.removeItem('folio-stay'); } catch {} // a reload that must stay on its page (Esc on a card layout)
+  if (stay !== location.hash && (!location.hash || /^#\/?(today)?$/.test(location.hash))) history.replaceState(null, '', location.pathname + location.search + '#/home');
   try { if (localStorage.getItem('folio-side') === 'closed') document.body.classList.add('side-closed'); } catch {}
   document.body.append(h('div', { id: 'app' }, h('div', { id: 'scrim', onclick: () => toggleSide(false) }), h('nav', { id: 'side', 'aria-label': 'Workspace' }), h('main', { id: 'main' }), h('div', { id: 'divider', role: 'separator', 'aria-label': 'Drag to resize. Drag to the edge to open full.', onpointerdown: dragDivider }), h('section', { id: 'pane', 'aria-label': 'Selected task' })), h('div', { id: 'fnav' }));
   sideSwipe(document.getElementById('side')); sideSwipe(document.getElementById('scrim'));

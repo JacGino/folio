@@ -7,9 +7,18 @@ import { h, icon, menu, toast } from './ui.js';
 const CARD = '.hcard, .kb, .kstrip, .ccsec, .cchwrap, #main .group';
 const SKIP = 'input, textarea, select, a, [contenteditable="true"], .cellpop, .menu, .sheet, .adjbar, .cledit-bar, [data-lp], .cover, .avatar, .colrz, .rzr, .rz';
 const dev = () => document.body.dataset.device || 'pc';
-const field = () => 'cl:' + dev();
+// each device keeps its own card layout (and each Duo screen its own): an edit on this iPhone never changes the iPad, laptop or Mac.
+// The device gets a random name of its own the first time; layouts are still kept with your data (synced), but only this device reads its own.
+const devId = () => { try { let id = localStorage.getItem('folio-devid'); if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem('folio-devid', id); } return id; } catch { return 'x'; } };
+const screenKind = () => dev() + (document.body.dataset.duo ? '-' + document.body.dataset.duo : '');
+const field = () => 'cl:' + devId() + ':' + screenKind();
+// the first time on this device: start from the layout that was kept for this kind of device before, so nothing you set up is lost
+function migrate() {
+  const r = rec(); if (!r || D.val(r, field()) != null) return;
+  const old = D.val(r, 'cl:' + dev()); if (old && Object.keys(old).length) D.update(r.id, { [field()]: JSON.parse(JSON.stringify(old)) });
+}
 const rec = () => D.live('home') || D.getRec('home');
-const all = () => { const r = rec(); return JSON.parse(JSON.stringify((r && D.val(r, field())) || {})); }; // a copy: editing the saved one in place would look like no change
+const all = () => { migrate(); const r = rec(); return JSON.parse(JSON.stringify((r && D.val(r, field())) || {})); }; // a copy: editing the saved one in place would look like no change
 const save = (lay) => { const r = rec(); if (r) { D.update(r.id, { [field()]: JSON.parse(JSON.stringify(lay)) }); D.flush && D.flush(); } };
 
 /** the page this card is on, without record ids: #/project/abc/cc → project/*\/cc */
@@ -17,11 +26,30 @@ const pageKey = () => (location.hash || '#/home').replace(/^#\/?/, '').split('/'
 const sig = el => [...el.classList].filter(c => !/^(cl-|pressing|editing|on$|open$)/.test(c)).sort().join('.');
 /** a stable name for a card: its kind + its title (or label), else its place among cards of that kind */
 function cardKey(el) {
-  const t = el.querySelector(':scope h2, :scope h3, :scope .hc-t, :scope small, :scope .gtitle, :scope b');
-  const text = (t && t.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  // the card's heading first; a small label only when it has none. Never a time, a date or a count (they change, and the layout would be lost)
+  const steady = x => x && /[a-z]{3}/i.test(x.textContent || '');
+  const t = [':scope h2, :scope h3, :scope .hc-t, :scope .gtitle', ':scope small, :scope b'].map(q => [...el.querySelectorAll(q)].find(steady)).find(Boolean);
+  const text = (t && t.textContent || '').replace(/\s+/g, ' ').replace(/[0-9]+([:.,/][0-9]+)*%?/g, '').trim().slice(0, 40);
   if (text) return sig(el) + '|' + text;
   const box = host(el); const same = cardsIn(box).filter(c => sig(c) === sig(el));
   return sig(el) + '#' + same.indexOf(el);
+}
+/** the name cards had before (kept only to carry saved layouts over to the new names) */
+function legacyKey(el) {
+  const t = el.querySelector(':scope h2, :scope h3, :scope .hc-t, :scope small, :scope .gtitle, :scope b');
+  const text = (t && t.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return text ? sig(el) + '|' + text : null;
+}
+/** saved under an old name: rename it in place (sizes, order, columns, groups) */
+function renameOld(lay, main) {
+  if (!lay || lay.__k2) return false; let ch = false;
+  for (const c of main.querySelectorAll(CARD)) {
+    const o = legacyKey(c), n = cardKey(c); if (!o || o === n) continue;
+    if (lay.size && lay.size[o] && !lay.size[n]) { lay.size[n] = lay.size[o]; delete lay.size[o]; ch = true; }
+    for (const m of ['col', 'host']) if (lay[m] && o in lay[m] && !(n in lay[m])) { lay[m][n] = lay[m][o]; delete lay[m][o]; ch = true; }
+    if (lay.order) { const i = lay.order.indexOf(o); if (i > -1 && !lay.order.includes(n)) { lay.order[i] = n; ch = true; } }
+  }
+  return ch;
 }
 /** the grid / flex box the card is laid out in (skips display: contents wrappers) */
 function host(el) { let p = el.parentElement; while (p && getComputedStyle(p).display === 'contents') p = p.parentElement; return p; }
@@ -54,10 +82,17 @@ function tracks(el) { const cs = getComputedStyle(el); return cs.display === 'gr
 function setSplit(el, x) { el.style.setProperty('grid-template-columns', `minmax(0, ${x}fr) minmax(0, ${+(1 - x).toFixed(4)}fr)`, 'important'); el.dataset.clSplit = '1'; }
 function splitGrid(card) {
   // the nearest two-column grid around the card: two cards side by side, or the left / right columns of the page (tablet)
-  let n = card.parentElement; while (n && n.id !== 'main' && tracks(n) !== 2) n = n.parentElement;
-  if (!n || n.id === 'main') return null;
+  // only the card's own grid, or the grid right around the column it sits in (a project page's left / right column) — never a grid further out
+  let n = host(card); if (!n || n.id === 'main') return null;
+  if (tracks(n) !== 2) {
+    const col = n, g = host(col); if (!g || g.id === 'main' || tracks(g) !== 2) return null;
+    if (col.getBoundingClientRect().width > g.getBoundingClientRect().width * 0.8) return null; // the box around the card spans the whole grid: it is not one of its columns
+    n = g;
+  }
   const cs = getComputedStyle(n), r = n.getBoundingClientRect(), t0 = parseFloat(cs.gridTemplateColumns), gap = parseFloat(cs.columnGap) || 0, key = gridKey(n);
-  return key ? { el: n, key, rect: r, gap, col: card.getBoundingClientRect().left < r.left + t0 + gap / 2 ? 0 : 1 } : null;
+  const cr = card.getBoundingClientRect(), t1 = parseFloat(cs.gridTemplateColumns.split(' ')[1]) || 0;
+  if (cr.width > Math.max(t0, t1) + gap / 2) return null; // a card across both columns has no line beside it: it resizes itself
+  return key ? { el: n, key, rect: r, gap, col: cr.left < r.left + t0 + gap / 2 ? 0 : 1 } : null;
 }
 function applySplits(main, lay) {
   main.querySelectorAll('[data-cl-split]').forEach(el => { el.style.removeProperty('grid-template-columns'); delete el.dataset.clSplit; });
@@ -69,9 +104,19 @@ function applySplits(main, lay) {
 function apply() {
   const main = document.getElementById('main'); if (!main) return;
   const lay = all()[pageKey()];
+  if (lay && renameOld(lay, main)) { const a = all(); a[pageKey()] = lay; save(a); } // older saved names → today's names (once)
   applySplits(main, lay);
   if (!lay) { // nothing saved for this page: only undo what a reset left behind, and measure nothing (no lag while typing)
+    main.querySelectorAll('.cl-areas').forEach(b => { b.style.removeProperty('grid-template-areas'); b.classList.remove('cl-areas'); delete b.dataset.clAreas; b.querySelectorAll(':scope > [data-cl-span]').forEach(c => { c.style.removeProperty('grid-area'); c.style.removeProperty('grid-column'); delete c.dataset.clSpan; }); }); // named slots back
     main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); main.querySelectorAll('.cl-wrap').forEach(b => b.classList.remove('cl-wrap')); return; }
+  if (lay.host) for (const [k, hk] of Object.entries(lay.host)) { // cards moved into another group of cards on the page
+    const i = hk.lastIndexOf(':'), hostEl = main.querySelectorAll('.' + hk.slice(0, i))[+hk.slice(i + 1)];
+    const c = [...main.querySelectorAll(CARD)].find(x => cardKey(x) === k); if (!c || !hostEl || host(c) === hostEl || c.contains(hostEl)) continue;
+    const ord = lay.order || [], at = ord.indexOf(k);
+    const inBox = [...hostEl.children].filter(x => x !== c && x.matches(CARD));
+    const prev = at > 0 ? inBox.filter(x => { const j = ord.indexOf(cardKey(x)); return j > -1 && j < at; }).sort((a, b) => ord.indexOf(cardKey(b)) - ord.indexOf(cardKey(a)))[0] : null;
+    if (prev) prev.after(c); else if (inBox[0]) inBox[0].before(c); else hostEl.append(c);
+  }
   if (lay.col) for (const c of main.querySelectorAll(CARD)) { // cards moved into another column go back there
     const k = cardKey(c), i = lay.col[k]; if (i == null) continue;
     const cols = columns(host(c)), own = colOf(c, cols); if (cols.length > 1 && cols[i] && cols[i] !== own) {
@@ -91,6 +136,13 @@ function apply() {
     const cards = cardsIn(box); if (!cards.length) continue;
     const keys = cards.map(cardKey);
     if (lay.order && keys.some(k => lay.order.includes(k))) {
+      // a grid that places its cards in named slots ignores the order: switch it to ordinary placement, each card keeping its width (half, full…)
+      if (!box.dataset.clAreas && getComputedStyle(box).gridTemplateAreas !== 'none') {
+        const bcs = getComputedStyle(box), tr = bcs.gridTemplateColumns.split(' ').map(parseFloat).filter(x => x > 0), gap = parseFloat(bcs.columnGap) || 0, n = tr.length || 1;
+        for (const c of cards) { const w = c.getBoundingClientRect().width; let span = 1, acc = tr[0] || w; while (span < n && w > acc + 2) { acc += gap + tr[span]; span++; } c.dataset.clSpan = span >= n ? 'all' : String(span); }
+        box.dataset.clAreas = '1'; box.style.setProperty('grid-template-areas', 'none', 'important'); box.classList.add('cl-areas');
+      }
+      if (box.dataset.clAreas) for (const c of cards) { c.style.setProperty('grid-area', 'auto', 'important'); c.style.setProperty('grid-column', c.dataset.clSpan === 'all' ? '1 / -1' : 'span ' + (c.dataset.clSpan || 1), 'important'); }
       const pos = k => { const i = lay.order.indexOf(k); return i < 0 ? 1000 + keys.indexOf(k) : i; };
       const d = getComputedStyle(box).display; if (!/grid|flex/.test(d)) box.classList.add('cl-flow');
       cards.forEach((c, i) => { c.style.order = String(pos(keys[i]) * 10); c.classList.add('cl-ordered'); });
@@ -102,7 +154,7 @@ function apply() {
   }
 }
 function unstyle(el) { el.style.order = ''; el.classList.remove('cl-ordered'); unsize(el); el.parentElement && el.parentElement.querySelectorAll(':scope > [data-cl-follow]').forEach(x => { x.style.order = ''; delete x.dataset.clFollow; }); }
-function unsize(el) { for (const p of ['grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self', 'margin-left']) el.style.removeProperty(p); const was = el.classList.contains('cl-narrow'); el.classList.remove('cl-sized', 'cl-narrow'); if (was) wrapCheck(el.parentElement); }
+function unsize(el) { for (const p of ['grid-area', 'grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self', 'margin-left']) el.style.removeProperty(p); const was = el.classList.contains('cl-narrow'); el.classList.remove('cl-sized', 'cl-narrow'); if (was) wrapCheck(el.parentElement); }
 /** s = { w: share of the box width (0–1), h: height in px } */
 /** a box that lays its cards out one under another (one grid column, a flex column or plain blocks) */
 function oneCol(box) {
@@ -127,7 +179,7 @@ function size(el, box, s) {
     for (const p of ['grid-column', 'justify-self', 'align-self']) el.style.removeProperty(p);
     el.style.setProperty('width', `calc(${(s.w * 100).toFixed(2)}% - ${((1 - s.w) * gap).toFixed(1)}px)`, 'important');
     el.style.setProperty('max-width', '100%', 'important');
-    if (s.al === 'end') el.style.setProperty('margin-left', 'auto', 'important'); else if (s.ml) el.style.setProperty('margin-left', (s.ml * 100).toFixed(2) + '%', 'important'); else el.style.removeProperty('margin-left');
+    if (s.al === 'end') el.style.setProperty('margin-left', 'auto', 'important'); else if (s.ml) el.style.setProperty('margin-left', Math.max(0, Math.min(1 - s.w, s.ml) * 100).toFixed(2) + '%', 'important'); else el.style.removeProperty('margin-left');
   } else if (s.w) {
     el.style.removeProperty('margin-left');
     if (cs.display.includes('grid')) {
@@ -142,11 +194,14 @@ function size(el, box, s) {
       el.style.setProperty('grid-column', span >= cols ? '1 / -1' : 'span ' + span, 'important');
       el.style.setProperty('width', Math.min(100, want / area * 100).toFixed(2) + '%', 'important');
       el.style.setProperty('justify-self', s.al === 'end' ? 'end' : 'start', 'important');
-      if (s.ml && s.al !== 'end') el.style.setProperty('margin-left', Math.min(100, s.ml * W / area * 100).toFixed(2) + '%', 'important');
-    } else { el.style.setProperty('width', (s.w * 100).toFixed(2) + '%', 'important'); el.style.setProperty('align-self', s.al === 'end' ? 'flex-end' : 'flex-start', 'important'); if (s.ml && s.al !== 'end') el.style.setProperty('margin-left', (s.ml * 100).toFixed(2) + '%', 'important'); }
+      if (s.ml && s.al !== 'end') el.style.setProperty('margin-left', Math.max(0, Math.min(100 - want / area * 100, s.ml * W / area * 100)).toFixed(2) + '%', 'important'); // never past its column
+    } else { el.style.setProperty('width', (s.w * 100).toFixed(2) + '%', 'important'); el.style.setProperty('align-self', s.al === 'end' ? 'flex-end' : 'flex-start', 'important'); if (s.ml && s.al !== 'end') el.style.setProperty('margin-left', Math.max(0, Math.min(1 - s.w, s.ml) * 100).toFixed(2) + '%', 'important'); }
     el.style.setProperty('max-width', '100%', 'important');
   }
-  if (s.h) { el.style.setProperty('height', s.h + 'px', 'important'); el.style.setProperty('overflow', 'auto', 'important'); el.style.setProperty('align-self', 'start', 'important'); }
+  if (s.h) { el.style.setProperty('height', s.h + 'px', 'important'); el.style.setProperty('overflow', 'auto', 'important');
+    // in a grid row: don't stretch to the row's height. In a one-column stack (flex column) align-self would shrink the width instead, so leave it
+    const fcol = /flex/.test(cs.display) && /column/.test(cs.flexDirection);
+    if (!fcol) el.style.setProperty('align-self', 'start', 'important'); else if (!s.w || s.w >= 1) el.style.removeProperty('align-self'); }
   el.classList.add('cl-sized');
 }
 
@@ -183,6 +238,8 @@ function bar(text, onDone, onReset, card) {
 }
 
 // ---------- resize: drag any edge (left, top, right, bottom) or the corner ----------
+// after a drag, the click that follows letting go must not open the card (a tile is a link)
+function eatClick() { const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', eat, true), 500); }
 // one edge drag (k: 'l' | 'r' | 't' | 'b' | 'rb'); saved as soon as you let go. evEl gets the pointer (a handle or the card itself)
 function edgeDrag(card, k, e, evEl) {
   e.preventDefault(); e.stopPropagation(); try { evEl.setPointerCapture(e.pointerId); } catch {}
@@ -190,7 +247,8 @@ function edgeDrag(card, k, e, evEl) {
   let s = { ...((all()[pageKey()] || {}).size || {})[key] }, split = null, moved = false;
   const r0 = card.getBoundingClientRect(), br = box.getBoundingClientRect(), bw = br.width, bl = br.left, x0 = e.clientX, y0 = e.clientY;
   const minW = Math.min(0.5, 120 / bw); // never narrower than 120px
-  const atRight = r0.right >= br.right - 2; // a card touching the right side stays right-aligned
+  const atRight = r0.right >= br.right - 2;
+  const colL = r0.left - (parseFloat(getComputedStyle(card).marginLeft) || 0); // where the card's column starts (its left edge without its own offset) // a card touching the right side stays right-aligned
   // the inner edge of a card beside another (right edge of the left card, left edge of the right card) moves the line between them
   const full = !(s.w && s.w < 1); // a card already narrower than its column resizes on its own; a full one moves the line between the columns
   const sp = splitGrid(card), inner = full && sp && ((sp.col === 0 && (k === 'r' || k === 'rb')) || (sp.col === 1 && k === 'l'));
@@ -205,10 +263,10 @@ function edgeDrag(card, k, e, evEl) {
       if (k === 'rb') s.h = Math.round(Math.max(60, r0.height + ev.clientY - y0));
       size(card, box, s); wrapCheck(box); return;
     }
-    if (k === 'r' || k === 'rb') { s.w = Math.max(minW, Math.min(1 - (s.ml || 0), (r0.width + ev.clientX - x0) / bw)); if (s.al === 'end') { s.ml = Math.max(0, (r0.left - bl) / bw); delete s.al; } } // from the right: the left edge stays put
+    if (k === 'r' || k === 'rb') { s.w = Math.max(minW, Math.min(1 - (s.ml || 0), (r0.width + ev.clientX - x0) / bw)); if (s.al === 'end') { s.ml = Math.max(0, (r0.left - colL) / bw); delete s.al; } } // from the right: the left edge stays put
     if (k === 'l') { // from the left: the right edge stays put
       s.w = Math.max(minW, Math.min((r0.right - bl) / bw, (r0.width - (ev.clientX - x0)) / bw));
-      if (atRight) { s.al = 'end'; delete s.ml; } else { delete s.al; s.ml = Math.max(0, (r0.right - bl) / bw - s.w); }
+      if (atRight) { s.al = 'end'; delete s.ml; } else { delete s.al; s.ml = Math.max(0, (r0.right - colL) / bw - s.w); } // measured from the start of the card's own column
     }
     if (k === 'b' || k === 'rb') s.h = Math.round(Math.max(60, r0.height + ev.clientY - y0));
     if (k === 't') s.h = Math.round(Math.max(60, r0.height - (ev.clientY - y0))); // from the top: drag up for taller, down for shorter
@@ -217,14 +275,14 @@ function edgeDrag(card, k, e, evEl) {
     size(card, box, s); wrapCheck(box);
     // keep the opposite edge exactly where it was (the margin is a share of the column, measured and corrected)
     const keepRight = k === 'l' && !atRight && s.ml != null, keepLeft = (k === 'r' || k === 'rb') && s.ml;
-    if (keepRight || keepLeft) for (let i = 0; i < 3; i++) {
+    if (keepRight || keepLeft) for (let i = 0; i < 6; i++) {
       const nr = card.getBoundingClientRect(), off = keepRight ? r0.right - nr.right : r0.left - nr.left; if (Math.abs(off) < 0.5) break;
       s.ml = Math.max(0, s.ml + off / bw); size(card, box, s);
     }
   };
   const up = () => {
     evEl.removeEventListener('pointermove', move); evEl.removeEventListener('pointerup', up); evEl.removeEventListener('pointercancel', up); document.body.classList.remove('cl-dragging');
-    if (!moved) return;
+    if (!moved) return; eatClick();
     store(l => { l.size = l.size || {}; if (s.w || s.h) l.size[key] = s; else delete l.size[key];
       if (split) { l.split = l.split || {}; l.split[split.key] = split.x; } });
   };
@@ -263,7 +321,8 @@ export function sessionEnd(cancel = false) {
   const main = document.getElementById('main'); if (main) main.querySelectorAll('.cl-edit').forEach(c => c.classList.remove('cl-edit'));
   if (cancel) { // put the page back as it was before this session
     const a = all(); if (s0.before) a[s0.key] = JSON.parse(s0.before); else delete a[s0.key]; save(a);
-    try { sessionStorage.setItem('folio-toast', 'Changes cancelled'); } catch {} setTimeout(() => location.reload(), 150);
+    try { sessionStorage.setItem('folio-toast', 'Changes cancelled'); sessionStorage.setItem('folio-stay', location.hash); } catch {} /* reopen on this same page */
+    Promise.resolve(D.flush && D.flush()).catch(() => {}).then(() => setTimeout(() => location.reload(), 60)); /* only once the old layout is safely saved */
   }
 }
 const inCard = t => t && t.closest && (t.closest(CARD) || t.closest('.clh'));
@@ -288,12 +347,13 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
     clearInterval(tick); main.removeEventListener('pointerdown', down, true);
     main.querySelectorAll('.cl-move, .cl-lift').forEach(c => { c.classList.remove('cl-edit', 'cl-move', 'cl-lift'); c.style.removeProperty('transform'); });
     main.querySelectorAll(':scope .clh').forEach(x => x.remove());
+    if (!quiet) document.body.classList.remove('cl-editing');
     clear(); if (b) b.remove();
   };
   const b = null; // no bar: a tap outside the cards ends it, Esc cancels it
   // cards drawn again (a sync arrives) join in; going to another page ends it
   const tick = quiet ? 0 : setInterval(() => { if (location.hash !== hash) finish(); else if (!dragging) mark(); }, 500);
-  mark(); if (quiet) { sessionStart(); first.classList.add('cl-edit'); } else sessionStart(finish);
+  mark(); if (quiet) { sessionStart(); first.classList.add('cl-edit'); } else { sessionStart(finish); document.body.classList.add('cl-editing'); } // touch: room under the last card and the floating buttons step aside, so every edge can be reached
   const visualOrder = box => cardsIn(box).map(c => [c, c.getBoundingClientRect()]).sort((a, b) => Math.abs(a[1].top - b[1].top) > 12 ? a[1].top - b[1].top : a[1].left - b[1].left).map(x => x[0]);
   // the box that really scrolls (Folio scrolls inside #main, not the window)
   const scroller = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if (/(auto|scroll)/.test(o) && n.scrollHeight > n.clientHeight + 2) return n; } return document.scrollingElement; };
@@ -332,8 +392,9 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
       card.style.setProperty('transform', `translate(${tx}px, ${ty}px)`, 'important');
       card.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY); card.style.pointerEvents = '';
       const t = over && over.closest(CARD); clear(); target = null; into = null;
-      if (t && t !== card && cols.includes(colOf(t, cols))) {
-        const hb = colOf(t, cols), rt = t.getBoundingClientRect(); const wide = rt.width > rectOf(hb).width * 0.7;
+      const okT = t && t !== card && !card.contains(t) && !t.contains(card) && main.contains(t) && host(t) && !t.closest('.cledit-bar');
+      if (okT) { // a card anywhere on this page: in its own column, another column, or another group of cards
+        const hb = cols.includes(colOf(t, cols)) ? colOf(t, cols) : host(t), rt = t.getBoundingClientRect(); const wide = rt.width > rectOf(hb).width * 0.7;
         after = wide ? ev.clientY > rt.top + rt.height / 2 : ev.clientX > rt.left + rt.width / 2;
         t.classList.add(after ? 'cl-after' : 'cl-before'); target = t;
       } else if (cols.length > 1) { // empty space in a column (even below its last card): the card goes to the end of that column
@@ -356,9 +417,9 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
     raf = requestAnimationFrame(edge);
     const onScroll = () => { if (dragging) move(last); }; sc.addEventListener('scroll', onScroll, { passive: true }); if (sc === document.scrollingElement) addEventListener('scroll', onScroll, { passive: true }); // mouse wheel / trackpad scroll while holding: the card stays under the pointer
     const up = () => {
-      card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
+      document.removeEventListener('pointermove', move, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true);
       document.removeEventListener('touchmove', noScroll); cancelAnimationFrame(raf); sc.removeEventListener('scroll', onScroll); removeEventListener('scroll', onScroll);
-      card.style.removeProperty('transform'); card.classList.remove('cl-lift'); dragging = false; if (b) b.style.pointerEvents = '';
+      eatClick(); card.style.removeProperty('transform'); card.classList.remove('cl-lift'); dragging = false; if (b) b.style.pointerEvents = '';
       const toCol = target ? colOf(target, cols) : into, fromCol = colOf(card, cols);
       if (toCol) {
         // the order of the column it lands in (and of the one it left), as you see them
@@ -368,13 +429,16 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
         if (toCol !== fromCol) { if (target) (after ? target.after(card) : target.before(card)); else toCol.append(card); }
         store(l => {
           const old = (l.order || []).filter(k => !keys.includes(k)); l.order = [...old, ...keys];
-          if (cols.length > 1) { l.col = l.col || {}; list.forEach(c => l.col[cardKey(c)] = cols.indexOf(toCol)); from.forEach(c => l.col[cardKey(c)] = cols.indexOf(fromCol)); }
+          const foreign = !cols.includes(toCol) && toCol !== fromCol; // dropped into another group of cards on the page
+          if (cols.length > 1 && !foreign) { l.col = l.col || {}; list.forEach(c => l.col[cardKey(c)] = cols.indexOf(toCol)); from.forEach(c => l.col[cardKey(c)] = cols.indexOf(fromCol)); }
+          l.host = l.host || {}; const ck = cardKey(card), hk = gridKey(toCol);
+          if (foreign && hk) { l.host[ck] = hk; if (l.col) delete l.col[ck]; } else if (cols.includes(toCol)) delete l.host[ck];
         });
         apply(); if (!quiet) toast('Moved');
       }
       clear(); target = null; into = null; if (quiet) { finish(); card.classList.add('cl-edit'); } // stays marked until a click outside
     };
-    card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
+    document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true); // anywhere on the page: letting go outside the card still drops it
   };
   if (quiet) { const bx = host(first); if (bx) start(opts.press, first, bx); else finish(); }
   else main.addEventListener('pointerdown', down, true);
@@ -403,21 +467,30 @@ export function startCardLayout() {
   let hov = null;
   const unhover = () => { if (hov) { hov.classList.remove(...Object.values(CUR)); hov = null; } };
   const cardAt = e => { if (!e.target.closest || document.body.classList.contains('cl-dragging')) return null; const c = e.target.closest(CARD); return c && c.closest('#main .pbody, #main') && !c.closest('.cledit-bar') && !c.classList.contains('cl-move') ? c : null; };
-  const zone = (c, e) => { const z = zoneAt(c, e.clientX, e.clientY, 7); return z === 'title' && e.target.closest(ACTIVE) ? null : z; };
+  // a control inside the card (a button, a field, a link…) keeps working; the card itself being a link or a button does not count
+  const inside = (c, e, sel) => { const a = e.target.closest(sel); return !!(a && a !== c && c.contains(a)); };
+  const zone = (c, e) => { const z = zoneAt(c, e.clientX, e.clientY, 7); return z === 'title' && inside(c, e, ACTIVE) ? null : z; };
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons) return;
     const c = cardAt(e); if (c !== hov) unhover();
-    if (!c || e.target.closest(SKIP)) return;
-    hov = c; const z = zone(c, e); c.classList.remove(...Object.values(CUR)); if (z) c.classList.add(CUR[z]);
+    if (!c) return; const z = zone(c, e); if ((!z || z === 'title') && inside(c, e, SKIP)) return; // the outer edge always resizes, even over a table or a link
+    hov = c; c.classList.remove(...Object.values(CUR)); if (z) c.classList.add(CUR[z]);
   }, true);
   document.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    const c = cardAt(e); if (!c || e.target.closest(SKIP + ', .clh')) return;
-    const z = zone(c, e); if (!z) return;
-    unhover(); e.preventDefault(); e.stopPropagation();
-    if (z === 'title') reposition(c, { press: e }); else edgeDrag(c, z, e, c);
+    const c = cardAt(e); if (!c || e.target.closest('.clh')) return;
+    const z = zone(c, e); if (!z || (z === 'title' && inside(c, e, SKIP))) return; // the outer edge always resizes, even over a table or a link
+    unhover();
+    if (z !== 'title') { e.preventDefault(); e.stopPropagation(); edgeDrag(c, z, e, c); return; }
+    // the title: a move starts once the pointer really moves, so a plain click still opens a card that is a link
+    const x0 = e.clientX, y0 = e.clientY;
+    const mv = ev => { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 5) return; off(); try { getSelection().removeAllRanges(); } catch {} reposition(c, { press: ev }); };
+    const off = () => { document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', off, true); };
+    document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', off, true);
+    e.preventDefault(); // no text selection while dragging (a click still happens)
   }, true);
   document.addEventListener('dblclick', e => { const c = cardAt(e); if (c && zone(c, e) === 'title') { e.preventDefault(); unsizeCard(c); toast('Size reset'); } }, true);
+  document.addEventListener('contextmenu', e => { if ((fired || timer || session) && e.target.closest && e.target.closest(CARD)) e.preventDefault(); }, true);
   // touch screens: a long-press on a card's edge (top, bottom, left or right) turns on moving and resizing together, for every card
   let timer = 0, x0 = 0, y0 = 0, fired = false;
   const cancel = () => { clearTimeout(timer); timer = 0; };
@@ -439,9 +512,14 @@ export function startCardLayout() {
   const isCard = n => n.nodeType === 1 && !n.classList.contains('clh') && (n.matches(CARD) || (n.firstElementChild && n.querySelector(CARD)));
   new MutationObserver(ms => { for (const m of ms) if (m.addedNodes.length && m.target.closest && m.target.closest('#main') && [...m.addedNodes].some(isCard)) { later(); return; } })
     .observe(document.body, { childList: true, subtree: true });
-  addEventListener('hashchange', later); addEventListener('resize', later); D.onChange(ev => { if (!ev || ev.id === 'home' || ev.type === 'sync') later(); });
+  addEventListener('hashchange', later); addEventListener('resize', later);
+  // coming back from another app: iOS can report odd sizes for a moment, so the device kind (and with it which saved layout is used)
+  // may flip and flip back. Put the saved layout on again whenever the device kind changes, and once more after returning
+  new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['data-device', 'data-layout', 'data-duo'] });
+  const back = () => { if (document.visibilityState === 'visible') { later(); setTimeout(later, 400); setTimeout(later, 1500); } };
+  document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('focus', back); D.onChange(ev => { if (!ev || ev.id === 'home' || ev.type === 'sync') later(); });
   later(); main();
 }
 export { resetPage };
 export const hasLayout = () => !!all()[pageKey()];
-export const _test = { pageKey, cardKey, apply };
+export const _test = { pageKey, cardKey, apply, legacyKey };
