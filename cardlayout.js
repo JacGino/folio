@@ -44,7 +44,7 @@ function apply() {
     main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); main.querySelectorAll('.cl-wrap').forEach(b => b.classList.remove('cl-wrap')); return; }
   if (lay.col) for (const c of main.querySelectorAll(CARD)) { // cards moved into another column go back there
     const k = cardKey(c), i = lay.col[k]; if (i == null) continue;
-    const cols = columns(host(c)); if (cols.length > 1 && cols[i] && cols[i] !== host(c)) {
+    const cols = columns(host(c)), own = cols.includes(c.parentElement) ? c.parentElement : host(c); if (cols.length > 1 && cols[i] && cols[i] !== own) {
       // a page that redraws one column leaves the old copy of a moved card behind in the other: drop it first, so a card is never shown twice
       [...cols[i].children].filter(x => x !== c && x.matches(CARD) && cardKey(x) === k).forEach(x => x.remove());
       // back where it was dropped: right after the card saved before it in that column (else before the first card there), never behind the other boxes
@@ -117,7 +117,8 @@ function open(card, x, y) {
   ]);
   setTimeout(() => anchor.remove(), 400);
 }
-function resetPage() { const a = all(); if (!a[pageKey()]) { toast('This page already has the default layout'); return; } delete a[pageKey()]; save(a); apply(); toast('Layout reset'); }
+function resetPage() { const a = all(); if (!a[pageKey()]) { toast('This page already has the default layout'); return; } delete a[pageKey()]; save(a); main_unstyle(); dispatchEvent(new HashChangeEvent('hashchange')); toast('Layout reset'); } // the page is drawn again, so cards moved into another column go home too
+function main_unstyle() { const m = document.getElementById('main'); if (m) apply(); }
 function store(fn) { const a = all(), k = pageKey(); a[k] = a[k] || {}; fn(a[k]); save(a); }
 
 function bar(text, onDone, onReset, card) {
@@ -169,7 +170,7 @@ function resize(card) {
 function lockGaps(box) {
   const b = box.getBoundingClientRect(); let safe = 0;
   try { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;left:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden;pointer-events:none'; document.body.append(pr); safe = pr.offsetHeight; pr.remove(); } catch {}
-  return { l: Math.max(8, b.left), r: Math.min(innerWidth - 8, b.right), t: safe + 16 };
+  return { l: Math.max(8, b.left), r: Math.min(innerWidth - 8, b.right), t: safe + 16, top: b.top }; // top: where the cards start (just under the tabs / title), never passed
 }
 function reposition(first) {
   // page-wide: every card on the page can be picked up and dropped, as many times as you like, until Done
@@ -189,21 +190,40 @@ function reposition(first) {
   const tick = setInterval(() => { if (location.hash !== hash || !b.isConnected) finish(); else if (!dragging) mark(); }, 500);
   mark(); document.addEventListener('keydown', esc);
   const visualOrder = box => cardsIn(box).map(c => [c, c.getBoundingClientRect()]).sort((a, b) => Math.abs(a[1].top - b[1].top) > 12 ? a[1].top - b[1].top : a[1].left - b[1].left).map(x => x[0]);
+  // the box that really scrolls (Folio scrolls inside #main, not the window)
+  const scroller = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if (/(auto|scroll)/.test(o) && n.scrollHeight > n.clientHeight + 2) return n; } return document.scrollingElement; };
   const down = e => {
     if (e.button > 0 || e.target.closest('.cledit-bar')) return;
     const card = e.target.closest(CARD); if (!card || !main.contains(card)) return;
     if (!card.classList.contains('cl-move')) mark();
     const box = host(card); if (!box) return;
-    e.preventDefault(); e.stopPropagation(); try { card.setPointerCapture(e.pointerId); } catch {}
-    const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift'); dragging = true;
+    if (e.pointerType === 'mouse') { e.preventDefault(); e.stopPropagation(); start(e, card, box); return; }
+    // finger: a quick swipe scrolls the page; holding the card still for a moment picks it up
+    const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
+    let timer = setTimeout(() => { timer = 0; off(); try { navigator.vibrate && navigator.vibrate(10); } catch {} start({ clientX: x0, clientY: y0, pointerId: id }, card, box); }, 220);
+    const mv = ev => { if (ev.pointerId === id && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 8) { clearTimeout(timer); off(); } };
+    const stop = ev => { if (ev.pointerId === id) { clearTimeout(timer); off(); } };
+    const off = () => { document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', stop, true); document.removeEventListener('pointercancel', stop, true); };
+    document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', stop, true); document.addEventListener('pointercancel', stop, true);
+  };
+  const start = (e, card, box) => {
+    try { card.setPointerCapture(e.pointerId); } catch {}
+    const sc = scroller(card), st0 = sc.scrollTop;
+    const noScroll = ev => ev.preventDefault(); document.addEventListener('touchmove', noScroll, { passive: false }); // while a card is held the finger moves the card, not the page
+    const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift'); dragging = true; b.style.pointerEvents = 'none'; // the floating bar never hides the place under the finger
     const cols = columns(box), outer = cols.length > 1 ? box.parentElement : box;
-    let tx = 0, ty = 0, target = null, after = false, into = null; const g = lockGaps(outer); // measured once per drag, so moving stays smooth
+    let tx = 0, ty = 0, target = null, after = false, into = null, last = { clientX: x0, clientY: y0 }, raf = 0; const g = lockGaps(outer); // measured once per drag, so moving stays smooth
+    const colAt = (x, y) => { // a column under the finger, also its empty space below the last card
+      const hit = cols.filter(c => { const r = c.getBoundingClientRect(); return r.width && x >= r.left && x <= r.right; }).sort((a, b) => a.getBoundingClientRect().width - b.getBoundingClientRect().width); // a column inside another (the side column in the grid) wins
+      return hit.find(c => y >= c.getBoundingClientRect().top) || null; // narrowest first: under the finger, or the empty space below its last card
+    };
     const move = ev => {
+      last = { clientX: ev.clientX, clientY: ev.clientY };
       // the card is locked inside the screen gaps: it never passes the left / right card margins or the top gap, so it can't overshoot
       const r = card.getBoundingClientRect(), bl = r.left - tx, br = r.right - tx, bt = r.top - ty;
-      tx = ev.clientX - x0; ty = ev.clientY - y0;
+      tx = ev.clientX - x0; ty = ev.clientY - y0 + (sc.scrollTop - st0);
       tx = Math.max(g.l - bl, Math.min(g.r - br, tx)); if (br - bl > g.r - g.l) tx = g.l - bl;
-      ty = Math.max(g.t - bt, ty);
+      ty = Math.max(Math.max(g.t, g.top - (sc.scrollTop - st0)) - bt, ty); // the gap under the tabs / title stays: the card stops at the top of the card area
       card.style.setProperty('transform', `translate(${tx}px, ${ty}px)`, 'important');
       card.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY); card.style.pointerEvents = '';
       const t = over && over.closest(CARD); clear(); target = null; into = null;
@@ -211,24 +231,37 @@ function reposition(first) {
         const hb = host(t), rt = t.getBoundingClientRect(); const wide = rt.width > hb.getBoundingClientRect().width * 0.7;
         after = wide ? ev.clientY > rt.top + rt.height / 2 : ev.clientX > rt.left + rt.width / 2;
         t.classList.add(after ? 'cl-after' : 'cl-before'); target = t;
-      } else if (over && cols.length > 1) { // empty space in another column: the card goes to the end of that column
-        const col = cols.find(c => c !== box && c.contains(over));
-        if (col) { const last = cardsIn(col).pop(); if (last) { target = last; after = true; last.classList.add('cl-after'); } else into = col; }
+      } else if (cols.length > 1) { // empty space in a column (even below its last card): the card goes to the end of that column
+        const col = colAt(ev.clientX, ev.clientY);
+        if (col && col !== box) { const lc = cardsIn(col).pop(); if (lc) { target = lc; after = true; lc.classList.add('cl-after'); } else into = col; }
       }
-      if (ev.clientY < 60) scrollBy(0, -12); else if (ev.clientY > innerHeight - 60) scrollBy(0, 12);
     };
+    // keeps scrolling while the finger rests near the top or bottom edge
+    const edge = () => {
+      raf = 0; if (!dragging) return;
+      const y = last.clientY, top = sc === document.scrollingElement ? 0 : Math.max(0, sc.getBoundingClientRect().top), bot = sc === document.scrollingElement ? innerHeight : Math.min(innerHeight, sc.getBoundingClientRect().bottom);
+      const sp = y < top + 80 ? -Math.ceil((top + 80 - y) / 5) : y > bot - 80 ? Math.ceil((y - (bot - 80)) / 5) : 0;
+      if (sp) { const b4 = sc.scrollTop; sc.scrollTop += sp; if (sc.scrollTop !== b4) move(last); }
+      raf = requestAnimationFrame(edge);
+    };
+    raf = requestAnimationFrame(edge);
+    const onScroll = () => { if (dragging) move(last); }; sc.addEventListener('scroll', onScroll, { passive: true }); if (sc === document.scrollingElement) addEventListener('scroll', onScroll, { passive: true }); // mouse wheel / trackpad scroll while holding: the card stays under the pointer
     const up = () => {
       card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
-      card.style.removeProperty('transform'); card.classList.remove('cl-lift'); dragging = false;
+      document.removeEventListener('touchmove', noScroll); cancelAnimationFrame(raf); sc.removeEventListener('scroll', onScroll); removeEventListener('scroll', onScroll);
+      card.style.removeProperty('transform'); card.classList.remove('cl-lift'); dragging = false; b.style.pointerEvents = '';
       const to = target ? host(target) : into;
+      // the column a card really sits in (on the computer the side column is only a group inside the main grid)
+      const where = el => cols.includes(el.parentElement) ? el.parentElement : host(el);
+      const toCol = target ? where(target) : into, fromCol = where(card);
       if (to) {
         const from = visualOrder(box).filter(c => c !== card);
         const list = to === box ? from : visualOrder(to); const i = target ? list.indexOf(target) : list.length; list.splice(target && after ? i + 1 : i, 0, card);
-        const keys = [...(to === box ? [] : from.map(cardKey)), ...list.map(cardKey)], ci = cols.indexOf(to), fi = cols.indexOf(box);
-        if (to !== box) { if (target) (after ? target.after(card) : target.before(card)); else to.append(card); }
+        const keys = [...(to === box ? [] : from.map(cardKey)), ...list.map(cardKey)];
+        if (toCol !== fromCol) { if (target) (after ? target.after(card) : target.before(card)); else to.append(card); }
         store(l => {
           const old = (l.order || []).filter(k => !keys.includes(k)); l.order = [...old, ...keys];
-          if (cols.length > 1) { l.col = l.col || {}; list.forEach(c => l.col[cardKey(c)] = ci); if (to !== box) from.forEach(c => l.col[cardKey(c)] = fi); }
+          if (cols.length > 1) { l.col = l.col || {}; [...from, card].forEach(c => { const ci = cols.indexOf(where(c)); if (ci > -1) l.col[cardKey(c)] = ci; }); }
         });
         apply(); toast('Moved');
       }
@@ -273,7 +306,7 @@ export function startCardLayout() {
   const cancel = () => { clearTimeout(timer); timer = 0; };
   document.addEventListener('pointerdown', e => {
     fired = false; if (e.pointerType === 'mouse' || !e.target.closest) return;
-    const card = e.target.closest(CARD); if (!card || !card.closest('#main') || e.target.closest(SKIP + ', button:not(.kb), .tag, .dchip, .fv, .val, [role="row"]')) return;
+    const card = e.target.closest(CARD); if (!card || !card.closest('#main') || card.classList.contains('cl-move') || e.target.closest(SKIP + ', button:not(.kb), .tag, .dchip, .fv, .val, [role="row"]')) return;
     x0 = e.clientX; y0 = e.clientY; cancel();
     timer = setTimeout(() => { timer = 0; fired = true; try { navigator.vibrate && navigator.vibrate(12); } catch {} open(card, x0, y0); }, 550);
   }, true);

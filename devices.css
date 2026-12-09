@@ -751,7 +751,7 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 .cl-flow { display: flex !important; flex-direction: column !important; }
 .cl-flow > * { flex: none; }
 body:not(#z):not(#y):not(#x) .cl-edit { position: relative !important; outline: 2px dashed var(--accent, #2f7de1) !important; outline-offset: 3px; z-index: 30 !important; overflow: visible !important; }
-body:not(#z):not(#y):not(#x) .cl-move { cursor: grab; touch-action: none !important; -webkit-user-select: none; user-select: none; }
+body:not(#z):not(#y):not(#x) .cl-move { cursor: grab; touch-action: pan-y !important; -webkit-user-select: none; user-select: none; }
 body:not(#z):not(#y):not(#x) .cl-lift { cursor: grabbing; z-index: 60 !important; box-shadow: 0 18px 40px rgba(0,0,0,.22) !important; opacity: .94; transition: none !important; }
 body:not(#z):not(#y):not(#x) .cl-before { box-shadow: -5px 0 0 0 var(--accent, #2f7de1), 0 -5px 0 0 var(--accent, #2f7de1) !important; }
 body:not(#z):not(#y):not(#x) .cl-after { box-shadow: 5px 0 0 0 var(--accent, #2f7de1), 0 5px 0 0 var(--accent, #2f7de1) !important; }
@@ -1095,3 +1095,5 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 #main .cl-wrap > .cl-narrow { flex: 0 0 auto !important; }
 /* Long Text on iPhone / Duo / iPad: truly full screen, no rounded corners, edge or shadow */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f):not([data-layout="wide"]) .sheet-back .sheet.ltfull { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; inset: 0 !important; width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important; }
+
+body:not(#z):not(#y):not(#x) .cl-lift { touch-action: none !important; }
