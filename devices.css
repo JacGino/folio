@@ -1288,11 +1288,11 @@ body.cl-side-edge, body.cl-side-edge * { cursor: ew-resize !important; }
 /* iPhone / iPad: a long-press on a card starts editing; never the system preview that greys the screen */
 #main :is(.hcard, .ccsec, .cchwrap, .kb, .kstrip) { -webkit-touch-callout: none; }
 /* a shortened card keeps its content inside, also while editing */
-body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-edit.cl-sized { overflow: hidden !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-edit.cl-sized { overflow-x: auto !important; }
 
 /* a resized card: everything inside follows its width (the text and small cards wrap; nothing keeps it wide) */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized { min-width: 0 !important; }
-body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized:not(.cl-edit) { overflow-x: auto !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized:not(.cl-edit) { overflow-x: auto !important; } /* a wide table inside scrolls sideways; the card is never shorter than its content, so it never scrolls up and down on its own (the page does) */
 #main .cl-sized :where(*) { min-width: 0; }
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.kbv, .kbh, .kbt, .kbl, .chead, .hbar, .htabs, .dchips, .fbar, .ftools, .vtools, .ctiles, .tbar, .phbar, .aplhead, .aplr) { flex-wrap: wrap !important; }
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.kch, .hcount, .dcount, .tag, .hp) { white-space: normal !important; }
@@ -1327,3 +1327,51 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 .menu > .pmh-l { left: 0 !important; width: 8px !important; } .menu > .pmh-r { right: 0 !important; width: 8px !important; }
 .menu > .pmh-b { bottom: 0 !important; height: 8px !important; } .menu > .pmh-t { top: 0 !important; height: 4px !important; }
 #side > .nbrand.pm-bar { cursor: grab; }
+
+/* Long Text preview: soft grey box on every screen */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) :is(.ltpre, textarea.ltpre, .field.ltpre){background:#f2f2f5!important;border:1px solid rgba(0,0,0,.06)!important;box-shadow:none!important}
+@media (prefers-color-scheme: dark){ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) :is(.ltpre, textarea.ltpre, .field.ltpre){background:rgb(44 44 46)!important;border-color:rgba(255,255,255,.1)!important} }
+
+/* every on/off switch sits at the right side of its row (calculator rows too) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) :is(.ccc, .kvv, .ccout):has(> :is(.cctog, .switch, .pswitch)) { justify-content: flex-end !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) .ccc > .cctog { margin-left: auto !important; }
+
+/* Calendar: the iCloud note on a soft pastel background; its button stays white */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) .icloud { background: #EAF1FB !important; border-color: rgba(60,110,190,.14) !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) .icloud :is(.btn, .sbtn, button) { background: #fff !important; }
+@media (prefers-color-scheme: dark) { body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) .icloud { background: rgb(36 46 64) !important; border-color: rgba(140,180,255,.16) !important; } body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) .icloud :is(.btn, .sbtn, button) { background: rgb(58 58 60) !important; } }
+
+/* a resized card: its text and small controls wrap to the card's width (data tables with many columns scroll sideways inside the card) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.cviews, .vseg, .htabs, .pchips, .chips, .ccseg, .chead, .vth, .fbar, .cmpt, .hrow) { flex-wrap: wrap !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.cseg, .hbtn, .htab, .chip, .pill, .tag, button) { white-space: normal !important; min-width: 0 !important; overflow-wrap: anywhere; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .vhb li { grid-template-columns: minmax(0, .7fr) minmax(0, 1.6fr) auto minmax(0, auto) !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .vhb li > * { min-width: 0 !important; overflow-wrap: anywhere; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .ccinp { min-width: 0 !important; } body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .ccinp .ccu { flex: none; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized :is(.kv, .kvs, .row, .ccrow, .hcard-h, .hh) > * { min-width: 0 !important; }
+/* all four corners resize (like a window): round handles at each corner while editing */
+#main .cl-cur-nesw, #main .cl-cur-nesw * { cursor: nesw-resize !important; }
+.clh-lt, .clh-rt, .clh-lb { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--accent, #2f7de1); }
+.clh-lt { left: -11px; top: -11px; cursor: nwse-resize; } .clh-rt { right: -11px; top: -11px; cursor: nesw-resize; } .clh-lb { left: -11px; bottom: -11px; cursor: nesw-resize; }
+body:not(#z):not(#y):not(#x) .cl-edit > .clh-lt { left: 3px !important; top: 3px !important; }
+body:not(#z):not(#y):not(#x) .cl-edit > .clh-rt { right: 3px !important; top: 3px !important; }
+body:not(#z):not(#y):not(#x) .cl-edit > .clh-lb { left: 3px !important; bottom: 3px !important; }
+/* pop-ups: corner handles (resize two sides at once, like a window) */
+:is(.sheet, .gmodal) > :is(.pmh-lt, .pmh-rt, .pmh-lb, .pmh-rb) { width: 22px; height: 22px; }
+:is(.sheet, .gmodal) > .pmh-lt { left: 3px; top: 3px; cursor: nwse-resize; } :is(.sheet, .gmodal) > .pmh-rb { right: 3px; bottom: 3px; cursor: nwse-resize; } /* inside the rounded corner, so they are never clipped away */
+:is(.sheet, .gmodal) > .pmh-rt { right: 3px; top: 3px; cursor: nesw-resize; } :is(.sheet, .gmodal) > .pmh-lb { left: 3px; bottom: 3px; cursor: nesw-resize; }
+:is(.menu, #side) > :is(.pmh-lt, .pmh-rt, .pmh-lb, .pmh-rb) { width: 16px; height: 16px; }
+:is(.menu, #side) > .pmh-lt { left: 0; top: 0; cursor: nwse-resize; } :is(.menu, #side) > .pmh-rb { right: 0; bottom: 0; cursor: nwse-resize; }
+:is(.menu, #side) > .pmh-rt { right: 0; top: 0; cursor: nesw-resize; } :is(.menu, #side) > .pmh-lb { left: 0; bottom: 0; cursor: nesw-resize; }
+/* resize handles hide until needed: computer = the one under the pointer; touch = all of them after a long-press (edit mode) */
+#main :is(.hcard, .kb, .kstrip, .ccsec, .cchwrap, .group):not(.cl-move) > .clh { display: none; }
+#main .cl-hov[data-cl-hz="l"] > .clh-l, #main .cl-hov[data-cl-hz="r"] > .clh-r, #main .cl-hov[data-cl-hz="t"] > .clh-t, #main .cl-hov[data-cl-hz="b"] > .clh-b,
+#main .cl-hov[data-cl-hz="lt"] > .clh-lt, #main .cl-hov[data-cl-hz="rt"] > .clh-rt, #main .cl-hov[data-cl-hz="lb"] > .clh-lb, #main .cl-hov[data-cl-hz="rb"] > .clh-rb { display: block; }
+body:not(#z):not(#y):not(#x) .cl-hov > .clh-r { right: 3px !important; } body:not(#z):not(#y):not(#x) .cl-hov > .clh-l { left: 3px !important; }
+body:not(#z):not(#y):not(#x) .cl-hov > .clh-t { top: 3px !important; } body:not(#z):not(#y):not(#x) .cl-hov > .clh-b { bottom: 3px !important; }
+body:not(#z):not(#y):not(#x) .cl-hov > .clh-lt { left: 3px !important; top: 3px !important; } body:not(#z):not(#y):not(#x) .cl-hov > .clh-rt { right: 3px !important; top: 3px !important; }
+body:not(#z):not(#y):not(#x) .cl-hov > .clh-lb { left: 3px !important; bottom: 3px !important; } body:not(#z):not(#y):not(#x) .cl-hov > .clh-rb { right: 3px !important; bottom: 3px !important; }
+#main .cl-hov > .clh { position: absolute; }
+
+/* task rows in a narrowed Tasks card: the date / status columns shrink and wrap instead of sticking out */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .trow { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 104px) minmax(0, 124px) 32px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .trow > * { min-width: 0 !important; overflow-wrap: anywhere; white-space: normal !important; }

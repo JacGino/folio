@@ -284,7 +284,7 @@ function extrasCard(row, info, w) {
     document.querySelector('.ccgrid .cctotal')?.replaceWith(totalBox(calculate(w), w)); };
   // each box has a small caption, shown on a phone where the column headings are hidden
   const cell = (x, k, ph, num, cls = '', cap = ph) => h('label', { class: 'ccxf ' + cls }, h('small', {}, cap),
-    h('input', { class: 'field', value: x[k] ?? '', placeholder: ph, inputmode: num ? 'decimal' : null, 'aria-label': ph, oninput: e => { x[k] = e.target.value; touch(w); refresh(x, e.target); } }));
+    h('input', { class: 'field', value: x[k] ?? '', inputmode: num ? 'decimal' : null, 'aria-label': ph, oninput: e => { x[k] = e.target.value; touch(w); refresh(x, e.target); } }));
   const amountOf = x => { const r = +x.rate, q = +x.qty, m = x.markup === '' || x.markup == null ? 0 : +x.markup; if (!x.rate || !x.qty || isNaN(r) || isNaN(q)) return null; return Math.round((m ? r * m / 100 : r) * q * 100) / 100; };
   const rowEl = (x, i) => h('div', { class: 'ccxr' },
     cell(x, 'desc', 'Description', false, 'd'), cell(x, 'rate', 'Rate (RM)', true, 'c-r'), cell(x, 'markup', 'Mark-up % (e.g. 115)', true, 'c-m', 'Mark-up %'), cell(x, 'qty', 'Qty', true, 'c-q'), cell(x, 'unit', 'Unit (meter)', false, 'c-u', 'Unit'),
@@ -437,48 +437,54 @@ function compareSheet(a, b) {
     rows.length ? h('div', { class: 'cctable' }, h('div', { class: 'ccr cmp cchd' }, h('span', {}, 'Item'), h('span', { class: 'r' }, label(b)), h('span', { class: 'r' }, label(a)), h('span', { class: 'r' }, 'Change')), rows) : h('p', { class: 'hempty' }, 'The charge items are the same.')), { done: 'Close', wide: true });
 }
 
-// ---------- PDF: Budgetary Estimate for the customer (printed through the system "Save as PDF") ----------
-function exportPdf(row, info, w) {
-  const res = calculate(w), c = w.loadedId && D.live(w.loadedId), I = w.inputs;
-  const ref = P => DB.propByName(DB.kpiDb(), P);
-  const pref = DB.projectRef(row);
-  // a budgetary estimate to show the customer early on — for reference only, not a bill
+// ---------- PDF: Budgetary Estimate for the customer: a real PDF file made in Folio (no page address, date or page number on it) ----------
+function budgetData(row, info, w) {
+  const res = calculate(w), I = w.inputs;
   const extras = extrasRes(w), today = formatDate(new Date(NOW()), 'DD/MM/YYYY');
   const groups = {}; res.lines.forEach(l => { (groups[l.comp] = groups[l.comp] || []).push(l); });
-  let n = 0;
-  const bodyRows = [];
+  let n = 0; const rows = [];
   Object.entries(groups).forEach(([comp, ls]) => {
-    bodyRows.push(h('tr', { class: 'grp' }, h('td', { colspan: 3 }, COMPONENTS[comp] || comp)));
-    ls.forEach(l => { const calc = /×/.test(l.spec || '') || /\//.test(l.unit || ''); // a per-kVA charge: say what it is, not the working
-      bodyRows.push(h('tr', {}, h('td', { class: 'n' }, String(++n)), h('td', {}, calc ? (COMPONENTS[l.comp] || l.desc) : (l.spec || l.desc), calc ? h('span', { class: 'q' }, ' (' + fmtQ(l.qty) + ' kVA)') : l.qty && l.qty !== 1 ? h('span', { class: 'q' }, ' (' + fmtQ(l.qty) + ' ' + l.unit + ')') : null), h('td', { class: 'r' }, money(l.amount)))); });
+    rows.push({ group: COMPONENTS[comp] || comp });
+    ls.forEach(l => { const calc = /×/.test(l.spec || '') || /\//.test(l.unit || ''); /* a per-kVA charge: say what it is, not the working */
+      rows.push({ n: ++n, desc: calc ? (COMPONENTS[l.comp] || l.desc) : (l.spec || l.desc), qty: l.qty == null || l.qty === '' ? '' : fmtQ(l.qty), unit: calc ? 'kVA' : (l.unit || ''), rate: l.rate == null || l.rate === '' ? '' : money(l.rate), amount: money(l.amount) }); });
   });
-  if (extras.length) { bodyRows.push(h('tr', { class: 'grp' }, h('td', { colspan: 3 }, 'Additional works'))); extras.forEach(x => bodyRows.push(h('tr', {}, h('td', { class: 'n' }, String(++n)), h('td', {}, x.desc, h('span', { class: 'q' }, ' (' + x.qty + ' ' + x.unit + ')')), h('td', { class: 'r' }, money(x.amount))))); }
-  res.adjustments.forEach(a => bodyRows.push(h('tr', {}, h('td', { class: 'n' }, ''), h('td', {}, a.label), h('td', { class: 'r' }, money(a.amount)))));
-  const doc = h('div', { id: 'ccprint', class: 'budget' },
-    h('div', { class: 'bhead' }, h('div', {}, h('h1', {}, 'Budgetary Estimate'), h('div', { class: 'sub' }, 'Electricity supply connection charge')),
-      h('div', { class: 'stamp' }, 'FOR REFERENCE ONLY', h('small', {}, 'Not a bill or invoice'))),
-    // only what the customer needs: the date, the project, and from the Overview the premise and its metering scheme
-    (() => { const cu = E.customerOf(row), cv = k => { const v = cu ? g(cu, k, '') : ''; return v === '' || v == null ? '—' : String(v); };
-      const al = appliedOf(row);
-      return h('table', { class: 'meta' },
-        // no customer name, address or reference: this goes straight to someone who has not applied yet
-        h('tr', {}, h('th', {}, 'Date'), h('td', {}, today), h('th', {}, 'Project category'), h('td', {}, info.category.join(', ') || '—')),
-        h('tr', {}, h('th', {}, 'Station'), h('td', {}, info.station || '—'), h('th', {}, 'Premise type'), h('td', {}, cv('use'))),
-        h('tr', {}, h('th', {}, 'Type of supply'), h('td', {}, cv('apptype')), h('th', {}, 'Meter type'), h('td', {}, cv('meter'))),
-        h('tr', {}, h('th', {}, 'Proposed tariff'), h('td', {}, cv('tariff')), h('th', {}, 'Applied load'), h('td', {}, al === '' || al == null ? '—' : al + ' kVA'))); })(),
-    // the charges and the total sit on one tinted panel; the rest of the page is white
-    h('div', { class: 'bcharges' },
-      h('table', { class: 'items' }, h('thead', {}, h('tr', {}, h('th', { class: 'n' }, 'No.'), h('th', {}, 'Description'), h('th', { class: 'r' }, 'Amount (RM)'))), h('tbody', {}, bodyRows)),
-      h('table', { class: 'tot' }, h('tr', { class: 'g' }, h('th', {}, 'Estimated connection charge'), h('td', {}, rm(res.total + extrasSum(w)))))),
-    res.complete ? null : h('p', { class: 'warn' }, 'Estimate incomplete — some items are not yet known: ' + res.incomplete.join('; ')),
-    h('div', { class: 'notes' }, h('h2', {}, 'Please note'), h('ol', {},
-      h('li', {}, 'This is a budgetary estimate for your reference only. It is not a bill, an invoice or an offer, and no payment should be made against it.'),
-      h('li', {}, 'Amounts exclude Service Tax and follow the ' + GUIDELINE.name + ' (' + GUIDELINE.rev + ').'),
-      h('li', {}, 'The final charge may differ after the site survey, the final design and the approved load.'),
-      Object.keys(w.notRequired).length ? h('li', {}, 'Not included: ' + Object.entries(w.notRequired).map(([k, v]) => COMPONENTS[k] + ' (' + v + ')').join('; ') + '.') : null)));
-  document.getElementById('ccprint')?.remove(); document.body.append(doc); document.body.classList.add('cc-printing');
-  const done = () => { document.body.classList.remove('cc-printing'); doc.remove(); window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done); setTimeout(() => window.print(), 50); setTimeout(done, 60000);
+  if (extras.length) { rows.push({ group: 'Additional works' }); extras.forEach(x => rows.push({ n: ++n, desc: x.desc, qty: x.qty == null ? '' : String(x.qty), unit: x.unit || '', rate: +x.qty ? money(Math.round(x.amount / +x.qty * 100) / 100) : '', amount: money(x.amount) })); }
+  res.adjustments.forEach(a => rows.push({ n: '', desc: a.label, qty: '', unit: '', rate: '', amount: money(a.amount) }));
+  /* the project, the customer and the charging category */
+  const cu = E.customerOf(row), cv = k => { const v = cu ? g(cu, k, '') : ''; return v === '' || v == null ? '—' : String(v); };
+  const kp = DB.kpiDb(), pv = name => { const P = kp && DB.propByName(kp, name); const v = P ? String(DB.value(row, P) ?? '').trim() : ''; return v && !/^n\.?\/?a\.?$/i.test(v) ? v : ''; };
+  const refs = [pv(E.REF_ECX), pv(E.REF_ECPAR)].filter(Boolean).join(' / ') || '—';
+  const yes = v => v ? 'Yes' : 'No';
+  const wl = pv(DB.WAYLEAVE), privWl = !wl ? '—' : yes(/PRIVATE/i.test(wl) && !/\bNO\b[^.]*PRIVATE|PRIVATE[^.]*\bNOT? (NEEDED|REQUIRED)\b|\bNO NEED\b/i.test(wl));
+  const name = (cu && g(cu, 'name', '')) || DB.title(row) || '—', addr = E.custAddress(row, cu) || '—';
+  return {
+    title: 'Budgetary Estimate', sub: 'Electricity supply connection charge', stamp: 'FOR REFERENCE ONLY', stampSub: 'Not a bill or invoice',
+    info: [{ label: 'Date', value: today }, { label: 'ECX & ECPAR No', value: refs },
+      { heading: 'Customer Detail' },
+      { label: 'Name', value: name }, { label: 'Address', value: addr }, { label: 'Proposed Tariff', value: cv('tariff') },
+      { label: 'Is Eligible for Subsidy?', value: cu ? yes(g(cu, 'subsidyElig') === true) : '—' },
+      { label: 'Is Required Private Wayleave?', value: privWl },
+      { gap: true }, { label: 'Category', value: I.cat ? (CATS[I.cat] || String(I.cat)) : '—' }],
+    head: ['No.', 'Description', 'Qty', 'Unit', 'Unit Rate (RM)', 'Amount (RM)'], rows, totalLabel: 'Estimated connection charge', total: rm(res.total + extrasSum(w)),
+    warn: res.complete ? '' : 'Estimate incomplete — some items are not yet known: ' + res.incomplete.join('; '),
+    notesTitle: 'Please note',
+    notes: ['This is a budgetary estimate for your reference only. It is not a bill, an invoice or an offer, and no payment should be made against it.',
+      'Amounts exclude Service Tax and follow the ' + GUIDELINE.name + ' (' + GUIDELINE.rev + ').',
+      'The final charge may differ after the site survey, the final design and the approved load.',
+      ...(Object.keys(w.notRequired).length ? ['Not included: ' + Object.entries(w.notRequired).map(([k, v]) => COMPONENTS[k] + ' (' + v + ')').join('; ') + '.'] : [])],
+  };
+}
+export { budgetData as _budgetData };
+async function exportPdf(row, info, w) {
+  const t = toast('Making the PDF…', 8000);
+  try {
+    const [{ budgetPdf }, { fileViewer }] = await Promise.all([import('./budgetpdf.js'), import('./page.js')]);
+    const bytes = await budgetPdf(budgetData(row, info, w));
+    const pref = String(DB.projectRef(row) || '').replace(/[\\/:*?"<>|]+/g, '-').trim();
+    const name = 'Budgetary Estimate' + (pref ? ' ' + pref : '') + '.pdf';
+    const blob = new Blob([bytes], { type: 'application/pdf' }), u = URL.createObjectURL(blob);
+    fileViewer({ name, id: 'budget-' + row.id }, u, blob); toast('');
+  } catch (e) { console.error(e); toast('Could not make the PDF: ' + (e && e.message || e), 5000); }
 }
 
 // ---------- ECX long text (.txt) ----------
@@ -532,7 +538,11 @@ function ltAutoShort(f, row, info, res, totals) {
   return autoShortTitle({ plain: /ST LIGHT/.test(code), prefix: ltPrefix(f, row, totals), code, name: E.splitNameIc(f.client || info.title).name || info.title, address, units: ltUnits(info, row), station: P('Station') ? String(DB.value(row, P('Station')) || '') : '' }); // a longhouse: '8 EA LONGHOUSE … BTU'
 }
 /** a Long Text box grows to show all of its text */
+/* a text box grows again whenever its width changes (a scroll bar appearing on Windows, the window or the pop-up resized, the font
+   loading late): the text wraps onto more lines, and the box must show all of them */
+const ltRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => { for (const e of es) { const el = e.target, w = Math.round(e.contentRect.width); if (el._ltW !== w) { el._ltW = w; el._ltLen = Infinity; ltGrow(el); } } }) : null;
 const ltGrow = el => { if (!el || !el.isConnected) return;
+  if (ltRO && !el._ltRO) { el._ltRO = true; el._ltW = Math.round(el.getBoundingClientRect().width); ltRO.observe(el); }
   // typing more text that still fits: nothing to do (skips a full re-measure on every key)
   const len = el.value.length, grew = len >= (el._ltLen || 0); el._ltLen = len;
   if (grew && el.style.height && !el.closest('[data-k="client"]') && el.scrollHeight <= el.clientHeight + 1) return;
@@ -648,7 +658,7 @@ function longTextSheet(row, info, w) {
   pre.addEventListener('input', fitPre);
   // re-measure when the box gets narrower or wider (a scrollbar appears, the window is resized, fonts load): otherwise the last lines are cut off
   try { let lw = 0; const ro = new ResizeObserver(() => { if (!pre.isConnected) return ro.disconnect(); const w = pre.clientWidth; if (Math.abs(w - lw) > 1) { lw = w; fitPre(); } }); ro.observe(pre); } catch {}
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPre());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitPre(); ltGrowAll(body); });
   const warn = h('div', { class: 'ltwarn' }), sums = h('div', { class: 'ltsum' }), sof = h('div', { class: 'ltsof', role: 'status' }), route = h('div', { class: 'ltsof ltroute', role: 'status' });
   let edited = false;
   if (f.text) { edited = true; pre.value = f.text; } // the preview text as it was last saved (your own edits kept)

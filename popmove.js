@@ -57,10 +57,11 @@ function attach(p) {
       if (dir.includes('t')) { n.h = Math.max(p.classList.contains('menu') ? 70 : MIN_H, r0.h - dy); n.t = r0.t + r0.h - n.h; } // from the top: the bottom edge stays put
       r = place(p, n);
     };
-    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); document.body.classList.remove('pm-dragging'); if (moved) store(r); };
-    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    /* on the whole page, so letting go anywhere (even outside the window) ends the drag */
+    let ended = false; const up = () => { if (ended) return; ended = true; document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); window.removeEventListener('blur', up); document.body.classList.remove('pm-dragging'); if (moved) store(r); };
+    document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true); window.addEventListener('blur', up);
   };
-  for (const d of ['l', 'r', 't', 'b']) {
+  for (const d of ['l', 'r', 't', 'b', 'lt', 'rt', 'lb', 'rb']) { /* the four edges and the four corners, like a window */
     const hd = document.createElement('span'); hd.className = 'pmh pmh-' + d; hd.setAttribute('aria-hidden', 'true');
     hd.addEventListener('pointerdown', e => drag(e, d)); p.append(hd);
   }

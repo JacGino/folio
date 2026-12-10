@@ -11,11 +11,14 @@ const dev = () => document.body.dataset.device || 'pc';
 // The device gets a random name of its own the first time; layouts are still kept with your data (synced), but only this device reads its own.
 const devId = () => { try { let id = localStorage.getItem('folio-devid'); if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem('folio-devid', id); } return id; } catch { return 'x'; } };
 const screenKind = () => dev() + (document.body.dataset.duo ? '-' + document.body.dataset.duo : '');
-const field = () => 'cl:' + devId() + ':' + screenKind();
+const orient = () => (innerWidth > innerHeight ? 'land' : 'port'); /* portrait and landscape keep their own layout */
+const field = () => 'cl:' + devId() + ':' + screenKind() + ':' + orient();
 // the first time on this device: start from the layout that was kept for this kind of device before, so nothing you set up is lost
 function migrate() {
   const r = rec(); if (!r || D.val(r, field()) != null) return;
-  const old = D.val(r, 'cl:' + dev()); if (old && Object.keys(old).length) D.update(r.id, { [field()]: JSON.parse(JSON.stringify(old)) });
+  /* carried over once: the layout this device had before portrait / landscape were kept apart (it goes to both), or an older one per kind of device */
+  const prev = D.val(r, 'cl:' + devId() + ':' + screenKind()), old = prev && Object.keys(prev).length ? prev : D.val(r, 'cl:' + dev());
+  if (old && Object.keys(old).length) D.update(r.id, { [field()]: JSON.parse(JSON.stringify(old)) });
 }
 const rec = () => D.live('home') || D.getRec('home');
 const all = () => { migrate(); const r = rec(); return JSON.parse(JSON.stringify((r && D.val(r, field())) || {})); }; // a copy: editing the saved one in place would look like no change
@@ -152,9 +155,45 @@ function apply() {
     cards.forEach((c, i) => { const s = lay.size && lay.size[keys[i]]; if (s) size(c, box, s); else if (c.classList.contains('cl-sized')) unsize(c); });
     wrapCheck(box);
   }
+  /* after every card has its size: the ones grown over empty space beside them */
+  for (const c of main.querySelectorAll('.cl-ext')) { const s = lay.size && lay.size[cardKey(c)]; if (!s || !(s.xr || s.xl)) setExt(c, 'r', 0), setExt(c, 'l', 0); }
+  const extPass = () => { for (const box of boxes) for (const c of cardsIn(box)) { const s = lay.size && lay.size[cardKey(c)]; if (s && (s.xr || s.xl)) extApply(c, s); } };
+  extPass(); if (main.querySelector('.cl-ext')) { clearTimeout(apply._x); apply._x = setTimeout(extPass, 350); } /* once more after the page settles (fonts, late rows) */
 }
 function unstyle(el) { el.style.order = ''; el.classList.remove('cl-ordered'); unsize(el); el.parentElement && el.parentElement.querySelectorAll(':scope > [data-cl-follow]').forEach(x => { x.style.order = ''; delete x.dataset.clFollow; }); }
-function unsize(el) { for (const p of ['grid-area', 'grid-column', 'width', 'height', 'justify-self', 'max-width', 'overflow', 'align-self', 'margin-left']) el.style.removeProperty(p); const was = el.classList.contains('cl-narrow'); el.classList.remove('cl-sized', 'cl-narrow'); if (was) wrapCheck(el.parentElement); }
+function unsize(el) { for (const p of ['grid-area', 'grid-column', 'width', 'height', 'min-height', 'justify-self', 'max-width', 'overflow', 'align-self', 'margin-left', 'margin-right']) el.style.removeProperty(p); delete el.dataset.clXr; delete el.dataset.clXl; el.classList.remove('cl-ext'); const was = el.classList.contains('cl-narrow'); el.classList.remove('cl-sized', 'cl-narrow'); if (was) wrapCheck(el.parentElement); }
+/* extending into empty space: a full-width card with nothing beside it (the other column is empty at its height) can grow over
+   that space. Stored as s.xr / s.xl, a share of the grid's width; put on with a negative margin, so no other card moves. Checked again
+   every time the layout goes on: if something is beside it by then, it only grows up to that card (or not at all). */
+function gridAround(card) { const main = document.getElementById('main'); for (let n = host(card); n && n !== main && n !== document.body; n = n.parentElement) if (tracks(n) >= 2) return n; return null; }
+function extOf(card) { return { r: parseFloat(card.dataset.clXr) || 0, l: parseFloat(card.dataset.clXl) || 0 }; }
+function roomBeside(card, side) {
+  const g = gridAround(card); if (!g) return { px: 0, g: null };
+  const gr = g.getBoundingClientRect(), e = extOf(card), cr0 = card.getBoundingClientRect();
+  const cr = { left: cr0.left + e.l, right: cr0.right - e.r, top: cr0.top, bottom: cr0.bottom }; /* the card without its extension */
+  const gap = parseFloat(getComputedStyle(g).columnGap) || 12;
+  let limit = side === 'r' ? gr.right : gr.left;
+  for (const o of g.querySelectorAll(CARD)) {
+    if (o === card || o.contains(card) || card.contains(o) || o.offsetParent === null) continue;
+    const r = o.getBoundingClientRect(); if (!r.width || r.bottom <= cr.top + 2 || r.top >= cr.bottom - 2) continue; /* not at the card's height */
+    if (side === 'r' && r.left >= cr.right - 2) limit = Math.min(limit, r.left - gap);
+    if (side === 'l' && r.right <= cr.left + 2) limit = Math.max(limit, r.right + gap);
+  }
+  return { px: Math.max(0, side === 'r' ? limit - cr.right : cr.left - limit), g, gw: gr.width };
+}
+function setExt(card, side, px) {
+  const prop = side === 'r' ? 'margin-right' : 'margin-left', d = side === 'r' ? 'clXr' : 'clXl';
+  if (px > 0.5) { card.style.setProperty(prop, -px.toFixed(1) + 'px', 'important'); card.dataset[d] = px.toFixed(1); card.classList.add('cl-ext'); }
+  else { if (card.dataset[d]) card.style.removeProperty(prop); delete card.dataset[d]; if (!card.dataset.clXr && !card.dataset.clXl) card.classList.remove('cl-ext'); }
+}
+function extApply(card, s) {
+  const full = !(s && s.w && s.w < 1);
+  for (const side of ['r', 'l']) {
+    const want = full && s ? +(side === 'r' ? s.xr : s.xl) || 0 : 0;
+    if (!want) { setExt(card, side, 0); continue; }
+    const rm = roomBeside(card, side); setExt(card, side, Math.min(rm.px, want * (rm.gw || 0)));
+  }
+}
 /** s = { w: share of the box width (0–1), h: height in px } */
 /** a box that lays its cards out one under another (one grid column, a flex column or plain blocks) */
 function oneCol(box) {
@@ -198,7 +237,8 @@ function size(el, box, s) {
     } else { el.style.setProperty('width', (s.w * 100).toFixed(2) + '%', 'important'); el.style.setProperty('align-self', s.al === 'end' ? 'flex-end' : 'flex-start', 'important'); if (s.ml && s.al !== 'end') el.style.setProperty('margin-left', Math.max(0, Math.min(1 - s.w, s.ml) * 100).toFixed(2) + '%', 'important'); }
     el.style.setProperty('max-width', '100%', 'important');
   }
-  if (s.h) { el.style.setProperty('height', s.h + 'px', 'important'); el.style.setProperty('overflow', 'auto', 'important');
+  if (s.h) { el.style.setProperty('min-height', s.h + 'px', 'important'); el.style.removeProperty('height'); el.style.removeProperty('overflow');
+    /* the height is a minimum: the card never gets shorter than what is inside it, so it never scrolls on its own (on iOS an inner scroll traps the finger and the page can't be scrolled) */
     // in a grid row: don't stretch to the row's height. In a one-column stack (flex column) align-self would shrink the width instead, so leave it
     const fcol = /flex/.test(cs.display) && /column/.test(cs.flexDirection);
     if (!fcol) el.style.setProperty('align-self', 'start', 'important'); else if (!s.w || s.w >= 1) el.style.removeProperty('align-self'); }
@@ -211,7 +251,8 @@ const ACTIVE = 'button, a, input, select, textarea, label, [contenteditable="tru
 function zoneAt(card, x, y, pad) {
   const r = card.getBoundingClientRect();
   if (x < r.left - 1 || x > r.right + 1 || y < r.top - 1 || y > r.bottom + 1) return null;
-  if (r.right - x < pad * 2 && r.bottom - y < pad * 2) return 'rb';
+  const cp = pad * 1.5, L = x - r.left < cp, R = r.right - x < cp, T = y - r.top < cp, Bt = r.bottom - y < cp; /* the four corners first */
+  if (R && Bt) return 'rb'; if (L && Bt) return 'lb'; if (R && T) return 'rt'; if (L && T) return 'lt';
   if (x - r.left < pad) return 'l'; if (r.right - x < pad) return 'r';
   if (y - r.top < pad) return 't'; if (r.bottom - y < pad) return 'b';
   const tt = card.querySelector(TITLE), tb = tt ? tt.getBoundingClientRect().bottom + 6 : r.top + 52;
@@ -243,7 +284,7 @@ function eatClick() { const eat = ev => { ev.stopPropagation(); ev.preventDefaul
 // one edge drag (k: 'l' | 'r' | 't' | 'b' | 'rb'); saved as soon as you let go. evEl gets the pointer (a handle or the card itself)
 function edgeDrag(card, k, e, evEl) {
   e.preventDefault(); e.stopPropagation(); try { evEl.setPointerCapture(e.pointerId); } catch {}
-  const box = host(card), key = cardKey(card); if (!box) return;
+  let box = host(card); const key = cardKey(card); if (!box) return;
   let s = { ...((all()[pageKey()] || {}).size || {})[key] }, split = null, moved = false;
   const r0 = card.getBoundingClientRect(), br = box.getBoundingClientRect(), bw = br.width, bl = br.left, x0 = e.clientX, y0 = e.clientY;
   const minW = Math.min(0.5, 120 / bw); // never narrower than 120px
@@ -251,42 +292,64 @@ function edgeDrag(card, k, e, evEl) {
   const colL = r0.left - (parseFloat(getComputedStyle(card).marginLeft) || 0); // where the card's column starts (its left edge without its own offset) // a card touching the right side stays right-aligned
   // the inner edge of a card beside another (right edge of the left card, left edge of the right card) moves the line between them
   const full = !(s.w && s.w < 1); // a card already narrower than its column resizes on its own; a full one moves the line between the columns
-  const sp = splitGrid(card), inner = full && sp && ((sp.col === 0 && (k === 'r' || k === 'rb')) || (sp.col === 1 && k === 'l'));
+  /* k: an edge (l r t b) or a corner (lt rt lb rb): its side part and its top / bottom part */
+  const hk = k.includes('l') ? 'l' : k.includes('r') ? 'r' : null, vk = k.includes('t') ? 't' : k.includes('b') ? 'b' : null;
+  const vh = ev => vk === 't' ? Math.round(Math.max(60, r0.height - (ev.clientY - y0))) : Math.round(Math.max(60, r0.height + ev.clientY - y0));
+  const sp = splitGrid(card), inner = full && sp && ((sp.col === 0 && hk === 'r') || (sp.col === 1 && hk === 'l'));
   document.body.classList.add('cl-dragging'); sessionStart(); card.classList.add('cl-edit');
+  /* nothing beside the card on that side (empty space in the other column): it grows over the space, the other column stays as it is */
+  const e0 = extOf(card); let ext = null, extRoom = null;
   const move = ev => {
-    if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 3) return; moved = true;
+    /* the page drew the card again in the middle of the drag (new data arrived): carry on with the new one */
+    if (!card.isConnected) { const n = [...document.querySelectorAll('#main :is(' + CARD + ')')].find(x => cardKey(x) === key); if (!n) return; card = n; box = host(n) || box; card.classList.add('cl-edit'); }
+    if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 3) return;
+    if (!moved && full && hk) {
+      const side = hk, out = side === 'r' ? ev.clientX > x0 : ev.clientX < x0;
+      const rm = roomBeside(card, side); if ((out && rm.px > 8) || e0[side] > 0.5) { ext = side; extRoom = rm; }
+    }
+    moved = true;
+    if (ext) {
+      const dx = ev.clientX - x0, px = Math.max(0, Math.min(extRoom.px, e0[ext] + (ext === 'r' ? dx : -dx)));
+      setExt(card, ext, px); const f = extRoom.gw ? +(px / extRoom.gw).toFixed(4) : 0;
+      if (ext === 'r') { if (f) s.xr = f; else delete s.xr; } else { if (f) s.xl = f; else delete s.xl; }
+      if (vk) { s.h = vh(ev); size(card, box, s); setExt(card, ext, px); }
+      return;
+    }
     if (inner) {
       const W = sp.rect.width - sp.gap, dx = ev.clientX - x0;
       const lw = sp.col === 0 ? r0.right + dx - sp.rect.left : r0.left + dx - sp.gap - sp.rect.left;
       let x = Math.max(0.2, Math.min(0.8, lw / W)); if (Math.abs(x - 0.5) < 0.025) x = 0.5;
       x = +x.toFixed(4); setSplit(sp.el, x); split = { key: sp.key, x }; delete s.w; delete s.al;
-      if (k === 'rb') s.h = Math.round(Math.max(60, r0.height + ev.clientY - y0));
+      if (vk) s.h = vh(ev);
       size(card, box, s); wrapCheck(box); return;
     }
-    if (k === 'r' || k === 'rb') { s.w = Math.max(minW, Math.min(1 - (s.ml || 0), (r0.width + ev.clientX - x0) / bw)); if (s.al === 'end') { s.ml = Math.max(0, (r0.left - colL) / bw); delete s.al; } } // from the right: the left edge stays put
-    if (k === 'l') { // from the left: the right edge stays put
+    if (hk === 'r') { s.w = Math.max(minW, Math.min(1 - (s.ml || 0), (r0.width + ev.clientX - x0) / bw)); if (s.al === 'end') { s.ml = Math.max(0, (r0.left - colL) / bw); delete s.al; } } // from the right: the left edge stays put
+    if (hk === 'l') { // from the left: the right edge stays put
       s.w = Math.max(minW, Math.min((r0.right - bl) / bw, (r0.width - (ev.clientX - x0)) / bw));
       if (atRight) { s.al = 'end'; delete s.ml; } else { delete s.al; s.ml = Math.max(0, (r0.right - colL) / bw - s.w); } // measured from the start of the card's own column
     }
-    if (k === 'b' || k === 'rb') s.h = Math.round(Math.max(60, r0.height + ev.clientY - y0));
-    if (k === 't') s.h = Math.round(Math.max(60, r0.height - (ev.clientY - y0))); // from the top: drag up for taller, down for shorter
+    if (vk) s.h = vh(ev); // from the bottom: drag down for taller; from the top: drag up for taller
     if (s.w > 0.985) { s.w = 1; delete s.al; delete s.ml; }
-    else if (k !== 't' && k !== 'b' && !s.ml) { const near = [1 / 3, 1 / 2, 2 / 3].find(f => Math.abs(s.w - f) < 0.06); if (near) s.w = +near.toFixed(4); } // snaps to ⅓ · ½ · ⅔, so narrowed cards fit side by side
+    else if (hk && !s.ml) { const near = [1 / 3, 1 / 2, 2 / 3].find(f => Math.abs(s.w - f) * bw < 10); /* a light snap (10px), so a small drag never feels stuck */ if (near) s.w = +near.toFixed(4); } // snaps to ⅓ · ½ · ⅔, so narrowed cards fit side by side
     size(card, box, s); wrapCheck(box);
     // keep the opposite edge exactly where it was (the margin is a share of the column, measured and corrected)
-    const keepRight = k === 'l' && !atRight && s.ml != null, keepLeft = (k === 'r' || k === 'rb') && s.ml;
+    const keepRight = hk === 'l' && !atRight && s.ml != null, keepLeft = hk === 'r' && s.ml;
     if (keepRight || keepLeft) for (let i = 0; i < 6; i++) {
       const nr = card.getBoundingClientRect(), off = keepRight ? r0.right - nr.right : r0.left - nr.left; if (Math.abs(off) < 0.5) break;
       s.ml = Math.max(0, s.ml + off / bw); size(card, box, s);
     }
   };
   const up = () => {
-    evEl.removeEventListener('pointermove', move); evEl.removeEventListener('pointerup', up); evEl.removeEventListener('pointercancel', up); document.body.classList.remove('cl-dragging');
+    if (ended) return; ended = true;
+    document.removeEventListener('pointermove', move, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); window.removeEventListener('blur', up); document.body.classList.remove('cl-dragging');
     if (!moved) return; eatClick();
-    store(l => { l.size = l.size || {}; if (s.w || s.h) l.size[key] = s; else delete l.size[key];
+    store(l => { l.size = l.size || {}; if (s.w || s.h || s.xr || s.xl) l.size[key] = s; else delete l.size[key];
       if (split) { l.split = l.split || {}; l.split[split.key] = split.x; } });
   };
-  evEl.addEventListener('pointermove', move); evEl.addEventListener('pointerup', up); evEl.addEventListener('pointercancel', up);
+  /* listened for on the whole page, not on the card: a card drawn again in the middle of a drag (a sync arriving) or the mouse let go
+     outside the card / the window would otherwise leave the page stuck in "dragging", and no card could be resized or moved any more */
+  let ended = false;
+  document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true); window.addEventListener('blur', up);
 }
 // back to its normal size (and the line between two cards back to the middle)
 function unsizeCard(card) {
@@ -297,7 +360,7 @@ function unsizeCard(card) {
 // the resize handles on a card (touch screens, while editing)
 function addHandles(card) {
   if (card.querySelector(':scope > .clh')) return;
-  card.append(...['l', 't', 'r', 'b', 'rb'].map(k => { const hd = h('span', { class: 'clh clh-' + k, 'aria-label': 'Drag to resize' }); hd.addEventListener('pointerdown', e => edgeDrag(card, k, e, hd)); return hd; }));
+  card.append(...['l', 't', 'r', 'b', 'lt', 'rt', 'lb', 'rb'].map(k => { const hd = h('span', { class: 'clh clh-' + k, 'aria-label': 'Drag to resize' }); hd.addEventListener('pointerdown', e => edgeDrag(card, k, e, hd)); return hd; }));
 }
 
 // ---------- reposition: pick the card up and drop it before / after another card ----------
@@ -463,18 +526,28 @@ export function startCardLayout() {
   document.addEventListener('dblclick', e => { if (sideEdge(e)) { const x = all(); delete x.__side; save(x); sideApply(0); } }, true);
   // computer (mouse / trackpad): no mode. Point at an edge (left, right, top, bottom) or the bottom-right corner and drag to resize;
   // drag the title area to move the card; double-click the title to put its size back
-  const CUR = { l: 'cl-cur-ew', r: 'cl-cur-ew', t: 'cl-cur-ns', b: 'cl-cur-ns', rb: 'cl-cur-nwse', title: 'cl-cur-grab' };
+  const CUR = { l: 'cl-cur-ew', r: 'cl-cur-ew', t: 'cl-cur-ns', b: 'cl-cur-ns', rb: 'cl-cur-nwse', lt: 'cl-cur-nwse', rt: 'cl-cur-nesw', lb: 'cl-cur-nesw', title: 'cl-cur-grab' };
   let hov = null;
-  const unhover = () => { if (hov) { hov.classList.remove(...Object.values(CUR)); hov = null; } };
-  const cardAt = e => { if (!e.target.closest || document.body.classList.contains('cl-dragging')) return null; const c = e.target.closest(CARD); return c && c.closest('#main .pbody, #main') && !c.closest('.cledit-bar') && !c.classList.contains('cl-move') ? c : null; };
+  const unhover = () => { if (hov) { hov.classList.remove(...Object.values(CUR), 'cl-hov'); delete hov.dataset.clHz; hov = null; } };
+  /* never stuck: a new press while nothing is being dragged clears a leftover "dragging" state */
+  document.addEventListener('pointerdown', e => { if (document.body.classList.contains('cl-dragging') && e.isPrimary && !sideEdge(e)) document.body.classList.remove('cl-dragging'); }, true);
+  /* a rounded corner leaves the very corner outside the card for the pointer: find the card under it from the cards' boxes */
+  const cardNear = (x, y) => { const m = document.getElementById('main'); if (!m) return null; let best = null;
+    for (const c of m.querySelectorAll(CARD)) { if (c.offsetParent === null || c.closest('.sheet, .menu')) continue; const r = c.getBoundingClientRect(); if (x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1 && (!best || best.contains(c))) best = c; }
+    return best; };
+  const cardAt = e => { if (!e.target.closest || document.body.classList.contains('cl-dragging')) return null; let c = e.target.closest(CARD);
+    if (!c && !e.target.closest('button, a, input, select, textarea, .sheet, .menu, #fnav, #fplate')) { const n = cardNear(e.clientX, e.clientY); if (n && zoneAt(n, e.clientX, e.clientY, 7) && zoneAt(n, e.clientX, e.clientY, 7) !== 'title') c = n; } return c && c.closest('#main .pbody, #main') && !c.closest('.cledit-bar') && !c.classList.contains('cl-move') ? c : null; };
   // a control inside the card (a button, a field, a link…) keeps working; the card itself being a link or a button does not count
   const inside = (c, e, sel) => { const a = e.target.closest(sel); return !!(a && a !== c && c.contains(a)); };
   const zone = (c, e) => { const z = zoneAt(c, e.clientX, e.clientY, 7); return z === 'title' && inside(c, e, ACTIVE) ? null : z; };
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons) return;
+    if (e.target.closest && e.target.closest('.cl-hov > .clh')) return; /* on the shown handle: keep it */
     const c = cardAt(e); if (c !== hov) unhover();
     if (!c) return; const z = zone(c, e); if ((!z || z === 'title') && inside(c, e, SKIP)) return; // the outer edge always resizes, even over a table or a link
     hov = c; c.classList.remove(...Object.values(CUR)); if (z) c.classList.add(CUR[z]);
+    /* the handle of the edge or corner under the pointer shows (hidden otherwise) */
+    if (z && z !== 'title') { addHandles(c); c.classList.add('cl-hov'); c.dataset.clHz = z; } else { c.classList.remove('cl-hov'); delete c.dataset.clHz; }
   }, true);
   document.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
@@ -512,7 +585,12 @@ export function startCardLayout() {
   const isCard = n => n.nodeType === 1 && !n.classList.contains('clh') && (n.matches(CARD) || (n.firstElementChild && n.querySelector(CARD)));
   new MutationObserver(ms => { for (const m of ms) if (m.addedNodes.length && m.target.closest && m.target.closest('#main') && [...m.addedNodes].some(isCard)) { later(); return; } })
     .observe(document.body, { childList: true, subtree: true });
-  addEventListener('hashchange', later); addEventListener('resize', later);
+  addEventListener('hashchange', later);
+  /* turning the screen: the other orientation's layout goes on. iOS reports the final size a little late, so put it on again once things settle */
+  let lastO = orient(); const turned = () => { later(); if (orient() !== lastO) { lastO = orient(); for (const t of [120, 400, 900, 1600]) setTimeout(later, t); } };
+  addEventListener('resize', turned); addEventListener('orientationchange', () => { for (const t of [0, 150, 500, 1000, 1800]) setTimeout(turned, t); });
+  try { matchMedia('(orientation: portrait)').addEventListener('change', () => { for (const t of [0, 200, 700, 1500]) setTimeout(turned, t); }); } catch {}
+  if (window.visualViewport) visualViewport.addEventListener('resize', turned);
   // coming back from another app: iOS can report odd sizes for a moment, so the device kind (and with it which saved layout is used)
   // may flip and flip back. Put the saved layout on again whenever the device kind changes, and once more after returning
   new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['data-device', 'data-layout', 'data-duo'] });
