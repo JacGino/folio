@@ -468,6 +468,13 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
         const above = cols.flatMap(c => colCards(c, card)).map(c => [c, c.getBoundingClientRect()]).filter(([, r]) => ev.clientX >= r.left && ev.clientX <= r.right && r.bottom <= ev.clientY).sort((a, b) => b[1].bottom - a[1].bottom)[0];
         if (above) { target = above[0]; after = true; above[0].classList.add('cl-after'); }
       }
+      if (!target && !into) { /* empty space anywhere else (beside a narrowed card, below the last one): the nearest card decides the place, so a drop never springs back */
+        let best = null, bd = 1e9;
+        for (const c of cols.flatMap(cl => colCards(cl, card))) { const r = c.getBoundingClientRect(); if (!r.width) continue;
+          const dx = Math.max(r.left - ev.clientX, 0, ev.clientX - r.right), dy = Math.max(r.top - ev.clientY, 0, ev.clientY - r.bottom), d = dx * dx + dy * dy;
+          if (d < bd) { bd = d; best = [c, r]; } }
+        if (best) { const [c, r] = best; target = c; after = ev.clientY > r.bottom || (ev.clientY >= r.top && ev.clientX > r.left + r.width / 2); c.classList.add(after ? 'cl-after' : 'cl-before'); }
+      }
     };
     // keeps scrolling while the finger rests near the top or bottom edge
     const edge = () => {
@@ -562,6 +569,17 @@ export function startCardLayout() {
     document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', off, true);
     e.preventDefault(); // no text selection while dragging (a click still happens)
   }, true);
+  /* Safari (Mac, mouse or Magic Trackpad): stopping the pointer press is not enough there. Its own text selection and
+     "drag a link / picture / text out of the page" then take over in the middle of a resize or move: the card stops, jumps back
+     or stays stuck. The mouse press itself is stopped too, and no native drag or selection can start while a card is held. */
+  const held = () => document.body.classList.contains('cl-dragging') || !!document.querySelector('#main .cl-lift') || document.body.classList.contains('pm-dragging');
+  document.addEventListener('mousedown', e => {
+    if (e.button !== 0 || !e.target.closest) return;
+    if (e.target.closest('.clh, .pmh, .pm-bar, .pm-grab')) { e.preventDefault(); return; }
+    const c = cardAt(e); if (!c) return; const z = zone(c, e);
+    if (z && !(z === 'title' && inside(c, e, SKIP))) { e.preventDefault(); try { getSelection().removeAllRanges(); } catch {} }
+  }, true);
+  for (const t of ['dragstart', 'selectstart']) document.addEventListener(t, e => { if (held()) e.preventDefault(); }, true);
   document.addEventListener('dblclick', e => { const c = cardAt(e); if (c && zone(c, e) === 'title') { e.preventDefault(); unsizeCard(c); toast('Size reset'); } }, true);
   document.addEventListener('contextmenu', e => { if ((fired || timer || session) && e.target.closest && e.target.closest(CARD)) e.preventDefault(); }, true);
   // touch screens: a long-press on a card's edge (top, bottom, left or right) turns on moving and resizing together, for every card

@@ -1375,3 +1375,6 @@ body:not(#z):not(#y):not(#x) .cl-hov > .clh-lb { left: 3px !important; bottom: 3
 /* task rows in a narrowed Tasks card: the date / status columns shrink and wrap instead of sticking out */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .trow { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 104px) minmax(0, 124px) 32px !important; }
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f) #main .cl-sized .trow > * { min-width: 0 !important; overflow-wrap: anywhere; white-space: normal !important; }
+/* Safari on a Mac: links and pictures inside cards and pop-ups are never dragged out of the page by a resize or move */
+#main :is(.hcard, .kb, .kstrip, .ccsec, .cchwrap, .group) :is(a, img, svg), :is(.sheet, .gmodal, .menu) :is(a, img) { -webkit-user-drag: none; }
+body.cl-dragging, body.cl-dragging *, #main .cl-lift, #main .cl-lift * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
