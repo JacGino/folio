@@ -529,7 +529,10 @@ function ltHead(f, row, res, totals) { const pre = ltPrefix(f, row, totals), cod
   return pre + (code ? (/-$/.test(pre) ? '' : ' ') + code : ''); }
 const CODE_RE = /^(?:(?:UOS|TOS|UPG|TEMP)(?:\/(?:ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC))?|ST LIGHT|HTLTSLSC|HTLTSL|HTLTSC|HTLT|HTSL|HTSC|HT|LTSLSC|LTSL|LTSC|LT|SLSC|SL|SC)(?:\s+TP)?(?=\s|$)|TP(?=\s|$)/i;
 /** a title with Folio's front part and the rest exactly as typed */
-function ltWithHead(text, head) { const rest = String(text || '').replace(PREFIX_RE, '').replace(CODE_RE, '').replace(/^\s+/, ''); return rest ? head + (/-$/.test(head) ? '' : ' ') + rest : head; }
+function ltWithHead(text, head) { let s = String(text || '').replace(PREFIX_RE, ''); const hc = String(head || '').replace(PREFIX_RE, '').trim(), t = s.trimStart();
+  // the head's own work code typed straight on (SL then h → 'SLh'): CODE_RE needs a space after it, so drop it here or Folio writes it twice
+  for (let t = s.trimStart(); hc && t.startsWith(hc) && (t.length === hc.length || /\s/.test(t[hc.length]) || !CODE_RE.test(t)); t = s.trimStart()) s = t.slice(hc.length); // also a title already doubled by the old bug
+  const rest = s.replace(CODE_RE, '').replace(/^\s+/, ''); return rest ? head + (/-$/.test(head) ? '' : ' ') + rest : head; }
 /** the Short title Folio writes: front title + work code + TO + first customer name + AT + short address (40 characters at most) */
 function ltAutoShort(f, row, info, res, totals) {
   const P = n => DB.propByName(DB.kpiDb(), n), at = String(f.title || '').toUpperCase().match(/\sAT\s+(.+)$/s);
