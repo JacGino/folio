@@ -572,7 +572,12 @@ function overview(row, info, n) {
         h('section', { class: 'hcard pcard' }, // NEM only: the solar installer, kept on the customer like the other fields
           h('h3', { class: 'ph' }, icon('users', 17), 'Installer Details'),
           h('div', { class: 'kvs' }, cf('person', 'Installer Name', 'installerName'), cf('building', 'Company Name', 'installerCompany'), cf('phone', 'Contact No', 'installerContact', { tel: 'tel' }),
-            kv('star', 'The PV system shall possess one of the certifications: EIU Certified Chargeman L4 (General) or EIU Certified Chargeman L4 (Grid-Connected), or EIU Certified Chargeman L4 (Off-Grid) with Chargeman L1', c ? ynSwitch(c, 'eiuCert', 'PV system certification (EIU Chargeman L4)') : '—'))),
+            h('h4', { class: 'ph' }, 'The PV system shall possess one of the certifications:'),
+            kv('star', 'EIU Certified Chargeman L4 (General)', c ? ynSwitch(c, 'eiuGeneral', 'EIU Certified Chargeman L4 (General)') : '—'),
+            h('p', { class: 'muted' }, 'or'),
+            kv('star', 'EIU Certified Chargeman L4 (Grid-Connected)', c ? ynSwitch(c, 'eiuGrid', 'EIU Certified Chargeman L4 (Grid-Connected)') : '—'),
+            h('p', { class: 'muted' }, 'or'),
+            kv('star', 'EIU Certified Chargeman L4 (Off-Grid) with Chargeman L1', c ? ynSwitch(c, 'eiuOffGrid', 'EIU Certified Chargeman L4 (Off-Grid) with Chargeman L1') : '—'))),
         distPlanCard(row),
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('barchart', 17), 'Installation Detail'),
@@ -580,7 +585,7 @@ function overview(row, info, n) {
             cf('home', 'Installation Type (Rooftop)', 'instType', { type: 'select', options: E.TARIFFS }),
             kv('layers', 'Installed Solar GCPV Capacity (kWac)', cnum('gcpvKwac', 'Installed Solar GCPV Capacity (kWac)')))),
         h('section', { class: 'hcard pcard' }, // NEM only: panel and inverter counts (same keys as before, so the numbers already typed still show)
-          h('h3', { class: 'ph' }, icon('layers', 17), 'GCPV Installation Technical Information'),
+          h('h3', { class: 'ph wrapph' }, icon('layers', 17), 'GCPV Installation Technical Information'),
           h('div', { class: 'kvs' }, h('h4', { class: 'ph' }, 'A. GCPV Solar Panel'), kv('layers', 'Number of Unit', cnum('panels', 'Number of Unit (Solar Panel)')),
             kv('formula', 'Total Power Rating (kWp)', cnum('panelKwp', 'Total Power Rating (kWp)')),
             h('h4', { class: 'ph' }, 'B. GCPV Inverter'), cf('status', 'Inverter Type', 'inverterType', { type: 'select', options: ['1-Phase', '3-Phase', 'LVCT'] }),
