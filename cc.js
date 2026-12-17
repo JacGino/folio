@@ -217,6 +217,10 @@ function right(row, info, w, res) {
   const lines = [...res.lines].sort((a, b) => COMP_ORDER.indexOf(a.comp) - COMP_ORDER.indexOf(b.comp));
   const sel = w.sel || (w.sel = new Set());
   const qtyCell = l => {
+    if (l.auto && CAPC.has(l.comp)) { // a capacity charge's kVA can be typed over the calculated chargeable load; blank puts it back
+      const t = textbox({ value: String(l.qty), cls: 'ccnum q', label: 'kVA for ' + COMPONENTS[l.comp], attrs: { inputmode: 'decimal' }, oninput: () => { const v = t.value.replace(/[^0-9.]/g, ''); w.inputs.capKva = { ...(w.inputs.capKva || {}), [l.comp]: v }; touch(w); clearTimeout(t._t); t._t = setTimeout(() => refreshTotals(row, t, l.id), 300); }, onkeydown: e => { if (e.key === 'Enter') t.blur(); } });
+      return t;
+    }
     if (l.auto) return h('span', { class: 'ccq' }, fmtQ(l.qty));
     const src = w.lines.find(x => x.id === l.id);
     const t = textbox({ value: String(src.qty), cls: 'ccnum q', label: 'Quantity for ' + l.desc, attrs: { inputmode: 'decimal' }, oninput: () => { src.qty = t.value.replace(/[^0-9.]/g, '');

@@ -192,7 +192,8 @@ export function calculate(state) {
     const L = chargeableLoad(inp); res.load = L; L.errors.forEach(e => res.incomplete.push(e)); res.warnings.push(...L.warnings);
     if (L.total != null && !L.errors.length) for (const k of ['scc', 'lcc']) if (has(k)) {
       const rate = RATE[k === 'scc' ? 'CC-01' : 'CC-02'];
-      res.lines.push(line(rate, L.total, { auto: true, spec: `${rm(rate.rate)}/kVA × ${fmtQ(L.total)} kVA`, rule: `${L.basis} (${L.ref})` + (comp(k).rule ? ' · ' + comp(k).rule : '') }));
+      const typed = num(inp.capKva && inp.capKva[k]), kva = typed != null && typed > 0 ? typed : L.total; // kVA typed on this row; blank = the calculated chargeable load
+      res.lines.push(line(rate, kva, { auto: true, spec: `${rm(rate.rate)}/kVA × ${fmtQ(kva)} kVA`, rule: `${L.basis} (${L.ref})` + (kva !== L.total ? ' · kVA typed by hand (calculated ' + fmtQ(L.total) + ')' : '') + (comp(k).rule ? ' · ' + comp(k).rule : '') }));
     }
   } else if (inp.premise && (inp.phase === 1 || inp.phase === 3)) { const L = chargeableLoad(inp); res.load = L; }
   // per house fee (Category 2, Normal)
