@@ -1379,5 +1379,6 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 #main :is(.hcard, .kb, .kstrip, .ccsec, .cchwrap, .group) :is(a, img, svg), :is(.sheet, .gmodal, .menu) :is(a, img) { -webkit-user-drag: none; }
 body.cl-dragging, body.cl-dragging *, #main .cl-lift, #main .cl-lift * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 
-/* long card titles wrap inside their card (NEM GCPV Installation Technical Information) */
-#main .ph.wrapph{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+/* long card titles wrap inside their card (NEM GCPV Installation Technical Information); beats the nowrap rule for .pbody h3.ph on every device */
+body #main .pbody h3.ph.wrapph{white-space:normal!important;min-width:0;flex:1 1 0;overflow-wrap:anywhere;line-height:1.25}
+body #main .pbody h3.ph.wrapph > svg{flex:none}
