@@ -21,11 +21,20 @@ function migrate() {
   if (old && Object.keys(old).length) D.update(r.id, { [field()]: JSON.parse(JSON.stringify(old)) });
 }
 const rec = () => D.live('home') || D.getRec('home');
-const all = () => { migrate(); const r = rec(); return JSON.parse(JSON.stringify((r && D.val(r, field())) || {})); }; // a copy: editing the saved one in place would look like no change
-const save = (lay) => { const r = rec(); if (r) { D.update(r.id, { [field()]: JSON.parse(JSON.stringify(lay)) }); D.flush && D.flush(); } };
+const all = () => { migrate(); joinOverview(); const r = rec(); return JSON.parse(JSON.stringify((r && D.val(r, field())) || {})); }; // a copy: editing the saved one in place would look like no change
+const save = (lay) => { const r = rec() || D.create('home', 'ws', { id: 'home', created: Date.now() }); /* no Home record yet: make it, so the layout is never dropped */ if (r) { D.update(r.id, { [field()]: JSON.parse(JSON.stringify(lay)) }); D.flush && D.flush(); } };
 
 /** the page this card is on, without record ids: #/project/abc/cc → project/*\/cc */
-const pageKey = () => (location.hash || '#/home').replace(/^#\/?/, '').split('/').map(p => /^[a-z]+\d|^r[0-9a-z]{6,}$|\d/.test(p) ? '*' : p).join('/') || 'home';
+const pageKey = () => { const k = (location.hash || '#/home').replace(/^#\/?/, '').split('/').map(p => /^[a-z]+\d|^r[0-9a-z]{6,}$|\d/.test(p) ? '*' : p).join('/') || 'home';
+  return k === 'project/*/overview' ? 'project/*' : k; }; // the Overview tab and the project opened from a list are one page: one layout
+/* once: a layout kept under the Overview tab's own address joins the project page's (the one with more arranged cards is kept) */
+function joinOverview() {
+  const r = rec(); if (!r) return; const lay = D.val(r, field()); if (!lay || !lay['project/*/overview']) return;
+  const a = JSON.parse(JSON.stringify(lay)), o = a['project/*/overview'], p = a['project/*'];
+  const n = l => !l ? -1 : (l.order || []).length + Object.keys(l.size || {}).length + Object.keys(l.col || {}).length;
+  if (n(o) > n(p)) a['project/*'] = o; delete a['project/*/overview'];
+  D.update(r.id, { [field()]: a }); D.flush && D.flush();
+}
 const sig = el => [...el.classList].filter(c => !/^(cl-|pressing|editing|on$|open$)/.test(c)).sort().join('.');
 /** a stable name for a card: its kind + its title (or label), else its place among cards of that kind */
 function cardKey(el) {

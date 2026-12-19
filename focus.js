@@ -122,7 +122,7 @@ const PAGES = {
     cols: ['eCX & WBS No', 'Customer', 'Category', 'Priority', 'Site Survey Date', 'Status'] },
   ecpar: { title: 'Rejected ECPAR', icon: 'ecpar', desc: 'ECPAR submissions that were rejected and require review, revision or resubmission.', records: ecparRecords, unit: 'ECPAR',
     tabs: [['all', 'All', null, () => true], ['over', 'Overdue', 'info', r => r.days != null && r.days < 0]],
-    metrics: rs => [['ecpar', 'Total Rejected ECPAR', rs.length, null], ['today', 'Due Today', rs.filter(r => r.days === 0).length, 'orange', null, undefined, 'today', r => r.days === 0], ['info', 'Overdue', rs.filter(r => r.days != null && r.days < 0).length, 'red', null, undefined, 'overdue', r => r.days != null && r.days < 0], ['redo', 'Rejected in the last 7 days', rs.filter(LAST7).length, null, undefined, 'week', LAST7]],
+    metrics: rs => [['ecpar', 'Total Rejected ECPAR', rs.length, null], ['today', 'Due Today', rs.filter(r => r.days === 0).length, 'orange', null, undefined, 'today', r => r.days === 0], ['info', 'Overdue', rs.filter(r => r.days != null && r.days < 0).length, 'red', null, undefined, 'overdue', r => r.days != null && r.days < 0], ['redo', 'Rejected in the last 7 days', rs.filter(LAST7).length, null, null, null, 'week', LAST7]],
     statuses: E.ECPAR_ACTIVE, search: r => [r.ref, r.pref, r.cust, r.reason, r.correction, r.cats.join(' ')],
     dates: [['overdue', 'Overdue', r => r.days < 0], ['today', 'Due today', r => r.days === 0], ['week', 'Rejected in the last 7 days', r => r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7]],
     donut: { title: 'Rejected ECPAR by Status', key: r => r.status, order: E.ECPAR_ACTIVE, colors: { 'Pending Revision': '#3B82F6' } },
@@ -161,7 +161,7 @@ export function focusScreen(kind) {
   const rows = base.filter(tab[3]).filter(cardF || (() => true)).sort((a, b) => byCol?.(a, b) || sorters[S.sort]?.(a, b) || sorters.due(a, b) || a.cust.localeCompare(b.cust));
   for (const id of [...S.sel]) if (!rows.some(r => r.id === id)) S.sel.delete(id);
   if (kind === 'ecpar' && Inbox.unmatchedEmails().length) wrap.append(unmatchedCard());
-  wrap.append(metricsBar(def, base, S), cardF ? h('p', { class: 'muted dmnote' }, `Showing ${rows.length} ${rows.length === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`) : null,
+  wrap.append(metricsBar(def, base, S), ...(cardF ? [h('p', { class: 'muted dmnote' }, `Showing ${rows.length} ${rows.length === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`)] : []),
     h('div', { class: 'fgrid full' }, tableCard(kind, def, S, base, rows, n))); // the charts were removed (the 4 numbers above already give the counts)
   return wrap;
 }
@@ -442,12 +442,12 @@ export function ecparArchiveRows() {
     const cyc = E.ecparCycles(row); if (!cyc.length) continue;
     const info = DB.kpiInfo(row, k), ep = D.live('ep' + row.id), no = (ep && g(ep, 'ref')) || DB.refParts(row).wbs || '';
     cyc.forEach((c, i) => out.push({ row, id: row.id + ':' + i, no, ref: DB.refParts(row).ecx, cust: info.title, cats: info.category, n: i + 1, of: cyc.length, ...c,
-      year: c.rejected.getFullYear(), state: c.days == null ? 'Waiting' : c.days <= 1 ? 'Within KPI' : 'Over KPI', where: d === k ? '' : 'Archive ' + D.val(d, 'year') }));
+      year: c.rejected.getFullYear(), unrec: i < cyc.length - 1 && !c.resubmitted, state: i < cyc.length - 1 ? 'Not counted' : c.days == null ? 'Waiting' : c.days <= 1 ? 'Within KPI' : 'Over KPI', where: d === k ? '' : 'Archive ' + D.val(d, 'year') }));
   }
   return out.sort((a, b) => b.rejected - a.rejected);
 }
 export function ecparArchiveScreen() {
-  const all = ecparArchiveRows(), years = [...new Set(all.map(r => r.year))].sort((a, b) => b - a);
+  const hist = ecparArchiveRows(), all = hist.filter(r => r.n === r.of), years = [...new Set(all.map(r => r.year))].sort((a, b) => b - a);
   const cy = new Date(NOW()).getFullYear();
   if (EA.year == null || (EA.year !== 'all' && !years.includes(+EA.year))) EA.year = years.includes(cy) ? String(cy) : years.length ? String(years[0]) : 'all';
   const rows = EA.year === 'all' ? all : all.filter(r => r.year === +EA.year);
@@ -456,7 +456,7 @@ export function ecparArchiveScreen() {
   const fmt = d => d ? formatDate(d, 'DD/MM/YYYY') : '—';
   const csv = () => { const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const lines = [['ECPAR No', 'Reference No (ECX No)', 'Customer', 'Rejection', 'Rejection Date', 'Resubmission Date', 'Days', 'KPI', 'Reason Category', 'Reason'].map(q).join(','),
-      ...rows.map(r => [r.no, r.ref, r.cust, r.n + ' of ' + r.of, fmt(r.rejected), fmt(r.resubmitted), r.days ?? '', r.state, r.cat, r.reason].map(q).join(','))];
+      ...rows.map(r => [r.no, r.ref, r.cust, r.n + ' of ' + r.of, fmt(r.rejected), r.unrec ? 'Not recorded' : fmt(r.resubmitted), r.days ?? '', r.state, r.cat, r.reason].map(q).join(','))];
     download(`ECPAR rejections ${EA.year === 'all' ? 'all years' : EA.year}.csv`, '﻿' + lines.join('\n'), 'text/csv'); };
   const within = rows.filter(r => r.state === 'Within KPI').length, over = rows.filter(r => r.state === 'Over KPI').length, wait = rows.filter(r => r.state === 'Waiting').length;
   const pct = within + over ? Math.round(within / (within + over) * 100) : null;
@@ -464,7 +464,7 @@ export function ecparArchiveScreen() {
     ...years.map(y => ({ label: `${y}  (${all.filter(r => r.year === y).length})`, checked: String(EA.year) === String(y), run: () => { EA.year = String(y); keep(); render(); } }))]) }, h('span', { class: 'ybadge' }, EA.year === 'all' ? 'All' : String(EA.year)));
   // each tile is a button: tap it to list the projects behind the number; tap it again (or Rejections) to show all
   const TILE = { all: ['all rejections', rows], within: ['resubmitted within 1 day', rows.filter(r => r.state === 'Within KPI')], over: ['over 1 day', rows.filter(r => r.state === 'Over KPI')],
-    kpi: ['with a KPI result', rows.filter(r => r.state !== 'Waiting')], waiting: ['waiting for resubmission', rows.filter(r => r.state === 'Waiting')] };
+    kpi: ['with a KPI result', rows.filter(r => r.state === 'Within KPI' || r.state === 'Over KPI')], waiting: ['waiting for resubmission', rows.filter(r => r.state === 'Waiting')] };
   const tile = TILE[EA.tile] ? EA.tile : 'all', shown = TILE[tile][1];
   const metric = (key, ic, label, v, tone) => h('button', { type: 'button', class: 'hcard dmetric dmbtn' + (tile === key ? ' on' : ''), 'aria-pressed': String(tile === key), title: 'Show ' + TILE[key][0],
     onclick: () => { EA.tile = tile === key && key !== 'all' ? 'all' : key; render(); } }, h('span', { class: 'dmi ' + (tone || '') }, icon(ic, 18)), h('div', {}, h('small', {}, label), h('b', {}, String(v))));
@@ -472,12 +472,12 @@ export function ecparArchiveScreen() {
     h('div', { class: 'earow eahd', role: 'row' }, ...['ECPAR No', 'Customer', 'Rejected', 'Resubmitted', 'Days', 'Reason'].map(t => h('span', { role: 'columnheader' }, t))),
     ...(shown.length ? shown.map(r => h('div', { class: 'earow', role: 'row', tabindex: '0', onclick: () => go('#/project/' + r.row.id + '/ecpar'), onkeydown: e => { if (e.key === 'Enter') go('#/project/' + r.row.id + '/ecpar'); } },
       h('span', { class: 'mono' }, r.no || '—', h('small', {}, [r.ref, r.of > 1 ? `rejection ${r.n} of ${r.of}` : '', r.where].filter(Boolean).join(' · '))),
-      h('span', {}, r.cust), h('span', {}, fmt(r.rejected)), h('span', {}, fmt(r.resubmitted)),
-      h('span', {}, h('span', { class: 'dl amdone ' + (r.state === 'Within KPI' ? 'ok' : r.state === 'Over KPI' ? 'late' : '') }, r.days == null ? 'Waiting' : `${r.days} ${r.days === 1 ? 'day' : 'days'}`)),
+      h('span', {}, r.cust), h('span', {}, fmt(r.rejected)), h('span', {}, r.unrec ? h('span', { class: 'muted', title: 'A later rejection came in, so this one was resubmitted, but the date was not recorded' }, 'Not recorded') : fmt(r.resubmitted)),
+      h('span', {}, h('span', { class: 'dl amdone ' + (r.state === 'Within KPI' ? 'ok' : r.state === 'Over KPI' ? 'late' : '') }, r.days == null ? (r.unrec ? '—' : 'Waiting') : `${r.days} ${r.days === 1 ? 'day' : 'days'}`), r.state === 'Not counted' ? h('small', { class: 'eanc' }, 'Not in KPI') : null),
       h('span', { class: 'eareason' }, [r.cat, r.reason].filter(Boolean).join(' — ') || '—')))
       : [h('p', { class: 'hempty' }, tile !== 'all' ? `No projects ${TILE[tile][0]} in this view.` : EA.year === 'all' ? 'No ECPAR rejections yet.' : `No ECPAR rejections in ${EA.year}.`)]));
   return h('div', { class: 'wrap home focus ecarch' },
-    pageHead('Rejected ECPAR Archive', 'Every ECPAR rejection and how fast it was resubmitted (1 day allowed), by year — for the KPI review. Closed years stay here.', 'ecpar',
+    pageHead('Rejected ECPAR Archive', 'The latest ECPAR rejection of each project and how fast it was resubmitted (1 day allowed), by year — for the KPI review. Closed years stay here.', 'ecpar',
       { crumb: h('span', {}, h('a', { href: '#/ecpar' }, 'Rejected ECPAR'), ' › Archive'), tools: [yearBtn, h('button', { class: 'hbtn glass', 'aria-label': 'Download as CSV', title: 'Download as CSV', onclick: csv }, icon('export', 18))] }),
     h('div', { class: 'dmetrics' }, metric('all', 'ecpar', 'Rejections', rows.length), metric('within', 'okcircle', 'Resubmitted within 1 day', within, 'green'), metric('over', 'info', 'Over 1 day', over, 'red'),
       metric('kpi', 'target', 'KPI', pct == null ? '—' : pct + '%', pct == null ? '' : pct >= 90 ? 'green' : 'red'), wait ? metric('waiting', 'date', 'Waiting', wait, 'blue') : null),

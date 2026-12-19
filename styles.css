@@ -3150,3 +3150,18 @@ body[data-duo="inner"][data-orient="portrait"]::before { content: none !importan
   #ccprint.budget .bcharges .items .grp td { background: transparent; }
 }
 @media print { #ccprint.budget table.meta tr.msh td { font-weight: 700; color: #1b1b1b; padding-top: 9pt !important; border: 0; font-size: 10pt; } }
+
+/* All Projects summary cards: one row of five at every width; phones use the short labels */
+.focus .pcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.focus .pcards .kb{flex-direction:column;align-items:flex-start;gap:6px;padding:10px;min-width:0;border-radius:14px}
+.focus .pcards .kb .kbi{width:28px;height:28px;flex:none}
+.focus .pcards .kb .kbi svg{width:16px;height:16px}
+.focus .pcards .kbt{min-width:0;display:flex;flex-direction:column;gap:2px;width:100%}
+.focus .pcards small{font-size:11px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.focus .pcards .kbv{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.focus .pcards .kbv b{font-size:18px;line-height:1.1}
+.focus .pcards .kch{display:none;font-size:11px;padding:1px 6px}
+.focus .pcards .lbl-s{display:none}
+@media (min-width:700px){ .focus .pcards .kch{display:inline} .focus .pcards small{font-size:12.5px} .focus .pcards .kbv b{font-size:22px} }
+@media (max-width:480px){ .focus .pcards small{white-space:normal;text-overflow:clip;font-size:10.5px;line-height:1.15} .focus .pcards .kb{padding:9px 7px} .focus .pcards .lbl-l{display:none} .focus .pcards .lbl-s{display:inline} }
+.eatable .eanc { display: block; margin-top: 2px; font-size: 11px; color: var(--ink3, #8a8a8e); }

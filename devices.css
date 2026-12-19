@@ -1383,8 +1383,8 @@ body.cl-dragging, body.cl-dragging *, #main .cl-lift, #main .cl-lift * { -webkit
 body #main .pbody h3.ph.wrapph{white-space:normal!important;min-width:0;flex:1 1 0;overflow-wrap:anywhere;line-height:1.25}
 body #main .pbody h3.ph.wrapph > svg{flex:none}
 
-/* ECPAR archive table: vertical column lines like the other tables (1px, 0.5px on high-resolution screens); not in the stacked narrow layout */
-@container vpage (min-width: 481px) {
+/* ECPAR archive table: vertical column lines like the other tables (1px, 0.5px on high-resolution screens); not in the stacked narrow layout (page under 761px) */
+@container focus (min-width: 761px) {
   #main .eatable .earow > span:not(:last-child) { border-right: 1px solid var(--rule); padding-right: 8px; }
 }
 @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {

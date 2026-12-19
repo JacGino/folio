@@ -166,6 +166,10 @@ export function ecparRejections(list, now = Date.now(), latestOnly = false) { //
     if (!pairs.length && ep && E.g(ep, 'rejected')) pairs.push({ rejected: startOfDay(parseDate(E.g(ep, 'rejected'))), reason: E.g(ep, 'reason', ''), resub: E.g(ep, 'resubmitted') ? startOfDay(parseDate(E.g(ep, 'resubmitted'))) : null });
     if (!pairs.length) { const d = DB.kpiDb(), pr = d && DB.propByName(d, 'ECPAR Rejected'), rj = pr ? parseDate(DB.value(f.row, pr, now)) : null;
       if (rj) pairs.push({ rejected: startOfDay(rj), reason: '', resub: null }); }
+    if (latestOnly && pairs.length) { // the latest rejection is paired with the latest resubmission date on or after it
+      const lp = pairs[pairs.length - 1], ds = evs.filter(x => x.ev === 'resubmitted' && x.d >= lp.rejected).map(x => x.d);
+      const er = ep && E.g(ep, 'resubmitted') ? startOfDay(parseDate(E.g(ep, 'resubmitted'))) : null; if (er && er >= lp.rejected) ds.push(er);
+      if (ds.length) lp.resub = ds.sort((a, b) => b - a)[0]; }
     pairs.forEach((p, i) => {
       if (latestOnly && i !== pairs.length - 1) return; // earlier rejections stay in the archive, not the KPI
       const days = p.resub ? dayCount(p.rejected, p.resub) : null, age = dayCount(p.rejected, t0);

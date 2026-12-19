@@ -208,11 +208,12 @@ export async function editRejectionFlow(rec, reasons) {
 /** search the projects table by customer, reference or address (the 🔍 button) */
 export function setProjectQuery(q) { pq = q; pshow = 50; }
 export const projectQuery = () => pq;
-export function setProjectFilter({ cat = '' } = {}) { pcat = cat; ptab = 'all'; pq = ''; pstat = ''; pdue = ''; pfil = []; }
+export function setProjectFilter({ cat = '' } = {}) { pcat = cat; ptab = 'all'; pq = ''; pstat = ''; pdue = ''; pfil = []; pcard = ''; }
 let pq = '', ptab = 'all', pcat = '', pstat = '', pdue = '', psort = 'due', pshow = 50, pcol = null, pfil = [], pyear = 'all';
 // the chosen sort (menu or column header) is kept on this device, so it stays after closing and reopening the app
 try { const v = JSON.parse(localStorage.getItem('folio-psort') || 'null'); if (v) { if (['due', 'name', 'assigned'].includes(v.psort)) psort = v.psort; if (v.pcol && v.pcol.id) pcol = v.pcol; if (v.pyear) pyear = v.pyear; } } catch (e) {}
 const keepSort = () => { try { localStorage.setItem('folio-psort', JSON.stringify({ psort, pcol, pyear })); } catch (e) {} };
+let pcard = ''; // summary card filter on All Projects: '', 'progress', 'overdue' or 'week'
 const sel = new Set();
 const PTABS = [['all', 'All Projects'], ['overdue', 'Overdue'], ['archived', 'Archived']]; // completed and rejected projects move to Archived on their own, so In Progress / Completed would only repeat All
 // Rejected projects go straight to the archive (their rejected ECX still shows on the Rejected ECX page)
@@ -258,6 +259,7 @@ export function projectsScreen() {
   const list = h('div', { class: 'hlist plist', role: 'table' }), foot = h('div', { class: 'pfoot' }), bulk = h('div');
   const draw = () => {
     let rows = all.filter(t => ptab === 'all' ? !t.archived : ptab === 'overdue' ? isOver(t) : bucket(t) === ptab);
+    if (ptab === 'all' && pcard) rows = rows.filter(pcard === 'progress' ? t => bucket(t) === 'progress' : pcard === 'overdue' ? isOver : t => t.dueDays != null && t.dueDays >= 0 && t.dueDays <= 7);
     if (pq) { const q = pq.toLowerCase(); rows = rows.filter(t => searchText(t).includes(q)); }
     if (pcat) rows = rows.filter(t => t.category.includes(pcat));
     if (pstat) rows = rows.filter(t => t.status === pstat);
@@ -313,6 +315,22 @@ export function projectsScreen() {
   const chips = [pyear !== 'all' && ['Year: ' + pyear, () => { pyear = 'all'; keepSort(); }], pcat && ['Category: ' + pcat, () => pcat = ''], pstat && ['Status: ' + pstat, () => pstat = ''], pdue && ['Due: ' + { overdue: 'Overdue', week: 'In 7 days', month: 'In 31 days', none: 'No date' }[pdue], () => pdue = ''],
     ...pfil.map(f => [C.filterText(dbr, f), () => pfil = pfil.filter(x => x !== f)]), pcol && ['Sorted by ' + C.label(dbr, pcol.id) + (pcol.dir === 'desc' ? ' ↓' : ' ↑'), () => { pcol = null; keepSort(); }]].filter(Boolean)
     .map(([l, clear]) => h('button', { class: 'hchip', onclick: () => { clear(); render(); } }, l, icon('close', 13)));
+  // summary cards (All Projects only): the three counts filter the list; the Archive card opens the Archived tab
+  const pctOf = v => counts.all ? Math.round(v / counts.all * 100) + '%' : null;
+  const due7 = all.filter(t => !t.archived && t.dueDays != null && t.dueDays >= 0 && t.dueDays <= 7).length;
+  const CARD_VAL = { progress: counts.progress, overdue: counts.overdue, week: due7 };
+  const cardBtn = (key, tone, ic, label, short, v) => { const on = pcard === key; return h('button', { type: 'button', class: 'kb kbbtn k-' + tone + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all' : 'Show ' + label.toLowerCase(),
+    onclick: () => { pcard = on ? '' : key; render(); } }, h('span', { class: 'kbi' }, icon(ic, 20)),
+    h('span', { class: 'kbt' }, h('small', {}, h('span', { class: 'lbl-l' }, label), h('span', { class: 'lbl-s' }, short)),
+      h('span', { class: 'kbv' }, h('b', {}, String(v)), pctOf(v) ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'orange' ? 'orange' : 'gray') }, pctOf(v)) : null))); };
+  const cardRow = [h('div', { class: 'focus' }, h('section', { class: 'pcards', 'aria-label': 'Summary' },
+    h('div', { class: 'kb k-gray' }, h('span', { class: 'kbi' }, icon('folder', 20)), h('span', { class: 'kbt' }, h('small', {}, h('span', { class: 'lbl-l' }, 'Total Projects'), h('span', { class: 'lbl-s' }, 'Total')), h('span', { class: 'kbv' }, h('b', {}, String(counts.all))))),
+    cardBtn('progress', 'blue', 'hourglass', 'In Progress', 'In prog.', counts.progress),
+    cardBtn('overdue', 'red', 'info', 'Overdue', 'Overdue', counts.overdue),
+    cardBtn('week', 'orange', 'date', 'Due in 7 days', 'Due 7d', due7),
+    h('button', { type: 'button', class: 'kb kbbtn kbarch k-violet', title: 'Open the archive', onclick: () => { ptab = 'archived'; pshow = 50; pcard = ''; sel.clear(); render(); } }, h('span', { class: 'kbi' }, icon('archive', 20)),
+      h('span', { class: 'kbt' }, h('small', {}, h('span', { class: 'lbl-l' }, 'Archived'), h('span', { class: 'lbl-s' }, 'Archive')), h('span', { class: 'kbv' }, h('b', {}, String(counts.archived)))))))];
+  if (ptab === 'all' && pcard) cardRow.push(h('p', { class: 'muted dmnote' }, `Showing ${CARD_VAL[pcard]} ${CARD_VAL[pcard] === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`));
   wrap.append(
     // same cover header as Board / Timeline / Reports (cover photo, menu ← →, bell, ⋯); tools in the row under it
     coverHead({ group: 'projects', cur: 'projects', crumb: 'Table', title: elabel('projects.title', 'Projects', 'span'), desc: elabel('projects.sub', 'Customers, projects, applications and tasks in one place.', 'span'), ic: 'folder', more: a => state.ctx.more(a),
@@ -324,9 +342,10 @@ export function projectsScreen() {
           ...years.map(y => ({ label: `${y}  (${every.filter(t => t.year === y).length})`, checked: String(pyear) === String(y), run: () => { pyear = String(y); keepSort(); render(); } }))]) }, pyear !== 'all' ? h('span', { class: 'ybadge' }, String(pyear)) : icon('cal', 18)),
         h('button', { class: 'hbtn glass', 'aria-label': 'Sort projects', onclick: e => menu(e.currentTarget, [['due', 'Due date'], ['name', 'Customer name'], ['assigned', 'Date assigned (newest)']].map(([k, l]) => ({ label: 'Sort by ' + l, checked: psort === k, run: () => { psort = k; pcol = null; keepSort(); render(); } }))) }, icon('sort', 18)),
         h('button', { class: 'hnew', onclick: () => newProjectSheet() }, icon('plus', 17), h('span', {}, 'New Project'))] }),
+    ...(ptab === 'all' ? cardRow : []),
     h('section', { class: 'hcard htable ptable' },
       h('div', { class: 'hbar' }, h('div', { class: 'htabs pchips', role: 'tablist' }, PTABS.map(([k, l]) => h('button', { class: 'htab' + (ptab === k ? ' on' : ''), role: 'tab', 'aria-selected': ptab === k ? 'true' : 'false',
-        onclick: () => { ptab = k; pshow = 50; sel.clear(); render(); } }, h('span', {}, l), h('span', { class: 'hcount' + (k === 'overdue' && counts.overdue ? ' red' : '') }, counts[k]))))),
+        onclick: () => { ptab = k; pshow = 50; pcard = ''; sel.clear(); render(); } }, h('span', {}, l), h('span', { class: 'hcount' + (k === 'overdue' && counts.overdue ? ' red' : '') }, counts[k]))))),
       chips.length ? h('div', { class: 'hchips' }, chips) : null, bulk, list, foot));
   draw();
   return wrap;

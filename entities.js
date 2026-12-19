@@ -407,6 +407,11 @@ export function ecparCycles(row) {
   if (ep) { const rj = parseDate(g(ep, 'rejected')), rs = parseDate(g(ep, 'resubmitted'));
     if (rj) { let c = out.find(c => +c.rejected === +startOfDay(rj)); if (!c) { c = { rejected: startOfDay(rj), resubmitted: null, reason: g(ep, 'correction', '') || g(ep, 'reason', ''), cat: g(ep, 'rcat', '') || '' }; out.push(c); out.sort((a, b) => a.rejected - b.rejected); }
       if (rs && !c.resubmitted && startOfDay(rs) >= c.rejected) c.resubmitted = startOfDay(rs); } }
+  // KPI: the latest rejection is paired with the latest resubmission date on or after it
+  const last = out[out.length - 1];
+  if (last) { const ds = evs.filter(e => e.ev === 'resubmitted').map(e => startOfDay(e.d));
+    if (ep && parseDate(g(ep, 'resubmitted'))) ds.push(startOfDay(parseDate(g(ep, 'resubmitted'))));
+    const lr = ds.filter(d => d >= last.rejected).sort((a, b) => b - a)[0]; if (lr) last.resubmitted = lr; }
   for (const c of out) c.days = c.resubmitted ? dateBetween(c.resubmitted, c.rejected, 'days') : null;
   return out;
 }
