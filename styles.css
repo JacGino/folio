@@ -1729,6 +1729,12 @@ button.vm { cursor: pointer; } button.vm.sel { box-shadow: 0 0 0 2px var(--brown
 .rjks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
 .rjk { display: flex; flex-direction: column; padding: 7px 10px; border-radius: 10px; background: var(--bg2); } .rjk b { font-size: calc(17px * var(--ts, 1)); font-weight: 650; font-variant-numeric: tabular-nums; } .rjk small { font-size: calc(11.5px * var(--ts, 1)); color: var(--ink2); }
 .rjk.good b { color: #2F7A45; } .rjk.bad b { color: #C2443A; }
+.rjbtn { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; border: 0; -webkit-tap-highlight-color: transparent; transition: box-shadow .15s; }
+.rjbtn:focus-visible { outline: 2px solid var(--ink2); outline-offset: 2px; }
+.rjbtn.on { box-shadow: 0 0 0 2px var(--ink2); }
+.kbbtn { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; -webkit-tap-highlight-color: transparent; transition: box-shadow .15s; }
+.kbbtn:focus-visible { outline: 2px solid var(--ink2); outline-offset: 2px; }
+.kbbtn.on { box-shadow: 0 0 0 2px var(--ink2), 0 1px 3px rgba(0,0,0,.08); }
 .rjtbl { display: flex; flex-direction: column; max-height: 340px; overflow: auto; }
 .rjr { display: grid; grid-template-columns: minmax(0, 1.6fr) 84px minmax(84px, 1fr) 64px 76px; gap: 8px; align-items: center; min-height: 42px; padding: 3px 4px; border-bottom: 0.5px solid var(--line); font-size: calc(13px * var(--ts, 1)); cursor: pointer; font-variant-numeric: tabular-nums; }
 .rjr.rhd { min-height: 30px; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink2); cursor: default; position: sticky; top: 0; background: var(--bg); }
@@ -2294,6 +2300,10 @@ html.kbup .gmodal-back { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 
 .dmetric > div { min-width: 0; display: flex; flex-direction: column; }
 .dmetric small { color: var(--ink3); font-size: calc(12px * var(--ts, 1)); line-height: 1.25; overflow-wrap: anywhere; }
 .dmetric b { font-size: calc(22px * var(--ts, 1)); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.dmbtn { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; -webkit-tap-highlight-color: transparent; transition: box-shadow .15s; }
+.dmbtn:focus-visible { outline: 2px solid var(--ink2); outline-offset: 2px; }
+.dmbtn.on { box-shadow: 0 0 0 2px var(--ink2), 0 1px 3px rgba(0,0,0,.08); }
+.dmnote { margin: 0 0 8px; font-size: calc(13px * var(--ts, 1)); }
 @container focus (max-width: 420px) { .dmetrics { grid-template-columns: 1fr 1fr; } }
 .cctotal dt small { display: block; color: var(--ink3); font-size: calc(11.5px * var(--ts, 1)); font-weight: 400; }
 /* NTK long text: extra items get a cost-group picker (LT / HT / Substation) */

@@ -154,7 +154,7 @@ export const iso = d => toISODate(d);
 // ---------- ECPAR rejection KPI: resubmit (retrigger) within 1 day of the rejection ----------
 export const ECPAR_REJ_TARGET = 1;
 /** one entry per rejection: paired with the first resubmission after it. Open rejections count as pending (late once past 1 day). */
-export function ecparRejections(list, now = Date.now()) {
+export function ecparRejections(list, now = Date.now(), latestOnly = false) { // latestOnly: the KPI counts each project's latest rejection only
   const t0 = startOfDay(new Date(now)), out = [];
   for (const f of list) {
     if (f.rep) continue;
@@ -167,6 +167,7 @@ export function ecparRejections(list, now = Date.now()) {
     if (!pairs.length) { const d = DB.kpiDb(), pr = d && DB.propByName(d, 'ECPAR Rejected'), rj = pr ? parseDate(DB.value(f.row, pr, now)) : null;
       if (rj) pairs.push({ rejected: startOfDay(rj), reason: '', resub: null }); }
     pairs.forEach((p, i) => {
+      if (latestOnly && i !== pairs.length - 1) return; // earlier rejections stay in the archive, not the KPI
       const days = p.resub ? dayCount(p.rejected, p.resub) : null, age = dayCount(p.rejected, t0);
       out.push({ f, ref, n: i + 1, rejected: p.rejected, resub: p.resub, reason: p.reason, days, within: days == null ? null : days <= ECPAR_REJ_TARGET, open: !p.resub, late: !p.resub && age > ECPAR_REJ_TARGET, age });
     });

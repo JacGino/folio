@@ -100,11 +100,13 @@ function ecxRecords(n) {
 // =====================================================================================
 // Page definitions
 // =====================================================================================
+// rejected within the last 7 days (the same rule the tabs and the summary cards use)
+const LAST7 = r => !!r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7;
 const PAGES = {
   // only what is due TODAY (overdue and coming-up items are not listed here)
   today: { title: 'Due Today', icon: 'date', desc: 'Projects and tasks due today that require your action.', records: n => byProject(dueRecords(n).filter(r => r.days === 0)), unit: 'Projects',
     tabs: [['all', 'All', null, () => true], ['survey', 'Site Survey', 'target', r => r.type === 'Site Survey'], ['rejected', 'Rejected Queue', 'xcircle', r => r.rejected]],
-    metrics: rs => [['date', 'Total Due Today', rs.length, null, 'blue'], ['target', 'Site Survey', rs.filter(r => r.type === 'Site Survey').length, 'green'], ['listcheck', 'Tasks', rs.reduce((a, r) => a + (r.tasks || []).length, 0), 'orange', null, 0], ['xcircle', 'Rejected Queue', rs.filter(r => r.rejected).length, 'red']],
+    metrics: rs => [['date', 'Total Due Today', rs.length, null, 'blue'], ['target', 'Site Survey', rs.filter(r => r.type === 'Site Survey').length, 'green', null, undefined, 'survey', r => r.type === 'Site Survey'], ['listcheck', 'Tasks', rs.reduce((a, r) => a + (r.tasks || []).length, 0), 'orange', null, 0, 'tasks', r => (r.tasks || []).length > 0], ['xcircle', 'Rejected Queue', rs.filter(r => r.rejected).length, 'red', null, undefined, 'rejected', r => !!r.rejected]],
     statuses: ['Pending', 'In Progress', 'On Hold'], search: r => [r.no, r.cust, ...(r.items || [r]).map(i => i.title), r.cats.join(' ')],
     dates: [['today', 'Due today', r => r.days === 0]],
     donut: { title: 'Due Today by Type', key: r => r.type, order: ['ECX', 'ECPAR', 'Site Survey', 'Report', 'Other'], colors: { ECX: '#3B82F6', ECPAR: '#E5484D', 'Site Survey': '#3FA45B', Report: '#A78BFA', Other: '#B4B2AD' } },
@@ -112,7 +114,7 @@ const PAGES = {
     cols: ['eCX & WBS No', 'Customer', 'Project Type', 'Priority', 'Due Date', 'Status'] },
   survey: { title: 'Pending Site Survey', icon: 'target', desc: 'Site survey requests that are pending action, scheduling or completion.', records: surveyRecords, unit: 'Surveys',
     tabs: [['all', 'All', null, () => true], ['to', 'To Schedule', 'date', r => r.status === 'To Schedule'], ['over', 'Overdue', 'info', r => r.status === 'Overdue']],
-    metrics: rs => [['target', 'Total Pending', rs.length, null], ['date', 'To Schedule', rs.filter(r => r.status === 'To Schedule').length, 'blue'], ['okcircle', 'Scheduled', rs.filter(r => r.status === 'Scheduled').length, 'green'], ['info', 'Overdue', rs.filter(r => r.status === 'Overdue').length, 'red']],
+    metrics: rs => [['target', 'Total Pending', rs.length, null], ['date', 'To Schedule', rs.filter(r => r.status === 'To Schedule').length, 'blue', null, undefined, 'to', r => r.status === 'To Schedule'], ['okcircle', 'Scheduled', rs.filter(r => r.status === 'Scheduled').length, 'green', null, undefined, 'scheduled', r => r.status === 'Scheduled'], ['info', 'Overdue', rs.filter(r => r.status === 'Overdue').length, 'red', null, undefined, 'overdue', r => r.status === 'Overdue']],
     statuses: ['To Schedule', 'Scheduled', 'Overdue'], search: r => [r.no, r.cust, r.title, r.address, r.cats.join(' ')],
     dates: [['overdue', 'Past due date', r => r.days != null && r.days < 0], ['week', 'Survey in 7 days', r => r.sdays != null && r.sdays >= 0 && r.sdays <= 7], ['none', 'No survey date', r => !r.scheduled]],
     donut: { title: 'Site Survey by Status', key: r => r.status, order: ['To Schedule', 'Scheduled', 'Overdue'], colors: { 'To Schedule': '#3B82F6', Scheduled: '#3FA45B', Overdue: '#E5484D' } },
@@ -120,14 +122,14 @@ const PAGES = {
     cols: ['eCX & WBS No', 'Customer', 'Category', 'Priority', 'Site Survey Date', 'Status'] },
   ecpar: { title: 'Rejected ECPAR', icon: 'ecpar', desc: 'ECPAR submissions that were rejected and require review, revision or resubmission.', records: ecparRecords, unit: 'ECPAR',
     tabs: [['all', 'All', null, () => true], ['over', 'Overdue', 'info', r => r.days != null && r.days < 0]],
-    metrics: rs => [['ecpar', 'Total Rejected ECPAR', rs.length, null], ['today', 'Due Today', rs.filter(r => r.days === 0).length, 'orange'], ['info', 'Overdue', rs.filter(r => r.days != null && r.days < 0).length, 'red'], ['redo', 'Rejected in the last 7 days', rs.filter(r => r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7).length, null]],
+    metrics: rs => [['ecpar', 'Total Rejected ECPAR', rs.length, null], ['today', 'Due Today', rs.filter(r => r.days === 0).length, 'orange', null, undefined, 'today', r => r.days === 0], ['info', 'Overdue', rs.filter(r => r.days != null && r.days < 0).length, 'red', null, undefined, 'overdue', r => r.days != null && r.days < 0], ['redo', 'Rejected in the last 7 days', rs.filter(LAST7).length, null, undefined, 'week', LAST7]],
     statuses: E.ECPAR_ACTIVE, search: r => [r.ref, r.pref, r.cust, r.reason, r.correction, r.cats.join(' ')],
     dates: [['overdue', 'Overdue', r => r.days < 0], ['today', 'Due today', r => r.days === 0], ['week', 'Rejected in the last 7 days', r => r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7]],
     donut: { title: 'Rejected ECPAR by Status', key: r => r.status, order: E.ECPAR_ACTIVE, colors: { 'Pending Revision': '#3B82F6' } },
     cols: ['ECPAR No.', 'Customer', 'Project / Category', 'Rejection Details', 'Rejected Date', 'Due Date', 'Status'] },
   ecx: { title: 'Rejected ECX', icon: 'filex', desc: 'ECX applications that were rejected and require review or follow-up action.', records: ecxRecords, unit: 'ECX',
     tabs: [['all', 'All', null, () => true], ['week', 'This week', 'date', r => r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7], ['older', 'Older', 'hourglass', r => !(r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7)]],
-    metrics: rs => { const wk = rs.filter(r => r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7).length, nc = rs.filter(r => !r.rcat).length; return [['filex', 'Total Rejected ECX', rs.length, null, null, rs.length], ['date', 'Rejected this week', wk, 'orange', null, rs.length], ['hourglass', 'Older than 7 days', rs.length - wk, null, null, rs.length], ['info', 'No reason category', nc, null, null, rs.length]]; },
+    metrics: rs => { const wk = rs.filter(r => r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7).length, nc = rs.filter(r => !r.rcat).length; return [['filex', 'Total Rejected ECX', rs.length, null, null, rs.length], ['date', 'Rejected this week', wk, 'orange', null, rs.length, 'week', LAST7], ['hourglass', 'Older than 7 days', rs.length - wk, null, null, rs.length, 'older', r => !LAST7(r)], ['info', 'No reason category', nc, null, null, rs.length, 'norcat', r => !r.rcat]]; },
     statuses: ['Rejected'], search: r => [r.no, r.appid, r.cust, r.reason, r.correction, r.cats.join(' ')],
     dates: [['week', 'Rejected in the last 7 days', r => r.rejected && (startOfDay(new Date(NOW())) - parseDate(r.rejected)) / 864e5 <= 7]],
     donut: { title: 'Rejected ECX by Reason', key: r => r.rcat || 'Not categorised', order: [...E.ECX_REASONS, 'Not categorised'], colors: { 'Incomplete documents': '#E5484D', 'Drawing not compliant': '#E5A50A', 'Additional information required': '#F5C451', 'Revised documents required': '#A78BFA', Other: '#3B82F6', 'Not categorised': '#B4B2AD' } },
@@ -155,10 +157,11 @@ export function focusScreen(kind) {
   const sorters = { due: (a, b) => (a.days ?? 99999) - (b.days ?? 99999), cust: (a, b) => a.cust.localeCompare(b.cust), pri: (a, b) => ({ High: 0, Medium: 1, Low: 2 }[a.priority] ?? 3) - ({ High: 0, Medium: 1, Low: 2 }[b.priority] ?? 3),
     rejected: (a, b) => String(b.rejected || '').localeCompare(String(a.rejected || '')), sched: (a, b) => String(a.scheduled || '9').localeCompare(String(b.scheduled || '9')) };
   const byCol = S.col && C.comparer(DB.kpiDb(), S.col, r => r.row, n);
-  const rows = base.filter(tab[3]).sort((a, b) => byCol?.(a, b) || sorters[S.sort]?.(a, b) || sorters.due(a, b) || a.cust.localeCompare(b.cust));
+  const cardF = (def.metrics(base).find(m => m[6] && m[6] === S.card) || [])[7]; // the selected summary card's filter, if any
+  const rows = base.filter(tab[3]).filter(cardF || (() => true)).sort((a, b) => byCol?.(a, b) || sorters[S.sort]?.(a, b) || sorters.due(a, b) || a.cust.localeCompare(b.cust));
   for (const id of [...S.sel]) if (!rows.some(r => r.id === id)) S.sel.delete(id);
   if (kind === 'ecpar' && Inbox.unmatchedEmails().length) wrap.append(unmatchedCard());
-  wrap.append(metricsBar(def, base),
+  wrap.append(metricsBar(def, base, S), cardF ? h('p', { class: 'muted dmnote' }, `Showing ${rows.length} ${rows.length === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`) : null,
     h('div', { class: 'fgrid full' }, tableCard(kind, def, S, base, rows, n))); // the charts were removed (the 4 numbers above already give the counts)
   return wrap;
 }
@@ -178,12 +181,16 @@ function header(kind, def) {
 }
 
 // ---------- 4 metrics ----------
-function metricsBar(def, base) {
+// a card with a filter (the 7th item) is a button: tap it to list the projects behind the number; tap again to show all
+function metricsBar(def, base, S) {
   const ms = def.metrics(base);
-  return h('section', { class: 'kbar5 fmetrics', 'aria-label': 'Summary' }, ms.map(([ic, label, v, tone, _x, of], i) => {
-    const total = of ?? ms[0][2], pct = i && total ? Math.round(v / total * 100) + '%' : null;
-    return h('div', { class: 'kb k-' + (tone || 'base') }, h('span', { class: 'kbi' }, icon(ic, 20)),
-      h('span', { class: 'kbt' }, h('small', {}, label), h('span', { class: 'kbv' }, h('b', {}, String(v)), pct ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'green' ? 'green' : tone === 'orange' ? 'orange' : 'gray') }, pct) : null)));
+  return h('section', { class: 'kbar5 fmetrics', 'aria-label': 'Summary' }, ms.map(([ic, label, v, tone, _x, of, key, pred], i) => {
+    const total = of ?? ms[0][2], pct = i && total ? Math.round(v / total * 100) + '%' : null, on = !!pred && S.card === key;
+    const body = [h('span', { class: 'kbi' }, icon(ic, 20)),
+      h('span', { class: 'kbt' }, h('small', {}, label), h('span', { class: 'kbv' }, h('b', {}, String(v)), pct ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'green' ? 'green' : tone === 'orange' ? 'orange' : 'gray') }, pct) : null))];
+    if (!pred) return h('div', { class: 'kb k-' + (tone || 'base') }, ...body);
+    return h('button', { type: 'button', class: 'kb kbbtn k-' + (tone || 'base') + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all' : 'Show ' + label.toLowerCase(),
+      onclick: () => { S.card = on ? null : key; S.show = 60; render(); } }, ...body);
   }));
 }
 
@@ -238,7 +245,7 @@ function refreshInPlace(kind, search) {
   const slot = wrap.querySelector('.fsearch .tbox'); if (slot && slot !== search) { const x = slot.nextSibling && slot.nextSibling.classList && slot.nextSibling.classList.contains('tclear') ? slot.nextSibling : null; slot.replaceWith(search); if (x) x.remove(); }
   search._placeClear && search._placeClear();
 }
-const clearFilters = S => { Object.assign(S, { q: '', cat: '', pri: '', status: '', date: '', tab: 'all', pf: [], col: null }); render(); };
+const clearFilters = S => { Object.assign(S, { q: '', cat: '', pri: '', status: '', date: '', tab: 'all', pf: [], col: null, card: null }); render(); };
 const sortOptions = kind => [['due', 'Due date'], ['cust', 'Customer'], ['pri', 'Priority'], ...(kind === 'survey' ? [['sched', 'Survey date']] : []), ...(kind === 'ecpar' || kind === 'ecx' ? [['rejected', 'Rejected date (newest)']] : [])];
 function bulkBar(kind, S, rows, n) {
   const chosen = rows.filter(r => S.sel.has(r.id));
@@ -425,7 +432,7 @@ export function focusCounts(n) {
 }
 
 // ---------------- Rejected ECPAR archive: every ECPAR rejection, by year, for the KPI review ----------------
-let EA = { year: null };
+let EA = { year: null, tile: 'all' }; // tile: which KPI card is selected (not remembered between visits)
 try { const v = JSON.parse(localStorage.getItem('folio-ecpar-year') || 'null'); if (v) EA.year = v; } catch (e) {}
 /** all ECPAR rejections of the tracker and of the year archives (a closed year's projects keep their history here) */
 export function ecparArchiveRows() {
@@ -455,21 +462,26 @@ export function ecparArchiveScreen() {
   const pct = within + over ? Math.round(within / (within + over) * 100) : null;
   const yearBtn = h('button', { class: 'hbtn glass yearbtn on', 'aria-label': 'Year', onclick: e => menu(e.currentTarget, [{ label: 'All years', checked: EA.year === 'all', run: () => { EA.year = 'all'; keep(); render(); } },
     ...years.map(y => ({ label: `${y}  (${all.filter(r => r.year === y).length})`, checked: String(EA.year) === String(y), run: () => { EA.year = String(y); keep(); render(); } }))]) }, h('span', { class: 'ybadge' }, EA.year === 'all' ? 'All' : String(EA.year)));
-  const metric = (ic, label, v, tone) => h('div', { class: 'hcard dmetric' }, h('span', { class: 'dmi ' + (tone || '') }, icon(ic, 18)), h('div', {}, h('small', {}, label), h('b', {}, String(v))));
+  // each tile is a button: tap it to list the projects behind the number; tap it again (or Rejections) to show all
+  const TILE = { all: ['all rejections', rows], within: ['resubmitted within 1 day', rows.filter(r => r.state === 'Within KPI')], over: ['over 1 day', rows.filter(r => r.state === 'Over KPI')],
+    kpi: ['with a KPI result', rows.filter(r => r.state !== 'Waiting')], waiting: ['waiting for resubmission', rows.filter(r => r.state === 'Waiting')] };
+  const tile = TILE[EA.tile] ? EA.tile : 'all', shown = TILE[tile][1];
+  const metric = (key, ic, label, v, tone) => h('button', { type: 'button', class: 'hcard dmetric dmbtn' + (tile === key ? ' on' : ''), 'aria-pressed': String(tile === key), title: 'Show ' + TILE[key][0],
+    onclick: () => { EA.tile = tile === key && key !== 'all' ? 'all' : key; render(); } }, h('span', { class: 'dmi ' + (tone || '') }, icon(ic, 18)), h('div', {}, h('small', {}, label), h('b', {}, String(v))));
   const table = h('div', { class: 'hlist eatable', role: 'table' },
     h('div', { class: 'earow eahd', role: 'row' }, ...['ECPAR No', 'Customer', 'Rejected', 'Resubmitted', 'Days', 'Reason'].map(t => h('span', { role: 'columnheader' }, t))),
-    ...(rows.length ? rows.map(r => h('div', { class: 'earow', role: 'row', tabindex: '0', onclick: () => go('#/project/' + r.row.id + '/ecpar'), onkeydown: e => { if (e.key === 'Enter') go('#/project/' + r.row.id + '/ecpar'); } },
+    ...(shown.length ? shown.map(r => h('div', { class: 'earow', role: 'row', tabindex: '0', onclick: () => go('#/project/' + r.row.id + '/ecpar'), onkeydown: e => { if (e.key === 'Enter') go('#/project/' + r.row.id + '/ecpar'); } },
       h('span', { class: 'mono' }, r.no || '—', h('small', {}, [r.ref, r.of > 1 ? `rejection ${r.n} of ${r.of}` : '', r.where].filter(Boolean).join(' · '))),
       h('span', {}, r.cust), h('span', {}, fmt(r.rejected)), h('span', {}, fmt(r.resubmitted)),
       h('span', {}, h('span', { class: 'dl amdone ' + (r.state === 'Within KPI' ? 'ok' : r.state === 'Over KPI' ? 'late' : '') }, r.days == null ? 'Waiting' : `${r.days} ${r.days === 1 ? 'day' : 'days'}`)),
       h('span', { class: 'eareason' }, [r.cat, r.reason].filter(Boolean).join(' — ') || '—')))
-      : [h('p', { class: 'hempty' }, EA.year === 'all' ? 'No ECPAR rejections yet.' : `No ECPAR rejections in ${EA.year}.`)]));
+      : [h('p', { class: 'hempty' }, tile !== 'all' ? `No projects ${TILE[tile][0]} in this view.` : EA.year === 'all' ? 'No ECPAR rejections yet.' : `No ECPAR rejections in ${EA.year}.`)]));
   return h('div', { class: 'wrap home focus ecarch' },
     pageHead('Rejected ECPAR Archive', 'Every ECPAR rejection and how fast it was resubmitted (1 day allowed), by year — for the KPI review. Closed years stay here.', 'ecpar',
       { crumb: h('span', {}, h('a', { href: '#/ecpar' }, 'Rejected ECPAR'), ' › Archive'), tools: [yearBtn, h('button', { class: 'hbtn glass', 'aria-label': 'Download as CSV', title: 'Download as CSV', onclick: csv }, icon('export', 18))] }),
-    h('div', { class: 'dmetrics' }, metric('ecpar', 'Rejections', rows.length), metric('okcircle', 'Resubmitted within 1 day', within, 'green'), metric('info', 'Over 1 day', over, 'red'),
-      metric('target', 'KPI', pct == null ? '—' : pct + '%', pct == null ? '' : pct >= 90 ? 'green' : 'red'), wait ? metric('date', 'Waiting', wait, 'blue') : null),
-    h('section', { class: 'hcard htable' }, table));
+    h('div', { class: 'dmetrics' }, metric('all', 'ecpar', 'Rejections', rows.length), metric('within', 'okcircle', 'Resubmitted within 1 day', within, 'green'), metric('over', 'info', 'Over 1 day', over, 'red'),
+      metric('kpi', 'target', 'KPI', pct == null ? '—' : pct + '%', pct == null ? '' : pct >= 90 ? 'green' : 'red'), wait ? metric('waiting', 'date', 'Waiting', wait, 'blue') : null),
+    h('section', { class: 'hcard htable' }, tile !== 'all' ? h('p', { class: 'muted dmnote' }, `Showing ${shown.length} ${shown.length === 1 ? 'project' : 'projects'}: ${TILE[tile][0]}. Tap the card again to show all.`) : null, table));
 }
 
 // ---------- ECPAR rejection emails (from the iPhone shortcut, or pasted) ----------

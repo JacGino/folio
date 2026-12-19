@@ -486,13 +486,19 @@ export function kpiScreen() {
   return wrap;
 }
 // ECPAR Rejected KPI: Date Rejected → Date Resubmitted (retrigger), target 1 day
+const RJ = { tile: 'all' }; // which summary cell is selected (not remembered between visits)
+const RJ_FILTER = { all: () => true, resub: r => r.days != null, within: r => r.within === true, open: r => r.open, late: r => r.late };
 function ecparRejPanel(base, from, to, n) {
-  const all = K.ecparRejections(base, n), inM = all.filter(r => r.rejected >= from && r.rejected <= to), s = K.rejSummary(inM);
+  const all = K.ecparRejections(base, n, true), inM = all.filter(r => r.rejected >= from && r.rejected <= to), s = K.rejSummary(inM);
   const unit = K.kpiRules().days === 'working' ? 'working days' : 'days';
-  const cell = (v, l, cls = '') => h('div', { class: 'rjk ' + cls }, h('b', {}, v), h('small', {}, l));
+  const tile = RJ_FILTER[RJ.tile] ? RJ.tile : 'all', shown = inM.filter(RJ_FILTER[tile]);
+  // a cell with a key is a button: tap it to list the projects behind the number; tap again (or Rejections) to show all
+  const cell = (v, l, cls = '', key = null) => { if (!key) return h('div', { class: 'rjk ' + cls }, h('b', {}, v), h('small', {}, l));
+    const on = tile === key; return h('button', { type: 'button', class: 'rjk rjbtn ' + cls + (on ? ' on' : ''), 'aria-pressed': String(on), title: 'Show ' + l.toLowerCase(),
+      onclick: () => { RJ.tile = on && key !== 'all' ? 'all' : key; render(); } }, h('b', {}, v), h('small', {}, l)); };
   const trend = Array.from({ length: 7 }, (_, i) => { const f = new Date(to.getFullYear(), to.getMonth() - 6 + i, 1), t = new Date(f.getFullYear(), f.getMonth() + 1, 0), x = K.rejSummary(all.filter(r => r.rejected >= f && r.rejected <= t));
     return { label: formatDate(f, 'MMM'), v: x.pct, tip: `${formatDate(f, 'MMMM YYYY')}: ${x.pct == null ? 'no resubmitted rejections' : x.pct + '% resubmitted within 1 day (' + x.within + ' of ' + x.resubmitted + ')'}${x.open ? ' · ' + x.open + ' waiting' : ''}` }; });
-  const rows = inM.map(r => h('div', { class: 'rjr', role: 'row', tabindex: '0', onclick: () => go('#/project/' + r.f.id + '/ecpar') },
+  const rows = shown.map(r => h('div', { class: 'rjr', role: 'row', tabindex: '0', onclick: () => go('#/project/' + r.f.id + '/ecpar') },
     h('span', {}, h('b', {}, r.f.title), h('small', {}, [r.f.ref, r.ref && !String(r.f.ref || '').includes(r.ref) ? r.ref : '', r.n > 1 ? 'rejection ' + r.n : ''].filter(Boolean).join(' · ') || '—')),
     h('span', {}, dm(r.rejected)), h('span', {}, r.resub ? dm(r.resub) : h('span', { class: r.late ? 'late' : 'muted' }, r.late ? `Not yet · ${r.age} ${unit}` : 'Waiting')),
     h('span', { class: r.within === false ? 'late' : '' }, r.days == null ? '—' : days(r.days)),
@@ -500,9 +506,10 @@ function ecparRejPanel(base, from, to, n) {
   return h('section', { class: 'hcard vpanel rjpanel' },
     h('div', { class: 'chead' }, icon('ecpar', 18), h('h2', {}, 'ECPAR Rejected — Resubmit within 1 day'), h('small', { class: 'muted vunit' }, `Date Rejected → Date Resubmitted · ${unit}`)),
     h('div', { class: 'rjgrid' },
-      h('div', {}, h('div', { class: 'rjks' }, cell(String(s.total), 'Rejections'), cell(String(s.resubmitted), 'Resubmitted'), cell(pctTxt(s.pct), 'Within 1 day', s.pct == null ? '' : s.pct >= 100 ? 'good' : 'bad'),
-        cell(s.avg == null ? '—' : days(s.avg), 'Avg. to resubmit'), cell(String(s.open), 'Waiting'), cell(String(s.late), 'Late (> 1 day)', s.late ? 'bad' : '')),
+      h('div', {}, h('div', { class: 'rjks' }, cell(String(s.total), 'Rejections', '', 'all'), cell(String(s.resubmitted), 'Resubmitted', '', 'resub'), cell(pctTxt(s.pct), 'Within 1 day', s.pct == null ? '' : s.pct >= 100 ? 'good' : 'bad', 'within'),
+        cell(s.avg == null ? '—' : days(s.avg), 'Avg. to resubmit'), cell(String(s.open), 'Waiting', '', 'open'), cell(String(s.late), 'Late (> 1 day)', s.late ? 'bad' : '', 'late')),
+        tile !== 'all' ? h('p', { class: 'muted dmnote' }, `Showing ${shown.length} ${shown.length === 1 ? 'rejection' : 'rejections'} for the selected figure. Tap it again to show all.`) : null,
         barChart(trend, { label: 'Monthly percentage of ECPAR rejections resubmitted within 1 day, target 100%', color: 'var(--vviolet)' })),
       h('div', { class: 'rjtbl', role: 'table' }, h('div', { class: 'rjr rhd', role: 'row' }, ['Project', 'Rejected', 'Resubmitted', 'Days', 'Within 1 day'].map(x => h('span', {}, x))), ...rows,
-        rows.length ? null : h('p', { class: 'hempty' }, 'No ECPAR was rejected in ' + formatDate(from, 'MMMM YYYY') + '.'))));
+        rows.length ? null : h('p', { class: 'hempty' }, tile !== 'all' ? 'No rejections match this figure in ' + formatDate(from, 'MMMM YYYY') + '.' : 'No ECPAR was rejected in ' + formatDate(from, 'MMMM YYYY') + '.'))));
 }

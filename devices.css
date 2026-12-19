@@ -613,7 +613,7 @@ body:is([data-device="duo"],[data-device="pad"])[data-layout="rail"]:not(#z):not
 /* ---------- PC: the floating layout plus a sidebar that stays open beside the page ---------- */
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) { --pc-side: 260px; }
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #side{transform:none!important;width:var(--pc-side)!important;left:var(--side-gap, 8px)!important;top:var(--side-gap, 8px)!important;bottom:var(--side-gap, 8px)!important;z-index:40!important;border-radius:24px!important;background:#fff!important;border:1px solid rgba(0,0,0,.10)!important;box-shadow:0 6px 20px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #app{margin-left:calc(var(--pc-side) + 2 * var(--side-gap, 8px))!important;width:calc(100vw - var(--pc-side) - 3 * var(--side-gap, 8px) - var(--fr, 22px) - 62px)!important;max-width:none!important}
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #app{margin-left:calc(var(--pc-side) + 2 * var(--side-gap, 8px))!important;width:calc(100vw - var(--pc-side) - 3 * var(--side-gap, 8px))!important;max-width:none!important}
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap{max-width:1280px!important;margin-left:auto!important;margin-right:auto!important;padding-left:24px!important;padding-right:24px!important;box-sizing:border-box}
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #fnav .pill:has([aria-label="Menu"]){display:none!important}
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #scrim{display:none!important}
@@ -774,7 +774,7 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 .ibtn > .ibl { left: 0 !important; top: 0 !important; }
 body:not(#z) .ibtn > .ibl { display: none !important; } /* the button's name is its aria-label; the word stays in the page text only */
 /* computer: the gap from the menu bar to the white cards is the same as the gap between cards (12px) */
-body[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap { padding-left: 12px !important; margin-left: 0 !important; }
+body[data-layout="wide"]:not(.side-closed):not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap { padding-left: 12px !important; padding-right: 12px !important; margin-left: 0 !important; }
 /* the floating capsule (☰ ⋯ + and the page's own ⋯ / ☰ that join it) keeps its original see-through glass: no white circle, no outline lines.
    (the white round-button style above is for buttons on the page only) */
 body[data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k) :is(.pdnav .pdnav-a .hbtn, .pdnav .pdnav-a .pdpill > *, #main .hbtn[aria-label="More options"], #main :is(.vtools, .ftools) :is([aria-label="Filter projects"], [aria-label="Properties"], [aria-label="Sort projects"], [aria-label="Year"], [aria-label="Filters and sorting"]), #main .chead .dfilter) { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -1382,3 +1382,20 @@ body.cl-dragging, body.cl-dragging *, #main .cl-lift, #main .cl-lift * { -webkit
 /* long card titles wrap inside their card (NEM GCPV Installation Technical Information); beats the nowrap rule for .pbody h3.ph on every device */
 body #main .pbody h3.ph.wrapph{white-space:normal!important;min-width:0;flex:1 1 0;overflow-wrap:anywhere;line-height:1.25}
 body #main .pbody h3.ph.wrapph > svg{flex:none}
+
+/* ECPAR archive table: vertical column lines like the other tables (1px, 0.5px on high-resolution screens); not in the stacked narrow layout */
+@container vpage (min-width: 481px) {
+  #main .eatable .earow > span:not(:last-child) { border-right: 1px solid var(--rule); padding-right: 8px; }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  #main .eatable .earow > span:not(:last-child) { border-right-width: 0.5px; }
+}
+/* selected summary cards: the device rules above force border / box-shadow on every card, so the selected state uses an outline (they do not touch it) */
+body:not(#z) #main .kbbtn.on, body:not(#z) #main .dmbtn.on { outline: 2px solid var(--ink2) !important; outline-offset: 2px; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .kb.kbarch:not(#a):not(#b) { border: 0 !important; background: #F5F5F7 !important; }
+
+/* desktop rail layout (Mac mini / laptop): one gap of 8px everywhere - sidebar to window edge, sidebar to content, content to the right edge, and between cards (sideways and downwards). Phones and tablets are not changed. */
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap.home { padding-left: 0 !important; padding-right: 0 !important; }
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main :is(.fgrid, .vgrid2, .pdgrid, .kbar5, .fmetrics, .dmetrics, .kstrip) { gap: 8px !important; }
+body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main :is(.kbar5, .fmetrics, .dmetrics) { margin-top: 0 !important; margin-bottom: 8px !important; }

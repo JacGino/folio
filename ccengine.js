@@ -146,12 +146,12 @@ function chargeableOne(inp) {
     const mal = upgradeMin(inp, p);
     if (mal != null) {
       if (applied == null) { out.errors.push('Applied Load (kVA) for supply upgrading'); return out; }
-      // your rule: upgrading to three phase with an applied load below 10 kVA is charged from 10 kVA; otherwise Applied Load − Minimum Assigned Load
-      const to3 = inp.phase === 3 && applied < 10, base = to3 ? 10 : applied;
+      // your rule: an upgrade with an applied load below 10 kVA is charged from 10 kVA; otherwise Applied Load − Minimum Assigned Load
+      const to3 = applied < 10, base = to3 ? 10 : applied; // below 10 kVA on an upgrade: charge from 10 kVA, whatever the phase
       const per = r2(Math.max(0, base - mal));
       out.perUnit = per; out.total = r2(per * units); out.gross = r2(base * units); out.minus = r2(mal * units); // for the Long Text line
-      out.basis = `Supply upgrading: ${to3 ? '10 kVA (three phase, Applied Load below 10 kVA)' : 'Applied Load ' + applied + ' kVA'} − Minimum Assigned Load ${mal} kVA = ${per} kVA` + (units > 1 ? ` × ${units} units` : '');
-      out.ref = to3 ? 'Table 5.1; Section 5.2.3; your rule (10 kVA for three phase)' : 'Table 5.1; Section 5.2.3; your rule';
+      out.basis = `Supply upgrading: ${to3 ? '10 kVA (Applied Load below 10 kVA)' : 'Applied Load ' + applied + ' kVA'} − Minimum Assigned Load ${mal} kVA = ${per} kVA` + (units > 1 ? ` × ${units} units` : '');
+      out.ref = to3 ? 'Table 5.1; Section 5.2.3; your rule (10 kVA below 10 kVA applied)' : 'Table 5.1; Section 5.2.3; your rule';
       if (per === 0) out.warnings.push('Applied Load is not more than the Minimum Assigned Load: no extra capacity to charge for the upgrade.');
       return out;
     }
