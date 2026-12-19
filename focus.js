@@ -153,6 +153,7 @@ export function focusScreen(kind) {
   const q = S.q.trim().toLowerCase(), dateF = def.dates.find(d => d[0] === S.date);
   const base = all.filter(r => (!q || [...def.search(r), r.row ? E.custAddress(r.row) : ''].filter(Boolean).join(' ').toLowerCase().includes(q)) && (!S.cat || r.cats.includes(S.cat)) && (!S.pri || (r.priority || 'Not set') === S.pri)
     && (!S.status || r.status === S.status) && (!dateF || dateF[2](r)) && (!S.pf.length || S.pf.every(f => r.row && C.matches(DB.kpiDb(), r.row, f, n))));
+  S.tab = 'all'; // the tab chips were removed: the cards filter the list now
   const tab = def.tabs.find(t => t[0] === S.tab) || def.tabs[0];
   const sorters = { due: (a, b) => (a.days ?? 99999) - (b.days ?? 99999), cust: (a, b) => a.cust.localeCompare(b.cust), pri: (a, b) => ({ High: 0, Medium: 1, Low: 2 }[a.priority] ?? 3) - ({ High: 0, Medium: 1, Low: 2 }[b.priority] ?? 3),
     rejected: (a, b) => String(b.rejected || '').localeCompare(String(a.rejected || '')), sched: (a, b) => String(a.scheduled || '9').localeCompare(String(b.scheduled || '9')) };
@@ -166,7 +167,8 @@ export function focusScreen(kind) {
   return wrap;
 }
 function pageMenu(a, kind) {
-  moreMenu(a, { extra: [...(kind === 'ecpar' ? [{ label: 'Paste rejection email', icon: 'mail', run: () => pasteEmailFlow() }] : []),{ label: 'Card view (classic list)', icon: 'list', run: () => go('#/list/' + kind) }, { label: 'Open Planning KPI Tracker', icon: 'table', run: () => go('#/tracker') }] });
+  const dbr = DB.kpiDb(), props = dbr ? [{ label: 'Properties', icon: 'sliders', run: () => { const lay = layout(kind, dbr), def = PAGES[kind]; C.visibilitySheet(dbr, { page: kind, pageTitle: def.title, pageCols: [...lay.allLead, ...lay.allTail], skip: lay.skip, scope: 'focus:' + kind, scopeName: def.title }); } }] : [];
+  moreMenu(a, { extra: [...props, ...(kind === 'ecpar' ? [{ label: 'Paste rejection email', icon: 'mail', run: () => pasteEmailFlow() }] : []),{ label: 'Card view (classic list)', icon: 'list', run: () => go('#/list/' + kind) }, { label: 'Open Planning KPI Tracker', icon: 'table', run: () => go('#/tracker') }] });
 }
 
 // ---------- header with the cover banner ----------
@@ -184,22 +186,24 @@ function header(kind, def) {
 // a card with a filter (the 7th item) is a button: tap it to list the projects behind the number; tap again to show all
 function metricsBar(def, base, S) {
   const ms = def.metrics(base);
-  return h('section', { class: 'kbar5 fmetrics', 'aria-label': 'Summary' }, ms.map(([ic, label, v, tone, _x, of, key, pred], i) => {
+  // Rejected ECPAR: the Archive is a card at the end of the row (the same as the Archived card on Projects)
+  const arch = def === PAGES.ecpar ? h('button', { type: 'button', class: 'kb kbbtn kbarch k-violet', title: 'Open the Rejected ECPAR Archive', onclick: () => go('#/ecpar-archive') },
+    h('span', { class: 'kbi' }, icon('archive', 20)), h('span', { class: 'kbt' }, h('small', {}, 'Archived'), h('span', { class: 'kbv' }, h('b', {}, String(ecparArchiveRows().filter(r => r.n === r.of && !r.ecx).length))))) : null;
+  return h('section', { class: 'kbar5 fmetrics' + (arch ? ' fm5' : ''), 'aria-label': 'Summary' }, ...ms.map(([ic, label, v, tone, _x, of, key, pred], i) => {
     const total = of ?? ms[0][2], pct = i && total ? Math.round(v / total * 100) + '%' : null, on = !!pred && S.card === key;
     const body = [h('span', { class: 'kbi' }, icon(ic, 20)),
       h('span', { class: 'kbt' }, h('small', {}, label), h('span', { class: 'kbv' }, h('b', {}, String(v)), pct ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'green' ? 'green' : tone === 'orange' ? 'orange' : 'gray') }, pct) : null))];
     if (!pred) return h('div', { class: 'kb k-' + (tone || 'base') }, ...body);
     return h('button', { type: 'button', class: 'kb kbbtn k-' + (tone || 'base') + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all' : 'Show ' + label.toLowerCase(),
       onclick: () => { S.card = on ? null : key; S.show = 60; render(); } }, ...body);
-  }));
+  }), ...(arch ? [arch] : []));
 }
 
 // ---------- records table ----------
 function tableCard(kind, def, S, base, rows, n) {
   const list = h('div', { class: 'flist', role: 'table', 'aria-label': def.title });
   const tabEls = def.tabs.map(([k, l, ic, f]) => h('button', { class: 'dchip' + (S.tab === k ? ' on' : ''), 'aria-pressed': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; S.show = 60; render(); } }, ic ? icon(ic, 14) : null, l, h('span', { class: 'dcount' }, base.filter(f).length)));
-  if (kind === 'ecpar') tabEls.push(h('button', { class: 'dchip ecarchip', onclick: () => go('#/ecpar-archive'), title: 'Every ECPAR rejection, by year, for the KPI review' }, icon('archive', 14), 'Archive'),
-    h('button', { class: 'dchip ecpaste', onclick: () => pasteEmailFlow(), title: 'Record a rejection from a SAP_WFRT email you copy and paste' }, icon('mail', 14), 'Paste email'));
+  if (kind === 'ecpar') tabEls.push(h('button', { class: 'dchip ecpaste', onclick: () => pasteEmailFlow(), title: 'Record a rejection from a SAP_WFRT email you copy and paste' }, icon('mail', 14), 'Paste email'));
   S.q = ''; // the search box was removed from these pages: an old search must not keep filtering the list
   const search = textbox({ value: S.q, cls: 'hsearch-in', placeholder: { today: 'Search ECX, customer, address…', survey: 'Search project, customer, address…', ecpar: 'Search ECPAR no., customer, address…', ecx: 'Search ECX, customer, address…' }[kind], label: 'Search',
     oninput: () => { S.q = search.value; clearTimeout(search._t); search._t = setTimeout(() => refreshInPlace(kind, search), 220); } });
@@ -228,10 +232,7 @@ function tableCard(kind, def, S, base, rows, n) {
     rows.length ? null : h('p', { class: 'hempty' }, active.length ? 'Nothing matches these filters. Clear them to see everything.' : { today: 'Nothing due today. Nice.', survey: 'No site survey is pending.', ecpar: 'No rejected ECPAR needs action.', ecx: 'No rejected ECX application here.' }[kind])].filter(Boolean));
   C.attachResizers(list, dbr, 'focus:' + kind);
   return h('section', { class: 'hcard ftable' },
-    h('div', { class: 'fbar' }, h('div', { class: 'dchips' }, tabEls),
-      h('div', { class: 'ftools' }, // no search box on these pages (only the Projects page has one)
-        h('button', { class: 'hbtn sm glass' + (S.cat || S.pri || S.status || S.date || S.pf.length ? ' on' : ''), 'aria-label': 'Filters and sorting', onclick: e => filterMenu(e.currentTarget) }, icon('filter', 17)),
-        h('button', { class: 'hbtn sm glass', 'aria-label': 'Properties', title: 'Properties: show, hide and arrange columns', onclick: () => C.visibilitySheet(dbr, { page: kind, pageTitle: def.title, pageCols: [...lay.allLead, ...lay.allTail], skip: lay.skip, scope: 'focus:' + kind, scopeName: def.title }) }, icon('sliders', 17)))),
+    // no buttons above the table: the cards filter it, Properties and Paste email are in the ⋯ menu
     active.length ? h('div', { class: 'hchips' }, active.map(([l, c]) => h('button', { class: 'hchip', onclick: () => { c(); render(); } }, l, icon('close', 13))), h('button', { class: 'link sm', onclick: () => clearFilters(S) }, 'Clear filters')) : null,
     S.sel.size ? bulkBar(kind, S, rows, n) : null,
     list,
@@ -442,12 +443,12 @@ export function ecparArchiveRows() {
     const cyc = E.ecparCycles(row); if (!cyc.length) continue;
     const info = DB.kpiInfo(row, k), ep = D.live('ep' + row.id), no = (ep && g(ep, 'ref')) || DB.refParts(row).wbs || '';
     cyc.forEach((c, i) => out.push({ row, id: row.id + ':' + i, no, ref: DB.refParts(row).ecx, cust: info.title, cats: info.category, n: i + 1, of: cyc.length, ...c,
-      year: c.rejected.getFullYear(), unrec: i < cyc.length - 1 && !c.resubmitted, state: i < cyc.length - 1 ? 'Not counted' : c.days == null ? 'Waiting' : c.days <= 1 ? 'Within KPI' : 'Over KPI', where: d === k ? '' : 'Archive ' + D.val(d, 'year') }));
+      year: c.rejected.getFullYear(), unrec: i < cyc.length - 1 && !c.resubmitted, ecx: i === cyc.length - 1 && DB.ecxRejectedSince(row.id, c.rejected), state: i < cyc.length - 1 ? 'Not counted' : c.days == null ? 'Waiting' : c.days <= 1 ? 'Within KPI' : 'Over KPI', where: d === k ? '' : 'Archive ' + D.val(d, 'year') }));
   }
   return out.sort((a, b) => b.rejected - a.rejected);
 }
 export function ecparArchiveScreen() {
-  const hist = ecparArchiveRows(), all = hist.filter(r => r.n === r.of), years = [...new Set(all.map(r => r.year))].sort((a, b) => b - a);
+  const hist = ecparArchiveRows(), all = hist.filter(r => r.n === r.of && !r.ecx) /* an ECX rejected on or after the latest ECPAR rejection: the project moved on to ECX, so it is not in this archive */, years = [...new Set(all.map(r => r.year))].sort((a, b) => b - a);
   const cy = new Date(NOW()).getFullYear();
   if (EA.year == null || (EA.year !== 'all' && !years.includes(+EA.year))) EA.year = years.includes(cy) ? String(cy) : years.length ? String(years[0]) : 'all';
   const rows = EA.year === 'all' ? all : all.filter(r => r.year === +EA.year);
@@ -468,20 +469,28 @@ export function ecparArchiveScreen() {
   const tile = TILE[EA.tile] ? EA.tile : 'all', shown = TILE[tile][1];
   const metric = (key, ic, label, v, tone) => h('button', { type: 'button', class: 'hcard dmetric dmbtn' + (tile === key ? ' on' : ''), 'aria-pressed': String(tile === key), title: 'Show ' + TILE[key][0],
     onclick: () => { EA.tile = tile === key && key !== 'all' ? 'all' : key; render(); } }, h('span', { class: 'dmi ' + (tone || '') }, icon(ic, 18)), h('div', {}, h('small', {}, label), h('b', {}, String(v))));
-  const table = h('div', { class: 'hlist eatable', role: 'table' },
-    h('div', { class: 'earow eahd', role: 'row' }, ...['ECPAR No', 'Customer', 'Rejected', 'Resubmitted', 'Days', 'Reason'].map(t => h('span', { role: 'columnheader' }, t))),
-    ...(shown.length ? shown.map(r => h('div', { class: 'earow', role: 'row', tabindex: '0', onclick: () => go('#/project/' + r.row.id + '/ecpar'), onkeydown: e => { if (e.key === 'Enter') go('#/project/' + r.row.id + '/ecpar'); } },
-      h('span', { class: 'mono' }, r.no || '—', h('small', {}, [r.ref, r.of > 1 ? `rejection ${r.n} of ${r.of}` : '', r.where].filter(Boolean).join(' · '))),
-      h('span', {}, r.cust), h('span', {}, fmt(r.rejected)), h('span', {}, r.unrec ? h('span', { class: 'muted', title: 'A later rejection came in, so this one was resubmitted, but the date was not recorded' }, 'Not recorded') : fmt(r.resubmitted)),
-      h('span', {}, h('span', { class: 'dl amdone ' + (r.state === 'Within KPI' ? 'ok' : r.state === 'Over KPI' ? 'late' : '') }, r.days == null ? (r.unrec ? '—' : 'Waiting') : `${r.days} ${r.days === 1 ? 'day' : 'days'}`), r.state === 'Not counted' ? h('small', { class: 'eanc' }, 'Not in KPI') : null),
-      h('span', { class: 'eareason' }, [r.cat, r.reason].filter(Boolean).join(' — ') || '—')))
+  // the same table as Rejected ECPAR and the other focus pages: drag a column's edge in the header to change its width, the line under a row to change its height
+  const dbr = DB.kpiDb(), cw = C.cfg(dbr, 'focus:ecarch').widths || {};
+  const COLS = [['no', 'ECPAR No', 150], ['cust', 'Customer', 240], ['rej', 'Rejected', 110], ['res', 'Resubmitted', 124], ['days', 'Days', 118], ['reason', 'Reason', 280]]
+    .map(([k, label, w]) => ({ id: 'x:ea-' + k, label, w: cw['x:ea-' + k] || w, fixed: !!cw['x:ea-' + k] }));
+  const table = h('div', { class: 'flist eatable', role: 'table', 'aria-label': 'ECPAR rejections' });
+  C.gridOf(table, [], COLS, []);
+  const cellOf = (r, k) => k === 'no' ? h('span', { class: 'fid' }, h('span', { class: 'mono' }, r.no || '—'), h('small', {}, [r.ref, r.of > 1 ? `rejection ${r.n} of ${r.of}` : '', r.where].filter(Boolean).join(' · ')))
+    : k === 'cust' ? r.cust : k === 'rej' ? fmt(r.rejected)
+    : k === 'res' ? (r.unrec ? h('span', { class: 'muted', title: 'A later rejection came in, so this one was resubmitted, but the date was not recorded' }, 'Not recorded') : fmt(r.resubmitted))
+    : k === 'days' ? h('span', { class: 'eadays' }, h('span', { class: 'dl amdone ' + (r.state === 'Within KPI' ? 'ok' : r.state === 'Over KPI' ? 'late' : '') }, r.days == null ? (r.unrec || r.ecx ? '—' : 'Waiting') : `${r.days} ${r.days === 1 ? 'day' : 'days'}`), r.state === 'Not counted' ? h('small', { class: 'eanc' }, r.ecx ? 'Moved to ECX' : 'Not in KPI') : null)
+    : h('span', { class: 'eareason' }, [r.cat, r.reason].filter(Boolean).join(' — ') || '—');
+  table.append(h('div', { class: 'frow fhd', role: 'row' }, ...COLS.map(c => h('span', { class: 'cc', role: 'columnheader' }, h('button', { class: 'chd', type: 'button', tabindex: '-1' }, h('span', {}, c.label))))),
+    ...(shown.length ? shown.map(r => { const open = () => go('#/project/' + r.row.id + '/ecpar');
+      return h('div', { class: 'frow', role: 'row', 'data-rid': r.id, tabindex: '0', onclick: open, onkeydown: e => { if (e.key === 'Enter') open(); } }, ...COLS.map(c => h('span', { class: 'cc fc', 'data-col': c.id }, cellOf(r, c.id.slice(5))))); })
       : [h('p', { class: 'hempty' }, tile !== 'all' ? `No projects ${TILE[tile][0]} in this view.` : EA.year === 'all' ? 'No ECPAR rejections yet.' : `No ECPAR rejections in ${EA.year}.`)]));
+  C.attachResizers(table, dbr, 'focus:ecarch');
   return h('div', { class: 'wrap home focus ecarch' },
     pageHead('Rejected ECPAR Archive', 'The latest ECPAR rejection of each project and how fast it was resubmitted (1 day allowed), by year — for the KPI review. Closed years stay here.', 'ecpar',
       { crumb: h('span', {}, h('a', { href: '#/ecpar' }, 'Rejected ECPAR'), ' › Archive'), tools: [yearBtn, h('button', { class: 'hbtn glass', 'aria-label': 'Download as CSV', title: 'Download as CSV', onclick: csv }, icon('export', 18))] }),
     h('div', { class: 'dmetrics' }, metric('all', 'ecpar', 'Rejections', rows.length), metric('within', 'okcircle', 'Resubmitted within 1 day', within, 'green'), metric('over', 'info', 'Over 1 day', over, 'red'),
       metric('kpi', 'target', 'KPI', pct == null ? '—' : pct + '%', pct == null ? '' : pct >= 90 ? 'green' : 'red'), wait ? metric('waiting', 'date', 'Waiting', wait, 'blue') : null),
-    h('section', { class: 'hcard htable' }, tile !== 'all' ? h('p', { class: 'muted dmnote' }, `Showing ${shown.length} ${shown.length === 1 ? 'project' : 'projects'}: ${TILE[tile][0]}. Tap the card again to show all.`) : null, table));
+    h('section', { class: 'hcard ftable' }, tile !== 'all' ? h('p', { class: 'muted dmnote' }, `Showing ${shown.length} ${shown.length === 1 ? 'project' : 'projects'}: ${TILE[tile][0]}. Tap the card again to show all.`) : null, table));
 }
 
 // ---------- ECPAR rejection emails (from the iPhone shortcut, or pasted) ----------

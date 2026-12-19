@@ -368,9 +368,11 @@ export function calEvents(n, from, to) {
     const cust = t.title, cat = t.category[0] || '';
     const due = iso(DB.value(r, P('Due Date')));
     const w = E.workOf(r), sd = w && E.g(w, 'survey');
+    // the site survey shows once: on the day it was done; while it is still pending, on its planned date (else on the Due Date)
+    const plan = w && iso(E.g(w, 'scheduled')), pendingSurvey = !sd && t.status === 'Site Survey', svDay = pendingSurvey ? (plan || due) : null;
     if (sd && inR(sd)) ev.push({ d: sd, type: 'Site Survey', label: 'Site Survey', cust, cat, id: r.id, tab: 'survey', done: true });
-    if (t.status === 'Site Survey' && inR(due)) ev.push({ d: due, type: 'Site Survey', label: 'Site Survey', cust, cat, id: r.id, tab: 'survey' });
-    else if (!t.closed && t.status !== 'To Amend' && inR(due)) ev.push({ d: due, type: 'Due', label: 'Due', cust, cat, id: r.id, tab: '' });
+    if (svDay && inR(svDay)) ev.push({ d: svDay, type: 'Site Survey', label: 'Site Survey', cust, cat, id: r.id, tab: 'survey' });
+    if (!t.closed && t.status !== 'To Amend' && inR(due) && svDay !== due) ev.push({ d: due, type: 'Due', label: 'Due', cust, cat, id: r.id, tab: '' });
   }
   for (const t of flat(DB.ecparGroups(n))) { const d = iso(t.due); if (inR(d)) ev.push({ d, type: 'ECPAR', label: 'ECPAR', cust: t.title, cat: t.category[0] || '', id: t.id, tab: 'ecpar' }); }
   for (const t of flat(DB.ecxGroups(n))) { if (!t.due) continue; const d = iso(t.due); if (inR(d)) ev.push({ d, type: 'ECX', label: 'ECX', cust: t.title, cat: t.category[0] || '', id: t.id, tab: 'ecx' }); }
@@ -378,6 +380,8 @@ export function calEvents(n, from, to) {
   const order = { ECPAR: 0, ECX: 1, 'Site Survey': 2, Task: 3, Due: 4 };
   return ev.sort((p, q) => p.d.localeCompare(q.d) || order[p.type] - order[q.type] || p.cust.localeCompare(q.cust));
 }
+/** the first word of the customer's name, for a calendar chip ("1) SELIMAH AK JARAK (…) 2) …" → "SELIMAH") */
+const shortCust = c => (String(c || '').replace(/^\s*\d+[).]\s*/, '').match(/[^\s(]+/) || [''])[0];
 function calendarCard(n) {
   const today = startOfDay(new Date(n)); if (!calAnchor) calAnchor = today;
   const A = calAnchor, monday = d => { const x = startOfDay(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
@@ -389,7 +393,7 @@ function calendarCard(n) {
   const move = k => { calAnchor = calView === 'month' ? new Date(A.getFullYear(), A.getMonth() + k, 1) : dateAdd(A, k * (calView === 'week' ? 7 : 1), 'days'); render(); };
   const open = e => go('#/project/' + e.id + (e.tab ? '/' + e.tab : ''));
   const evBtn = (e, full) => h('button', { class: 'cev ' + EVC[e.type], title: `${e.type === 'Task' ? 'Task: ' + e.label : e.label} · ${e.cust}${e.cat ? ' · ' + e.cat : ''}`, onclick: ev2 => { ev2.stopPropagation(); open(e); } },
-    h('i'), h('span', {}, full ? (e.type === 'Task' ? e.label : e.label) + ' · ' + e.cust : e.type === 'Task' ? e.label : e.label + ' · ' + e.cust.split(/\s+/)[0]));
+    h('i'), h('span', {}, full ? (e.type === 'Task' ? e.label : e.label) + ' · ' + e.cust : e.type === 'Task' ? e.label : e.label + ' · ' + shortCust(e.cust)));
   const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   let body;
   if (calView === 'day') {

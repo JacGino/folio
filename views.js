@@ -446,8 +446,8 @@ export function kpiScreen() {
   const from = KS.month, to = new Date(from.getFullYear(), from.getMonth() + 1, 0), pf = new Date(from.getFullYear(), from.getMonth() - 1, 1), pt = new Date(from.getFullYear(), from.getMonth(), 0);
   const wrap = h('div', { class: 'wrap home focus vpage v-kpi' });
   wrap.append(head({ group: 'reports', cur: 'kpi', crumb: 'Monthly KPI', title: 'KPI Dashboard', desc: 'Project performance, turnaround time and KPI achievement.', ic: 'barchart', more: a => viewMore(a),
-    tools: [h('div', { class: 'vnav' }, h('span', {}, icon('date', 15), formatDate(from, 'MMM YYYY')), h('button', { class: 'hbtn xs', 'aria-label': 'Previous month', onclick: () => set('month', pf) }, icon('back', 15)), h('button', { class: 'hbtn xs', 'aria-label': 'Next month', onclick: () => set('month', new Date(from.getFullYear(), from.getMonth() + 1, 1)) }, icon('chevr', 15)),
-      h('button', { class: 'cseg today', onclick: () => set('month', new Date(today.getFullYear(), today.getMonth(), 1)) }, 'This month')),
+    tools: [h('div', { class: 'vnav' }, h('button', { class: 'hbtn xs', 'aria-label': 'Previous month', onclick: () => set('month', pf) }, icon('back', 15)), // the same month bar as Report: ‹ at the left, the month in the middle, › at the right
+      h('span', { title: 'Tap to go back to this month', style: 'cursor:pointer', onclick: () => set('month', new Date(today.getFullYear(), today.getMonth(), 1)) }, icon('date', 15), formatDate(from, 'MMM YYYY')), h('button', { class: 'hbtn xs', 'aria-label': 'Next month', onclick: () => set('month', new Date(from.getFullYear(), from.getMonth() + 1, 1)) }, icon('chevr', 15))),
       dd('Category', KS.cat ? K.CODE[KS.cat] || KS.cat : 'All Categories', catItems(KS.cat, v => set('cat', v))), dd('Status', KS.st || 'All Status', stateItems(KS.st, v => set('st', v))),
       h('button', { class: 'sbtn', onclick: kpiRulesSheet }, icon('target', 14), 'KPI rules')] }));
   if (!DB.kpiDb()) { wrap.append(noData()); return wrap; }

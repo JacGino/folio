@@ -355,7 +355,15 @@ export function ensureHomeFields() {
   if (changed) saveProps(d, list);
   return changed;
 }
+/** an ECX of this project was rejected on or after this date (its ECX card, or the ECX history in the Activity Log) */
+export function ecxRejectedSince(rowId, since) {
+  if (!since) return false; const t = +startOfDay(since);
+  const on = v => { const d = parseDate(v); return !!d && +startOfDay(d) >= t; };
+  return D.all('ecx', x => D.val(x, 'project') === rowId).some(x => on(D.val(x, 'p:rejected')))
+    || D.all('act', a => D.val(a, 'project') === rowId && D.val(a, 'ecx') && D.val(a, 'ev') === 'rejected').some(a => on(D.val(a, 'date')));
+}
 export function ecparGroups(now) {
-  const t = kpiTasks(now).filter(x => x.amend && !x.amendEnd); // resubmitted: the clock has stopped, waiting for approval
+  // an ECX rejected after the ECPAR rejection: the project has moved on to ECX (Rejected ECX, 7-day KPI), so it leaves Rejected ECPAR
+  const t = kpiTasks(now).filter(x => x.amend && !x.amendEnd && !ecxRejectedSince(x.id, x.amendStart)); // resubmitted: the clock has stopped, waiting for approval
   return { overdue: t.filter(x => x.days != null && x.days < 0).sort(byDays), today: t.filter(x => !(x.days != null && x.days < 0)).sort(byDays) };
 }

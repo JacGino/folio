@@ -244,7 +244,7 @@ export function projectsScreen() {
   E.ensureAll();
   const n = NOW(), dbr = DB.kpiDb();
   const wrap = h('div', { class: 'wrap home projects' });
-  state.ctx = { export: a => exportList('today', a), more: a => moreMenu(a, { extra: [{ label: 'Open full tracker table', icon: 'table', run: () => go('#/tracker') }, ...yearMenuItems(n)] }) };
+  state.ctx = { export: a => exportList('today', a), more: a => moreMenu(a, { extra: [{ label: 'Properties', icon: 'sliders', run: () => C.visibilitySheet(dbr, { scope: 'projects:' + ptab, scopeName: 'Projects · ' + ((PTABS.find(t => t[0] === ptab) || [, 'All'])[1]) }) }, { label: 'Open full tracker table', icon: 'table', run: () => go('#/tracker') }, ...yearMenuItems(n)] }) };
   if (!dbr) { wrap.append(h('section', { class: 'hcard soon' }, h('p', {}, 'There is no Planning KPI Tracker yet. Import it from Notion in Settings, or make a new one.'), h('button', { class: 'hnew', onclick: () => { DB.createKpiTracker(); render(); } }, icon('plus', 16), h('span', {}, 'Make the tracker')))); return wrap; }
   const every = projectList(n);
   for (const t of every) t.year = DB.projectYear(t.row);
@@ -256,9 +256,14 @@ export function projectsScreen() {
   const isOver = t => bucket(t) === 'progress' && !t.ecxEnd && t.dueDays != null && t.dueDays < 0;
   for (const t of all) { counts[bucket(t)]++; if (isOver(t)) counts.overdue++; }
 
+  // Archived tab cards: Overdue = went over the 7-day ECX KPI; Rejected / Completed = the project's Status (Rejected / Done)
+  const today0 = startOfDay(new Date(n)), stOf = t => String(t.status || '').trim().toLowerCase();
+  const ARCH_F = { aover: t => { const end = t.ecxEnd || DB.value(t.row, P('Date Completed')); return !!end && (DB.ecxLate({ ...t, ecxEnd: end }, today0) ?? 0) > 0; }, arej: t => stOf(t) === 'rejected', adone: t => stOf(t) === 'done' };
+  if (ptab === 'overdue') { ptab = 'all'; pcard = 'overdue'; } // no tabs any more: the Overdue card does this
   const list = h('div', { class: 'hlist plist', role: 'table' }), foot = h('div', { class: 'pfoot' }), bulk = h('div');
   const draw = () => {
     let rows = all.filter(t => ptab === 'all' ? !t.archived : ptab === 'overdue' ? isOver(t) : bucket(t) === ptab);
+    if (ptab === 'archived' && ARCH_F[pcard]) rows = rows.filter(ARCH_F[pcard]);
     if (ptab === 'all' && pcard) rows = rows.filter(pcard === 'progress' ? t => bucket(t) === 'progress' : pcard === 'overdue' ? isOver : t => t.dueDays != null && t.dueDays >= 0 && t.dueDays <= 7);
     if (pq) { const q = pq.toLowerCase(); rows = rows.filter(t => searchText(t).includes(q)); }
     if (pcat) rows = rows.filter(t => t.category.includes(pcat));
@@ -321,36 +326,52 @@ export function projectsScreen() {
   const CARD_VAL = { progress: counts.progress, overdue: counts.overdue, week: due7 };
   const cardBtn = (key, tone, ic, label, short, v) => { const on = pcard === key; return h('button', { type: 'button', class: 'kb kbbtn k-' + tone + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all' : 'Show ' + label.toLowerCase(),
     onclick: () => { pcard = on ? '' : key; render(); } }, h('span', { class: 'kbi' }, icon(ic, 20)),
-    h('span', { class: 'kbt' }, h('small', {}, h('span', { class: 'lbl-l' }, label), h('span', { class: 'lbl-s' }, short)),
+    h('span', { class: 'kbt' }, h('small', {}, label),
       h('span', { class: 'kbv' }, h('b', {}, String(v)), pctOf(v) ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'orange' ? 'orange' : 'gray') }, pctOf(v)) : null))); };
-  const cardRow = [h('div', { class: 'focus' }, h('section', { class: 'pcards', 'aria-label': 'Summary' },
-    h('div', { class: 'kb k-gray' }, h('span', { class: 'kbi' }, icon('folder', 20)), h('span', { class: 'kbt' }, h('small', {}, h('span', { class: 'lbl-l' }, 'Total Projects'), h('span', { class: 'lbl-s' }, 'Total')), h('span', { class: 'kbv' }, h('b', {}, String(counts.all))))),
+  const cardRow = [h('div', { class: 'dash' }, h('section', { class: 'kbar5 pcards', 'aria-label': 'Summary' }, // the same cards and sizes as Home
+    h('div', { class: 'kb k-gray' }, h('span', { class: 'kbi' }, icon('folder', 20)), h('span', { class: 'kbt' }, h('small', {}, 'Total Projects'), h('span', { class: 'kbv' }, h('b', {}, String(counts.all))))),
     cardBtn('progress', 'blue', 'hourglass', 'In Progress', 'In prog.', counts.progress),
     cardBtn('overdue', 'red', 'info', 'Overdue', 'Overdue', counts.overdue),
     cardBtn('week', 'orange', 'date', 'Due in 7 days', 'Due 7d', due7),
     h('button', { type: 'button', class: 'kb kbbtn kbarch k-violet', title: 'Open the archive', onclick: () => { ptab = 'archived'; pshow = 50; pcard = ''; sel.clear(); render(); } }, h('span', { class: 'kbi' }, icon('archive', 20)),
-      h('span', { class: 'kbt' }, h('small', {}, h('span', { class: 'lbl-l' }, 'Archived'), h('span', { class: 'lbl-s' }, 'Archive')), h('span', { class: 'kbv' }, h('b', {}, String(counts.archived)))))))];
+      h('span', { class: 'kbt' }, h('small', {}, 'Archived'), h('span', { class: 'kbv' }, h('b', {}, String(counts.archived)))))))];
+  const archAll = all.filter(t => t.archived), archN = k => archAll.filter(ARCH_F[k]).length, archPct = v => archAll.length ? Math.round(v / archAll.length * 100) + '%' : null;
+  const archBtn = (key, tone, ic, label) => { const on = pcard === key, v = archN(key); return h('button', { type: 'button', class: 'kb kbbtn k-' + tone + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all archived' : 'Show ' + label.toLowerCase(),
+    onclick: () => { pcard = on ? '' : key; pshow = 50; render(); } }, h('span', { class: 'kbi' }, icon(ic, 20)),
+    h('span', { class: 'kbt' }, h('small', {}, label), h('span', { class: 'kbv' }, h('b', {}, String(v)), archPct(v) ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'green' ? 'green' : 'orange') }, archPct(v)) : null))); };
+  const archRow = [h('div', { class: 'dash' }, h('section', { class: 'kbar5 pcards pc4', 'aria-label': 'Archive summary' },
+    archBtn('aover', 'red', 'info', 'Overdue'), archBtn('arej', 'orange', 'close', 'Rejected'), archBtn('adone', 'green', 'okcircle', 'Completed'),
+    // the Archived card: tap it to go back to All Projects (there are no tabs)
+    h('button', { type: 'button', class: 'kb kbbtn kbarch k-violet on', 'aria-pressed': 'true', title: 'You are in the archive. Tap to go back to All Projects', onclick: () => { ptab = 'all'; pcard = ''; pshow = 50; sel.clear(); render(); } }, h('span', { class: 'kbi' }, icon('archive', 20)),
+      h('span', { class: 'kbt' }, h('small', {}, 'Archived'), h('span', { class: 'kbv' }, h('b', {}, String(archAll.length)))))))];
+  if (ptab === 'archived' && ARCH_F[pcard]) archRow.push(h('p', { class: 'muted dmnote' }, `Showing ${archN(pcard)} ${archN(pcard) === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`));
   if (ptab === 'all' && pcard) cardRow.push(h('p', { class: 'muted dmnote' }, `Showing ${CARD_VAL[pcard]} ${CARD_VAL[pcard] === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`));
   wrap.append(
     // same cover header as Board / Timeline / Reports (cover photo, menu ← →, bell, ⋯); tools in the row under it
     coverHead({ group: 'projects', cur: 'projects', crumb: 'Table', title: elabel('projects.title', 'Projects', 'span'), desc: elabel('projects.sub', 'Customers, projects, applications and tasks in one place.', 'span'), ic: 'folder', more: a => state.ctx.more(a),
       tools: [
         h('label', { class: 'hsearch glass' }, icon('search', 17), search),
-        h('button', { class: 'hbtn glass' + (pcat || pstat || pdue || pfil.length ? ' on' : ''), 'aria-label': 'Filter projects', onclick: e => filterMenu(e.currentTarget) }, icon('filter', 18)),
-        h('button', { class: 'hbtn glass', 'aria-label': 'Properties', title: 'Properties: show, hide and arrange columns', onclick: () => C.visibilitySheet(dbr, { scope: 'projects:' + ptab, scopeName: 'Projects · ' + ((PTABS.find(t => t[0] === ptab) || [, 'All'])[1]) }) }, icon('sliders', 18)),
         h('button', { class: 'hbtn glass yearbtn' + (pyear !== 'all' ? ' on' : ''), 'aria-label': 'Year', 'data-year': pyear === 'all' ? 'All years' : String(pyear), title: 'Show one year (by Date Assigned)', onclick: e => menu(e.currentTarget, [{ label: 'All years', checked: pyear === 'all', run: () => { pyear = 'all'; keepSort(); render(); } },
           ...years.map(y => ({ label: `${y}  (${every.filter(t => t.year === y).length})`, checked: String(pyear) === String(y), run: () => { pyear = String(y); keepSort(); render(); } }))]) }, pyear !== 'all' ? h('span', { class: 'ybadge' }, String(pyear)) : icon('cal', 18)),
         h('button', { class: 'hbtn glass', 'aria-label': 'Sort projects', onclick: e => menu(e.currentTarget, [['due', 'Due date'], ['name', 'Customer name'], ['assigned', 'Date assigned (newest)']].map(([k, l]) => ({ label: 'Sort by ' + l, checked: psort === k, run: () => { psort = k; pcol = null; keepSort(); render(); } }))) }, icon('sort', 18)),
         h('button', { class: 'hnew', onclick: () => newProjectSheet() }, icon('plus', 17), h('span', {}, 'New Project'))] }),
-    ...(ptab === 'all' ? cardRow : []),
+    ...(ptab === 'all' ? cardRow : ptab === 'archived' ? archRow : []),
     h('section', { class: 'hcard htable ptable' },
-      h('div', { class: 'hbar' }, h('div', { class: 'htabs pchips', role: 'tablist' }, PTABS.map(([k, l]) => h('button', { class: 'htab' + (ptab === k ? ' on' : ''), role: 'tab', 'aria-selected': ptab === k ? 'true' : 'false',
-        onclick: () => { ptab = k; pshow = 50; pcard = ''; sel.clear(); render(); } }, h('span', {}, l), h('span', { class: 'hcount' + (k === 'overdue' && counts.overdue ? ' red' : '') }, counts[k]))))),
       chips.length ? h('div', { class: 'hchips' }, chips) : null, bulk, list, foot));
   draw();
   return wrap;
 }
 
+/** the project's steps in the header, as arrow steps in the theme colour: done (darker) → now (medium) → next (light) → later (white).
+ *  Always Documents → Site survey → ECPAR → ECX → Completed; Documents or Site survey this project does not need counts as done */
+function stepTracker(ms) {
+  const by = k => ms.find(m => m.key === k);
+  const STEPS = [['docs', 'Documents', 'Docs'], ['survey', 'Site survey', 'Survey'], [by('report') && !by('ecpar') ? 'report' : 'ecpar', by('report') && !by('ecpar') ? 'Report' : 'ECPAR', by('report') && !by('ecpar') ? 'Report' : 'ECPAR'], ['ecx', 'ECX', 'ECX'], ['done', 'Completed', 'Done']];
+  const st = STEPS.map(([k, label, short]) => { const m = by(k); return { label, short, done: m ? m.done : k === 'docs' || k === 'survey', need: !!m || !['docs', 'survey'].includes(k) }; });
+  const now = st.findIndex(x => !x.done);
+  return h('ol', { class: 'ptrack', 'aria-label': 'Project steps' }, st.map((x, i) => h('li', { class: 'pts ' + (x.done ? 'done' : i === now ? 'now' : i === now + 1 ? 'next' : 'later'), title: x.label + (!x.need ? ': not needed for this project' : x.done ? ': done' : i === now ? ': current step' : '') },
+    h('span', { class: 'ptl' }, x.done ? icon('check', 11) : null, h('span', { class: 'ptn' }, x.label), h('span', { class: 'pts-s' }, x.short)))));
+}
 // ---------- project actions ----------
 function setStatus(row, s) { const p = P('Status'); if (!row || !p) return; D.update(row.id, { ['p:' + p.id]: s }); if (s === 'Done' && P('Date Completed') && !DB.value(row, P('Date Completed'))) D.update(row.id, { ['p:' + P('Date Completed').id]: today() }); }
 export function archive(row, on) { const p = P('Archive'); if (!row || !p) return; D.update(row.id, { ['p:' + p.id]: on }); E.log(row, 'Project', on ? 'Project archived.' : 'Project restored from archive.'); }
@@ -440,7 +461,9 @@ export function projectScreen(id, tab = 'overview') {
     // Duo outer screen: ☰ on its own under the Wi-Fi, then one pill with ↶ ↷ ⋯ (like the Claude app); elsewhere the usual row of round buttons
     h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' },
       h('button', { class: 'hbtn glass pdmenu', 'aria-label': 'Menu', onclick: () => toggleSide(true) }, icon('menu', 19)),
-      h('div', { class: 'pdpill' }, ...undoButtons(),
+      h('div', { class: 'pdpill' },
+        h('button', { class: 'hbtn glass pdeditbtn', 'aria-label': 'Edit project', title: 'Edit Project', onclick: () => editProjectSheet(row) }, icon('pencil', 18)), // Edit Project: a round button just left of Undo
+        ...undoButtons(),
         h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19), hasNewAlerts() ? h('i', { class: 'hdot' }) : null)))),
     h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/projects' }, icon('folder', 16), 'Projects'), icon('chevr', 14), h('span', {}, 'Project Details')),
     h('header', { class: 'pdhead' },
@@ -448,8 +471,8 @@ export function projectScreen(id, tab = 'overview') {
       // the header: two cards — Reference No (ECX No) on top, Project Reference (ECPAR No) below — then the customer (shortened when there are several applicants)
       h('div', { class: 'pdname' }, h('div', { class: 'pdt' }, C.refCards(row, { big: true }), info.archived ? badge('Archived', 'gray') : null),
         created ? h('p', { class: 'hsub' }, 'Created ' + formatDate(new Date(created), 'DD/MM/YYYY')) : null),
-      h('div', { class: 'hactions' },
-        h('button', { class: 'hnew', onclick: () => editProjectSheet(row) }, icon('pencil', 16), h('span', {}, 'Edit Project')))),
+      stepTracker(E.milestones(row, info)),
+      ),
     h('section', { class: 'kstrip pstrip' },
       h('div', { class: 'kcell' }, h('div', {}, h('small', {}, 'Status'), propVal(row, 'Status'))),
       h('div', { class: 'kcell' }, h('div', {}, h('small', {}, 'Date Assigned'), propVal(row, 'Date Assigned'))),
@@ -557,14 +580,17 @@ function overview(row, info, n) {
         others.length ? h('ul', { class: 'rel' }, others.map(r => { const i = DB.kpiInfo(r, DB.kpiDb(), n);
           return h('li', {}, h('button', { onclick: () => go('#/project/' + r.id) }, h('span', { class: 'relc' }, catPills(i.category)), h('span', { class: 'rely' }, year(r)), i.archived ? badge('Archived', 'gray') : i.status ? optPill('Status', i.status, true) : h('span'), icon('chevr', 14, 'kgo'))); }))
           : null) : null];
+  // a progress bar at the right of each step, the same as the KPI Progress bar (the KPI row turns red past 7 days)
+  const mbar = (v, late = false) => h('span', { class: 'pbar mbar' + (late ? ' late' : '') }, h('span', { class: 'bar' }, h('i', { style: { width: v + '%' } })), h('b', {}, v + '%')); // the percentage at the end of the bar
   const progress = () => h('div', { class: 'pside' },
       h('section', { class: 'hcard pcard' },
         h('h3', { class: 'ph' }, icon('target', 17), 'Project Progress'),
         h('ul', { class: 'mlist' }, ms.map(m => h('li', { class: m.done ? 'done' : '' },
           m.toggle ? h('button', { class: 'mchk', 'aria-pressed': m.done ? 'true' : 'false', 'aria-label': m.label, onclick: () => { const wk = E.work(row); D.update(wk.id, { ['p:' + m.key]: !m.done }); if (!m.done) E.log(row, m.key === 'docs' ? 'Document check' : 'Report', m.label + '.'); render(); } }, icon(m.done ? 'okcircle' : 'today', 18))
             : h('span', { class: 'mchk' }, icon(m.done ? 'okcircle' : 'today', 18)), h('span', {}, m.label),
-          m.key === 'survey' && !m.done ? h('button', { class: 'link sm msurvey', onclick: () => go(`#/project/${row.id}/survey`) }, 'Open') : null))),
-        h('div', { class: 'kvs' }, kv('hourglass', 'KPI (within 7 days)', kd == null ? h('span', { class: 'muted' }, 'Needs Date Assigned') : h('span', { class: kd > 7 ? 'late' : '' }, (info.completed ? 'Done in ' + kd + ' days' : 'Day ' + kd + ' of 7') + (kd > 7 ? ', over KPI' : ''))))),
+          m.key === 'survey' && !m.done ? h('button', { class: 'link sm msurvey', onclick: () => go(`#/project/${row.id}/survey`) }, 'Open') : null,
+          mbar(m.pct)))),
+        /* the KPI (within 7 days) row was removed from this card: the KPI Progress at the top shows it */),
       ...relatedCards());
   const projInfo = () => h('section', { class: 'hcard pcard' },
     h('h3', { class: 'ph' }, icon('info', 17), 'Project Information'),

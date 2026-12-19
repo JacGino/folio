@@ -618,6 +618,12 @@ export function milestones(row, info = DB.kpiInfo(row, DB.kpiDb())) {
   // ECX: every category (applications come in through ECX)
   const xs = ecxOf(row.id); if (xs.length) list.push({ key: 'ecx', label: 'ECX submitted', done: xs.every(x => !!g(x, 'submitted') || ['Submitted', 'Resubmitted', 'Closed'].includes(g(x, 'status'))) });
   list.push({ key: 'done', label: 'Completed', done });
+  // how far each step is (Project Progress bars): done 100%; a step half-way (survey scheduled, ECPAR rejected and waiting to resubmit) 50%; ECX: the share submitted; Completed: the whole project
+  for (const m of list) m.pct = m.done ? 100 : 0;
+  const sv = list.find(m => m.key === 'survey'); if (sv && !sv.done && w && g(w, 'scheduled')) sv.pct = 50;
+  const ep = list.find(m => m.key === 'ecpar'); if (ep && !ep.done && ecparStatus(row, info) === 'Pending Revision') ep.pct = 50;
+  const ex = list.find(m => m.key === 'ecx'); if (ex && !ex.done) ex.pct = Math.round(xs.filter(x => !!g(x, 'submitted') || ['Submitted', 'Resubmitted', 'Closed'].includes(g(x, 'status'))).length / xs.length * 100);
+  const cp = list.find(m => m.key === 'done'); if (cp && !cp.done) { const rest = list.filter(m => m !== cp); cp.pct = Math.round(rest.filter(m => m.done).length / list.length * 100); }
   return list;
 }
 export const progress = (row, info) => { const m = milestones(row, info); return Math.round(m.filter(x => x.done).length / m.length * 100); };

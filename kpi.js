@@ -172,6 +172,7 @@ export function ecparRejections(list, now = Date.now(), latestOnly = false) { //
       if (ds.length) lp.resub = ds.sort((a, b) => b - a)[0]; }
     pairs.forEach((p, i) => {
       if (latestOnly && i !== pairs.length - 1) return; // earlier rejections stay in the archive, not the KPI
+      if (latestOnly && DB.ecxRejectedSince(f.row.id, p.rejected)) return; // moved on to ECX (an ECX rejected after it): ECX's 7-day KPI, not this one
       const days = p.resub ? dayCount(p.rejected, p.resub) : null, age = dayCount(p.rejected, t0);
       out.push({ f, ref, n: i + 1, rejected: p.rejected, resub: p.resub, reason: p.reason, days, within: days == null ? null : days <= ECPAR_REJ_TARGET, open: !p.resub, late: !p.resub && age > ECPAR_REJ_TARGET, age });
     });

@@ -1383,19 +1383,24 @@ body.cl-dragging, body.cl-dragging *, #main .cl-lift, #main .cl-lift * { -webkit
 body #main .pbody h3.ph.wrapph{white-space:normal!important;min-width:0;flex:1 1 0;overflow-wrap:anywhere;line-height:1.25}
 body #main .pbody h3.ph.wrapph > svg{flex:none}
 
-/* ECPAR archive table: vertical column lines like the other tables (1px, 0.5px on high-resolution screens); not in the stacked narrow layout (page under 761px) */
-@container focus (min-width: 761px) {
-  #main .eatable .earow > span:not(:last-child) { border-right: 1px solid var(--rule); padding-right: 8px; }
-}
-@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
-  #main .eatable .earow > span:not(:last-child) { border-right-width: 0.5px; }
-}
 /* selected summary cards: the device rules above force border / box-shadow on every card, so the selected state uses an outline (they do not touch it) */
-body:not(#z) #main .kbbtn.on, body:not(#z) #main .dmbtn.on { outline: 2px solid var(--ink2) !important; outline-offset: 2px; }
-body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .kb.kbarch:not(#a):not(#b) { border: 0 !important; background: #F5F5F7 !important; }
+/* a selected mini card looks like the selected item in the menu bar: a soft tint of the theme's button colour, a crisp outline and a soft shadow under it, so it floats */
+body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19) #main :is(.kbbtn, .dmbtn, .rjbtn).on:not(.kbarch):not(#a):not(#b) { background: color-mix(in srgb, var(--btn, #8a7a66) 18%, var(--bg)) !important; border: 1px solid rgba(0,0,0,0.13) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05) !important; outline: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19) #main :is(.kbbtn, .dmbtn, .rjbtn).on:not(.kbarch):not(#a):not(#b) { border-color: rgba(255,255,255,0.14) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important; } }
+body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .kb.kbarch:not(#a):not(#b) { border: 0 !important; background: linear-gradient(180deg, color-mix(in srgb, var(--btnc) 86%, #fff), var(--btnc)) !important; color: #fff !important; } /* the New Project button's colour (follows the theme's button colour) */
+body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .kb.kbarch:not(#a):not(#b) :is(small, b) { color: #fff !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v) #main .kb.kbarch:not(#a):not(#b) .kbi { background: rgba(255,255,255,.22) !important; color: #fff !important; }
 
 /* desktop rail layout (Mac mini / laptop): one gap of 8px everywhere - sidebar to window edge, sidebar to content, content to the right edge, and between cards (sideways and downwards). Phones and tablets are not changed. */
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main > .wrap.home { padding-left: 0 !important; padding-right: 0 !important; }
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main :is(.fgrid, .vgrid2, .pdgrid, .kbar5, .fmetrics, .dmetrics, .kstrip) { gap: 8px !important; }
 body[data-device="pc"][data-layout="rail"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m) #main :is(.kbar5, .fmetrics, .dmetrics) { margin-top: 0 !important; margin-bottom: 8px !important; }
+/* the search box looks exactly like the round buttons beside it (same white, same outline, same soft shadow), on every page and device */
+body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12):not(#s13):not(#s14):not(#s15):not(#s16):not(#s17):not(#s18):not(#s19):not(#s20):not(#s21):not(#s22):not(#s23):not(#s24) #main .hsearch:not(#a) { background: #fff !important; border: 1px solid rgba(0,0,0,.10) !important; box-shadow: 0 2px 8px rgba(0,0,0,.06) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (prefers-color-scheme: dark) { body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12):not(#s13):not(#s14):not(#s15):not(#s16):not(#s17):not(#s18):not(#s19):not(#s20):not(#s21):not(#s22):not(#s23):not(#s24) #main .hsearch:not(#a) { background: rgb(44 44 46) !important; border-color: rgba(255,255,255,.12) !important; } }
+/* the Archived card while you are in the archive: a darker brown with the same crisp outline and floating shadow as a selected card, so you can see which page you are on */
+body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12):not(#s13):not(#s14):not(#s15):not(#s16):not(#s17):not(#s18):not(#s19):not(#s20):not(#s21):not(#s22):not(#s23):not(#s24) #main .kb.kbarch.on:not(#a):not(#b) { background: linear-gradient(180deg, color-mix(in srgb, var(--btnc) 82%, #000), color-mix(in srgb, var(--btnc) 68%, #000)) !important; border: 1px solid rgba(0,0,0,0.22) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.16), 0 1px 2px rgba(0,0,0,0.08) !important; outline: 0 !important; }
+@media (prefers-color-scheme: dark) { body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12):not(#s13):not(#s14):not(#s15):not(#s16):not(#s17):not(#s18):not(#s19):not(#s20):not(#s21):not(#s22):not(#s23):not(#s24) #main .kb.kbarch.on:not(#a):not(#b) { border-color: rgba(255,255,255,0.18) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.45) !important; } }
+/* progress bars (KPI Progress and the Project Progress steps): the fill covers the whole track (a pill style gave the track padding, so the fill was a thin line inside it) */
+body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12):not(#s13):not(#s14):not(#s15):not(#s16):not(#s17):not(#s18):not(#s19):not(#s20):not(#s21):not(#s22):not(#s23):not(#s24) :is(.pbar, .kprog) .bar:not(#a) { padding: 0 !important; }
