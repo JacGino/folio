@@ -876,10 +876,11 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main :is(.v-report
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main :is(.v-reports, .v-kpi) .vtools > .sbtn { height: 40px; display: flex !important; align-items: center; justify-content: center; gap: 6px; }
 /* Report: Category · Status · Period, then the period arrows and This Month / Quarter / Year */
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools > .vseg { grid-column: span 2; }
-body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools { grid-template-columns: repeat(6, minmax(0, 1fr)); } /* Category · Status · Period fill the row (the Export button that took the 4th place moved into ⋯) */
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools > .vdd { grid-column: span 2; }
 body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools > .sbtn { order: 3; }
-body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools > .vnav { grid-column: span 2; order: 4; }
-body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools > .vseg { grid-column: span 2; order: 5; }
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools > .vnav { grid-column: span 3; order: 4; }
+body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-reports .vtools > .vseg { grid-column: span 3; order: 5; }
 /* KPI Dashboard: month · Category · Status (· KPI rules on a computer) on one row */
 body[data-layout="wide"]:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t) #main .v-kpi .vtools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 599px) {
@@ -1404,3 +1405,8 @@ body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not
 @media (prefers-color-scheme: dark) { body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12):not(#s13):not(#s14):not(#s15):not(#s16):not(#s17):not(#s18):not(#s19):not(#s20):not(#s21):not(#s22):not(#s23):not(#s24) #main .kb.kbarch.on:not(#a):not(#b) { border-color: rgba(255,255,255,0.18) !important; box-shadow: 0 3px 10px rgba(0,0,0,0.45) !important; } }
 /* progress bars (KPI Progress and the Project Progress steps): the fill covers the whole track (a pill style gave the track padding, so the fill was a thin line inside it) */
 body:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12):not(#s13):not(#s14):not(#s15):not(#s16):not(#s17):not(#s18):not(#s19):not(#s20):not(#s21):not(#s22):not(#s23):not(#s24) :is(.pbar, .kprog) .bar:not(#a) { padding: 0 !important; }
+
+/* project pages: one gap between cards, the same across (between the columns) and down (between cards), on every device and in an arranged layout */
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f):not(#e) #main .pbody :is(.pdgrid, .tabstack, .pside, .clcol) { row-gap: 12px !important; column-gap: 12px !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f):not(#e) #main .pbody :is(.pdgrid, .tabstack, .pside, .clcol) > .hcard { margin-top: 0 !important; margin-bottom: 0 !important; }
+body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f):not(#e) #main .pbody .pdgrid > .clcol { display: flex; flex-direction: column; }

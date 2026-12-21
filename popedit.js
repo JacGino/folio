@@ -88,6 +88,21 @@ export function popEdit(anchor, rec, p, after) {
   inp.addEventListener('blur', () => setTimeout(() => close(true), 0));
   box.addEventListener('commit', () => close(true));
   host.append(spacer, box); anchor.classList.add('editing'); place(); grow();
+  // stay on the field being edited: if the page moves under it (cards settling into place, a card above growing), the box follows straight away
+  let lastTop = anchor.getBoundingClientRect().top, lastLeft = anchor.getBoundingClientRect().left;
+  const lab = anchor.getAttribute('aria-label') || '';
+  let off = box.getBoundingClientRect().top - anchor.getBoundingClientRect().top; // where the box sits against its field right after placing
+  const follow = () => { if (!box.isConnected) return;
+    if (!anchor.isConnected) { // the page was drawn again (the field you just left was saved): find this field in the new page and stay on it
+      const same = lab ? [...host.querySelectorAll('[aria-label]')].filter(x => x.getAttribute('aria-label').split(':')[0] === lab.split(':')[0] && !x.closest('.cellpop')) : [];
+      if (!same.length) return; // nothing like it any more: the box stays where it is
+      const was = box.getBoundingClientRect().top; const again = same.sort((a, b) => Math.abs(a.getBoundingClientRect().top - was) - Math.abs(b.getBoundingClientRect().top - was))[0]; // two fields with the same name: the one nearest
+      anchor = again; anchor.classList.add('editing'); lastTop = NaN; }
+    const r = anchor.getBoundingClientRect(), b = box.getBoundingClientRect();
+    // re-place when the field moved, or when the box and the field are no longer on the same line (the page scrolled under one of them)
+    if (r.top !== lastTop || r.left !== lastLeft || (off != null && Math.abs(b.top - r.top - off) > 2)) { lastTop = r.top; lastLeft = r.left; place(); off = box.getBoundingClientRect().top - anchor.getBoundingClientRect().top; }
+    requestAnimationFrame(follow); };
+  requestAnimationFrame(follow);
   inp.focus({ preventScroll: true }); const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch {}
   if (window.visualViewport) { visualViewport.addEventListener('resize', vvOn); visualViewport.addEventListener('scroll', vvOn); }
   setTimeout(reveal, 60); setTimeout(reveal, 400); setTimeout(reveal, 800); // the keyboard takes a moment to slide up

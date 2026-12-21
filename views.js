@@ -363,7 +363,7 @@ function period(S, today) {
 const kpiIn = (list, from, to) => list.filter(f => f.kpiEnd && startOfDay(f.kpiEnd) >= from && startOfDay(f.kpiEnd) <= to);
 function cellSurvey(f) { return f.ev.survey ? dShort(f.ev.survey) : f.surveyState === 'pending' ? (f.ev.surveyPlan ? 'Planned ' + dShort(f.ev.surveyPlan) : 'Pending') : f.surveyState === 'done' ? 'Done' : '—'; }
 function cellEcpar(f) { if (f.rep) return 'Not applicable'; const ep = E.ecparOf(f.row); if (!ep && !f.ecparStatus) return 'Not started'; const s = f.ecparStatus || 'Draft'; return s + (f.ev.ecparSubmitted && !E.ECPAR_ACTIVE.includes(s) ? ' ' + dShort(f.ev.ecparSubmitted) : ''); }
-function cellEcx(f) { if (f.rep) return 'Not applicable'; if (!f.ecx.length) return 'None'; const st = f.ecx.map(x => E.g(x, 'status') || 'Not submitted'); const cl = st.filter(s => s === 'Closed').length; return f.ecx.length === 1 ? st[0] : `${f.ecx.length} applications · ${cl} closed`; }
+function cellEcx(f) { if (f.rep) return 'Not applicable'; if (!f.ecx.length) return 'None'; const st = f.ecx.map(x => E.ecxShown(E.g(x, 'status'))); const cl = st.filter(s => s === 'Closed').length; return f.ecx.length === 1 ? st[0] : `${f.ecx.length} applications · ${cl} closed`; }
 /** the look of Folio's PDF reports (landscape A4, coloured table header, white cards) — shared by the Report and the Rejected ECPAR Archive */
 export const PDF_CSS = `@page{size:A4 landscape;margin:12mm}
       #ccprint{font:9pt/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif!important;color:#1c1b19}

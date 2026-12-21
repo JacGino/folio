@@ -200,7 +200,7 @@ function projectPdf(row) {
     return `<tr><td class="num">${i + 1}</td><td>${pdfDate(c.rejected)}</td><td>${esc(c.reason || '—')}</td><td>${pdfDate(c.resubmitted)}</td><td class="num">${d ?? '—'}</td><td>${d == null ? '<span class="t a">Waiting</span>' : d <= 1 ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td></tr>`; }).join('');
   // ECX applications
   const xs = f.ecx || [];
-  const xRows = xs.map(x => `<tr><td><b>${esc(g(x, 'number') || 'N/A')}</b></td><td>${word(g(x, 'status') || 'Not submitted')}</td><td>${pdfDate(parseDate(g(x, 'submitted')))}</td><td>${pdfDate(parseDate(g(x, 'rejected')))}</td><td>${esc(g(x, 'reason') || '—')}</td></tr>`).join('');
+  const xRows = xs.map(x => `<tr><td><b>${esc(g(x, 'number') || 'N/A')}</b></td><td>${word(E.ecxShown(g(x, 'status')))}</td><td>${pdfDate(parseDate(g(x, 'submitted')))}</td><td>${pdfDate(parseDate(g(x, 'rejected')))}</td><td>${esc(g(x, 'reason') || '—')}</td></tr>`).join('');
   printReport(XCSS + `<div class="pd"><div class="top"><div><h1>${cust(f.title)}</h1><p>${esc(rf.ecx || 'N/A')} · ${esc(rf.ecpar || 'N/A')} · ${esc(f.cats.join(', ') || 'Other')}</p></div><div class="meta">Project Detail · ${word(statusOf(f))}<br>Generated ${dm(new Date(n))}</div></div>
     <section><div class="rpcs">${card('Stage', f.stage)}${card('Progress', (f.progress ?? 0) + '%')}${card('Date Assigned', dm(f.assigned) || '—')}${card('Due Date', dm(f.due) || '—')}${card('Days', f.turnaround ?? (f.assigned ? Math.max(0, Math.round((n - f.assigned) / 864e5)) : '—'), f.turnaround != null ? 'turnaround' : 'so far')}</div></section>
     <section><div class="sect"><h2>Project details</h2></div><div class="kvg">${details}</div></section>

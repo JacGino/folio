@@ -82,7 +82,7 @@ function ecparRecords(n) {
   });
 }
 // the page shows the ECX card's own status: Closed only when the card says Closed; a rejected ECX that is Submitted again counts as Resubmitted
-const ECX_SHOW = s => E.ECX_ACTIVE.includes(s) ? s : s === 'Closed' ? 'Closed' : 'Resubmitted';
+const ECX_SHOW = s => E.ecxShown(s); // Open / Rejected / Closed
 function ecxRecords(n) {
   const dbr = DB.kpiDb(); if (!dbr) return [];
   const t0 = startOfDay(new Date(n)), out = [];
@@ -308,7 +308,7 @@ function layout(kind, dbr) {
 function computedCell(id, row, dbr, n) {
   const t = DB.kpiInfo(row, dbr, n), rep = E.reportOnly(t.category), none = () => h('span', { class: 'muted' }, '—');
   if (id === 'x:survey') { const ss = E.surveyState(row, t); return ss === 'done' ? icon('check', 18, 'ok') : ss === 'pending' ? h('span', { class: 'muted sm' }, 'Pending') : none(); }
-  if (id === 'x:ecpar') { const ep = rep ? '' : E.ecparStatus(row, t); return ep === 'Approved' ? icon('check', 18, 'ok') : ep ? badge(ep, undefined, false) : none(); }
+  if (id === 'x:ecpar') { const ep = rep ? '' : E.ecparStatus(row, t); return ep ? badge(E.ecparShown(E.ecparOf(row)), E.ecparShown(E.ecparOf(row)) === 'Closed' ? 'green' : 'blue', false) : none(); }
   if (id === 'x:ecx') { const xs = E.ecxOf(t.id); return xs.length ? String(xs.length) : none(); }
   if (id === 'x:days') { const l = DB.daysLeftLabel(t, t.days, n); return l ? h('span', { class: 'dlt ' + l.tone }, l.text) : none(); }
   return none();

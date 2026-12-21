@@ -2,6 +2,7 @@
 // → Resize · Reposition · Reset. Layouts are kept per kind of device (iPhone, Duo, iPad, computer) and sync
 // between devices of that kind. The gaps between cards are never changed: only size and order.
 import * as D from './data.js';
+import * as DB from './db.js';
 import { h, icon, menu, toast } from './ui.js';
 
 const CARD = '.hcard, .kb, .kstrip, .ccsec, .cchwrap, #main .group';
@@ -26,7 +27,21 @@ const save = (lay) => { const r = rec() || D.create('home', 'ws', { id: 'home', 
 
 /** the page this card is on, without record ids: #/project/abc/cc → project/*\/cc */
 const pageKey = () => { const k = (location.hash || '#/home').replace(/^#\/?/, '').split('/').map(p => /^[a-z]+\d|^r[0-9a-z]{6,}$|\d/.test(p) ? '*' : p).join('/') || 'home';
-  return k === 'project/*/overview' ? 'project/*' : k; }; // the Overview tab and the project opened from a list are one page: one layout
+  const k2 = k === 'project/*/overview' ? 'project/*' : k; // the Overview tab and the project opened from a list are one page: one layout
+  return k2 === 'project/*' ? 'project/*#' + projectCat() : k2; }; // …kept per project category: arranging a NEM Solar Overview never moves the cards of a SAL100KW one
+/** the project category of the project on screen (several: joined), the name of its Overview layout */
+function projectCat() {
+  try { const id = (location.hash || '').replace(/^#\/?/, '').split('/')[1], row = id && D.live(id), d = DB.kpiDb();
+    const cats = row && d ? (DB.kpiInfo(row, d).category || []) : []; return cats.length ? [...cats].sort().join('+') : 'none'; } catch { return 'none'; }
+}
+/* the Overview layout used to be one for every category: a category without its own takes it over only when it was arranged
+   with this category's cards (every card it names is on this page), so a NEM Solar arrangement never lands on another category */
+function adoptShared(main) {
+  const k = pageKey(); if (!k.startsWith('project/*#')) return; const a = all(); if (a[k] || !a['project/*']) return;
+  const L = a['project/*'], keys = new Set([...(L.order || []), ...Object.keys(L.size || {}), ...Object.keys(L.col || {}), ...Object.keys(L.host || {})]);
+  const here = new Set([...main.querySelectorAll(CARD)].map(cardKey));
+  if (keys.size && [...keys].every(x => here.has(x))) { a[k] = L; save(a); }
+}
 /* once: a layout kept under the Overview tab's own address joins the project page's (the one with more arranged cards is kept) */
 function joinOverview() {
   const r = rec(); if (!r) return; const lay = D.val(r, field()); if (!lay || !lay['project/*/overview']) return;
@@ -138,6 +153,7 @@ function twoCols(main, wrap) {
 }
 function apply() {
   const main = document.getElementById('main'); if (!main) return;
+  adoptShared(main);
   const lay = all()[pageKey()];
   if (lay && renameOld(lay, main)) { const a = all(); a[pageKey()] = lay; save(a); } // older saved names → today's names (once)
   applySplits(main, lay);

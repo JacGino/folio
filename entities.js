@@ -375,7 +375,9 @@ D.onChange(info => {
     }
     if (has('submitted')) {
       const sd = g(e, 'submitted'), now = g(e, 'status') || '';
-      if (sd && !now) D.update(e.id, { 'p:status': 'Submitted' });
+      const rjd = parseDate(g(e, 'rejected')), sdd = parseDate(sd);
+      if (sd && now === 'Pending Revision' && rjd && sdd && +startOfDay(sdd) > +startOfDay(rjd)) { ecparOp = false; resubmitEcpar(row, sd); ecparOp = true; } // a Submission Date after the rejection: the latest date closes it (as a resubmission)
+      else if (sd && !now) D.update(e.id, { 'p:status': 'Submitted' });
       else if (!sd && now === 'Submitted') D.update(e.id, { 'p:status': null });
     }
   } catch (err) { console.error(err); } finally { ecparOp = false; }
@@ -418,7 +420,7 @@ export function ecparCycles(row) {
 /** ECPAR status for reports, Open or Closed: Closed once the ECPAR is Approved, the project is completed or archived, or its ECX is Closed */
 export function ecparClosed(row) {
   const e = ecparOf(row), info = DB.kpiInfo(row, DB.kpiDb());
-  return !!((e && (g(e, 'status') === 'Approved' || !!g(e, 'approved'))) || (info && (info.closed || info.archived)) || ecxOf(row.id).some(x => g(x, 'status') === 'Closed'));
+  return !!((e && (ecparShown(e) === 'Closed' || !!g(e, 'approved'))) || (info && (info.closed || info.archived)) || ecxOf(row.id).some(x => g(x, 'status') === 'Closed'));
 }
 export function approveEcpar(row, date) {
   const e = ecpar(row); D.update(e.id, { 'p:status': 'Approved', 'p:approved': date });
@@ -553,6 +555,25 @@ D.onChange(info => {
   finally { ecxOp = false; }
 });
 const latestEcx = row => { const xs = ecxOf(row.id); return xs.length ? xs[xs.length - 1].id : null; };
+/** the ECPAR status as shown: Closed once submitted or resubmitted (or approved), Open while rejected (Pending Revision) or not submitted yet */
+export function ecparShown(e) {
+  // by the latest date: Closed when the Submission / Resubmission Date is the latest, Open when the Rejection Date is (or nothing is submitted yet)
+  if (!e || typeof e === 'string') return ['Submitted', 'Resubmitted', 'Approved'].includes(e) ? 'Closed' : 'Open';
+  const day = k => { const d = parseDate(g(e, k)); return d ? +startOfDay(d) : 0; };
+  const done = Math.max(day('submitted'), day('resubmitted')), rj = day('rejected');
+  if (!done) return 'Open';
+  if (done > rj) return 'Closed';
+  return done === rj && !ECPAR_ACTIVE.includes(g(e, 'status')) ? 'Closed' : 'Open'; // the same day: the status decides
+}
+/** the ECX status as shown: Open (submitted / resubmitted / none yet), Rejected or Closed */
+export const ecxShown = s => s === 'Closed' ? 'Closed' : ECX_ACTIVE.includes(s) ? 'Rejected' : 'Open';
+/** a rejection still waiting for its resubmission (used when a closed ECX is opened again) */
+export function ecxRejectOpen(x) { const rj = parseDate(g(x, 'rejected')), rs = parseDate(g(x, 'resubmitted')); return !!rj && (!rs || +startOfDay(rs) < +startOfDay(rj)); }
+/** a closed ECX opened again: its Completed Date is cleared (a Completed Date means Closed), back to Open, or Rejected if a rejection is still waiting */
+export function reopenEcx(row, x) {
+  ecxOp = true; try { D.update(x.id, { 'p:status': ecxRejectOpen(x) ? 'Rejected' : 'Submitted', 'p:submitted': null }); } finally { ecxOp = false; }
+  log(row, 'ECX', ecxName(x) + ' opened again.', { ecx: x.id, ev: 'status' });
+}
 export function closeEcx(row, x, note) {
   D.update(x.id, { 'p:status': 'Closed' });
   log(row, 'ECX', ecxName(x) + ' closed.' + (note ? ' ' + note : ''), { ecx: x.id, ev: 'closed' });

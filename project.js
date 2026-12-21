@@ -297,7 +297,7 @@ export function projectsScreen() {
     const chk = h('input', { type: 'checkbox', class: 'hchk', 'aria-label': 'Select ' + t.title, checked: sel.has(t.id) ? true : null, onclick: e => e.stopPropagation(), onchange: e => { e.target.checked ? sel.add(t.id) : sel.delete(t.id); draw(); } });
     const computed = {
       'x:survey': () => ss === 'done' ? icon('check', 18, 'ok') : ss === 'pending' ? h('span', { class: 'muted sm' }, 'Pending') : h('span', { class: 'muted' }, '—'),
-      'x:ecpar': () => ep === 'Approved' ? icon('check', 18, 'ok') : ep ? badge(ep, undefined, false) : h('span', { class: 'muted' }, '—'),
+      'x:ecpar': () => ep ? badge(E.ecparShown(E.ecparOf(row)), E.ecparShown(E.ecparOf(row)) === 'Closed' ? 'green' : 'blue', false) : h('span', { class: 'muted' }, '—'),
       'x:ecx': () => xs.length ? String(xs.length) : h('span', { class: 'muted' }, '—'),
       'x:days': () => daysText(t, t.dueDays, n) };
     const cellOf = c => {
@@ -642,9 +642,7 @@ function overview(row, info, n) {
           h('div', { class: 'kvs' }, cf('person', 'Installer Name', 'installerName'), cf('building', 'Company Name', 'installerCompany'), cf('phone', 'Contact No', 'installerContact', { tel: 'tel' }),
             h('h4', { class: 'ph' }, 'The PV system shall possess one of the certifications:'),
             kv('star', 'EIU Certified Chargeman L4 (General)', c ? ynSwitch(c, 'eiuGeneral', 'EIU Certified Chargeman L4 (General)') : '—'),
-            h('p', { class: 'muted' }, 'or'),
             kv('star', 'EIU Certified Chargeman L4 (Grid-Connected)', c ? ynSwitch(c, 'eiuGrid', 'EIU Certified Chargeman L4 (Grid-Connected)') : '—'),
-            h('p', { class: 'muted' }, 'or'),
             kv('star', 'EIU Certified Chargeman L4 (Off-Grid) with Chargeman L1', c ? ynSwitch(c, 'eiuOffGrid', 'EIU Certified Chargeman L4 (Off-Grid) with Chargeman L1') : '—'))),
         distPlanCard(row),
         h('section', { class: 'hcard pcard' },
@@ -730,11 +728,11 @@ function overview(row, info, n) {
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('users', 17), 'Developer / Owner'),
           h('div', { class: 'kvs' }, kv('building', 'Developer / Owner Name', custName),
+            c ? kv('building', 'Is Government Customer?', ynSwitch(c, 'govCust', 'Is Government Customer?')) : null, // every category with this card (Substation, Turnkey 1 / 2, Non Turnkey)
             ...((cats.includes('Non Turnkey') || cats.includes('Turnkey Stage 2')) && c ? [ // NTK and TK2: Yes / No for each, an icon in front
               kv('page', 'Is Eligible for B2B Exemption?', ynSwitch(c, 'b2bExempt', 'Is Eligible for B2B Exemption?')),
               kv('home', 'Is Eligible for Mixed Development (Residential)?', ynSwitch(c, 'mixedRes', 'Is Eligible for Mixed Development (Residential)?')),
-              kv('star', 'Is Eligible for Place of Worship?', ynSwitch(c, 'worship', 'Is Eligible for Place of Worship?')),
-              kv('building', 'Is Government Customer?', ynSwitch(c, 'govCust', 'Is Government Customer?'))] : []))),
+              kv('star', 'Is Eligible for Place of Worship?', ynSwitch(c, 'worship', 'Is Eligible for Place of Worship?'))] : []))),
         h('section', { class: 'hcard pcard' },
           h('h3', { class: 'ph' }, icon('info', 17), 'Project Information'),
           h('div', { class: 'kvs' }, kv('layers', 'Project Category', propVal(row, 'Project Category')), ...subType,
@@ -869,7 +867,9 @@ function ecparTab(row, info, n) {
   const hist = E.revisions(row);
   return h('section', { class: 'hcard pcard' },
     h('div', { class: 'phbar' }, h('h3', { class: 'ph' }, icon('ecpar', 17), 'ECPAR',
-      h('button', { class: 'val fv', 'aria-label': 'ECPAR status: ' + (s || 'Not submitted'), onclick: ev => pick(ev.currentTarget, E.ECPAR_STATUS, s, v => { if (v === 'Pending Revision' && !E.ECPAR_ACTIVE.includes(s)) rejectBtn.click(); else if (v === 'Resubmitted' && E.ECPAR_ACTIVE.includes(s)) resubBtn.click(); else { E.setEcparStatus(row, v); render(); } }) }, badge(s || 'Not submitted', s ? undefined : 'gray'), icon('chevd', 14))),
+      // ECPAR status: Open / Closed. A Submission or Resubmission Date closes it; a rejection opens it (Open runs Reject, Closed runs Resubmit or marks it submitted)
+      h('button', { class: 'val fv', 'aria-label': 'ECPAR status: ' + E.ecparShown(e), onclick: ev => pick(ev.currentTarget, ['Open', 'Closed'], E.ecparShown(e), v => { if (v === E.ecparShown(e)) return;
+        if (v === 'Open') rejectBtn.click(); else if (E.ECPAR_ACTIVE.includes(s)) resubBtn.click(); else { E.setEcparStatus(row, 'Submitted'); render(); } }) }, badge(E.ecparShown(e), E.ecparShown(e) === 'Closed' ? 'green' : 'blue'), icon('chevd', 14))),
       h('div', { class: 'wfacts' }, ...ecparButtons())),
     h('div', { class: 'kvs two' },
       kv('text', 'Project Reference', ef('ref', 'Project Reference (ECPAR No)', { mono: true })), kv('date', 'Submission Date', ef('submitted', 'Submission date', { type: 'date' })),
@@ -937,7 +937,13 @@ function ecxCard(row, x, single = null) {
   const act = E.ECX_ACTIVE.includes(s);
   return h('section', { class: 'hcard pcard xcard' },
     h('div', { class: 'phbar' }, h(single ? 'h3' : 'div', { class: 'ph' }, icon('filex', 17), single ? 'ECX Applications' : xf('number', 'ECX number', { mono: true, ph: 'ECX number' }),
-      h('button', { class: 'val fv', 'aria-label': 'ECX status: ' + (s || 'Not submitted'), onclick: ev => pick(ev.currentTarget, E.ECX_STATUS, s, v => { if (v === 'Rejected' && !act) reject(); else if (v === 'Resubmitted' && act) resub(); else if (v === 'Closed') { E.closeEcx(row, x); render(); } else { E.setEcxStatus(row, x, v); render(); } }) }, badge(s || 'Not submitted', s ? undefined : 'gray'), icon('chevd', 14))),
+      // ECX status: Open / Rejected / Closed (Submitted and Resubmitted are both "Open"); Rejected and Open-after-rejection go through the Reject / Resubmit steps, so the dates and KPIs stay right
+      h('button', { class: 'val fv', 'aria-label': 'ECX status: ' + E.ecxShown(s), onclick: ev => pick(ev.currentTarget, ['Open', 'Rejected', 'Closed'], E.ecxShown(s), v => {
+        const cur = E.ecxShown(s); if (v === cur) return;
+        if (v === 'Rejected') reject(); // Reject asks for the date and reason; a closed ECX can be rejected too
+        else if (v === 'Closed') { E.closeEcx(row, x); render(); }
+        else if (cur === 'Rejected') resub();
+        else { E.reopenEcx(row, x); render(); } }) }, badge(E.ecxShown(s), { Open: 'blue', Rejected: 'red', Closed: 'green' }[E.ecxShown(s)]), icon('chevd', 14))),
       h('div', { class: 'wfacts' },
         single ? h('button', { class: 'hnew sm', onclick: single }, icon('plus', 15), h('span', {}, 'Add ECX Application')) : null,
         act ? h('button', { class: 'sbtn', onclick: resub }, icon('redo', 13), 'Resubmit') : null,

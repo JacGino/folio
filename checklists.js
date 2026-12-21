@@ -98,13 +98,14 @@ export function checklistsFor(categories, side = 'residential') {
   const out = [];
   // Non Turnkey (NTK), Upgrading of Supply (UOS) and Temporary Supply (TOS) use the SAL100KW checklist, Residential or
   // Non-Residential side (one list when a project has more than one of them), labelled with the project's own category;
-  // Temporary Supply keeps its own Appendix B section as well
+  // Temporary Supply keeps its own Appendix B section on the Residential side (the Non-Residential list has it as item 7)
   const SAME = { 'Non Turnkey': 'NTK', 'Upgrading of Supply': 'UOS', 'Temporary Supply': 'TOS' };
   const like = Object.keys(SAME).filter(c => categories.includes(c));
   const cats = like.length && !categories.includes('SAL100KW') ? [...categories, 'SAL100KW'] : categories;
   const ntkOnly = cats !== categories, aliasLabel = like.map(c => SAME[c]).join(' / ');
   for (const [cat, def] of Object.entries(CHECKLISTS)) {
     if (!cats.includes(cat) && !(cat === 'Streetlighting' && categories.includes('Non Turnkey'))) continue;
+    if (cat === 'Temporary Supply' && side === 'nonres' && cats.includes('SAL100KW')) continue; // the Non-Residential list already has 'Temporary Supply – Appendix B' (item 7): not asked twice
     if (def.sides) { const s = def.sides[side] || def.sides.residential; out.push({ cat, label: (ntkOnly && cat === 'SAL100KW' ? aliasLabel : def.label) + ' · ' + s.label, items: s.items, sides: def.sides, side }); }
     else out.push({ cat, label: def.label, items: def.items });
   }
