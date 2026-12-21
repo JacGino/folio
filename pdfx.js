@@ -5,7 +5,8 @@ import * as E from './entities.js';
 import * as K from './kpi.js';
 import { menu, toast } from './ui.js';
 import { formatDate, parseDate } from './dates.js';
-import { now as NOW, download } from './app.js';
+import { now as NOW, download, state } from './app.js';
+import { projectScreen } from './project.js';
 import { printReport, pdfDate } from './views.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -20,38 +21,44 @@ const tone = v => /closed|approved|completed|done|yes|on track/i.test(v) ? 'g' :
 const word = v => `<span class="t ${tone(v)}">${esc(v)}</span>`;
 const card = (l, v, sub = '') => `<div class="rpc"><small>${esc(l)}</small><b>${esc(v)}</b>${sub ? ` <span class="rps">${esc(sub)}</span>` : ''}</div>`;
 const XCSS = `<style>
-#ccprint .pj col:nth-child(1){width:13%} #ccprint .pj col:nth-child(2){width:15%} #ccprint .pj col:nth-child(3){width:20%} #ccprint .pj col:nth-child(4){width:10%} #ccprint .pj col:nth-child(n+5):nth-child(-n+7){width:8%} #ccprint .pj col:nth-child(8){width:7%} #ccprint .pj col:nth-child(9){width:6.5%} #ccprint .pj col:nth-child(10){width:4.5%}
+#ccprint .pj col:nth-child(1){width:13%} #ccprint .pj col:nth-child(2){width:14%} #ccprint .pj col:nth-child(3){width:17%} #ccprint .pj col:nth-child(4){width:10%} #ccprint .pj col:nth-child(n+5):nth-child(-n+7){width:8%} #ccprint .pj col:nth-child(8){width:8%} #ccprint .pj col:nth-child(9){width:9%} #ccprint .pj col:nth-child(10){width:5%} #ccprint .pj.pja col:nth-child(8){width:5%} #ccprint .pj.pja col:nth-child(9){width:8%} #ccprint .pj.pja col:nth-child(10){width:9%} #ccprint .pj th{white-space:normal}
 #ccprint .pd section+section{break-before:auto;margin-top:14px} #ccprint .pd .sect,#ccprint .pd .rpcs{break-after:avoid}
-#ccprint .pd .rpcs{grid-template-columns:repeat(5,1fr)}
 #ccprint .kvg{border-top:1px solid #e6e3de} #ccprint .kr{display:grid;grid-template-columns:24% 1fr;gap:10px;padding:6px 0;border-bottom:1px solid #e6e3de;break-inside:avoid} #ccprint .kr>span{color:#8f8c86;font-size:8pt} #ccprint .kr>div{font-size:9pt;overflow-wrap:anywhere}
 #ccprint .st th:nth-child(1){width:60%} #ccprint .eh th:nth-child(1){width:6%} #ccprint .eh th:nth-child(3){width:38%} #ccprint .xh th:nth-child(5){width:38%}
-@container rp (max-width: 820px){ #ccprint .pj col:nth-child(1){width:15%} #ccprint .pj col:nth-child(3){width:18%} #ccprint .pj col:nth-child(9){width:8%} #ccprint .pj col:nth-child(10){width:6%} #ccprint .pd .rpcs{grid-template-columns:repeat(3,1fr)} #ccprint .kr>span{font-size:7pt} #ccprint .kr>div{font-size:8pt} }
+@container rp (max-width: 820px){ #ccprint .pj col:nth-child(1){width:14%} #ccprint .pj col:nth-child(2){width:13%} #ccprint .pj col:nth-child(3){width:15%} #ccprint .pj col:nth-child(10){width:7%} #ccprint .pj.pja col:nth-child(10){width:9%} #ccprint .kr>span{font-size:7pt} #ccprint .kr>div{font-size:8pt} }
 </style>`;
 const fname = s => s.replace(/[\\/:*?"<>|]+/g, '-');
 const q = v => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 const statusOf = f => f.archived && !f.done ? 'Archived' : f.state; // Completed / Overdue / Due ≤ 2 Days / On Track
 
 /** Projects page: every project counted in Total Projects (the year picker applies) */
-export function projectsExportMenu(anchor, rows, label) {
-  menu(anchor, [{ label: 'Export PDF', icon: 'export', run: () => projectsPdf(rows, label) }, { label: 'Export Excel (CSV)', icon: 'table', run: () => projectsCsv(rows, label) }]);
+export function projectsExportMenu(anchor, rows, label, title = 'Total Projects') {
+  menu(anchor, [{ label: 'Export PDF', icon: 'export', run: () => projectsPdf(rows, label, title) }, { label: 'Export Excel (CSV)', icon: 'table', run: () => projectsCsv(rows, label, title) }]);
 }
 function factsOf(rows) {
   const n = NOW();
   return rows.map(r => K.facts(r, n)).sort((a, b) => (a.assigned || 0) - (b.assigned || 0) || String(a.title).localeCompare(b.title));
 }
-function projectsPdf(rows, label) {
+function projectsPdf(rows, label, title = 'Total Projects') {
   const fs = factsOf(rows), n = NOW();
-  const cnt = k => fs.filter(f => statusOf(f) === k).length, done = cnt('Completed'), over = cnt('Overdue'), open = fs.length - done;
-  const body = fs.map(f => `<tr>${refCell(refs(f.row))}<td>${cust(f.title)}</td><td class="ad">${esc(addrOf(f.row) || '—')}</td><td>${esc(f.cats.join(', ') || 'Other')}</td><td>${pdfDate(f.assigned)}</td><td>${pdfDate(f.due)}</td><td>${pdfDate(f.completed)}</td><td>${word(f.stage)}</td><td>${word(statusOf(f))}</td><td class="num">${f.progress ?? 0}%</td></tr>`).join('');
-  printReport(XCSS + `<div class="top"><div><h1>Total Projects</h1><p>${esc(label)}</p></div><div class="meta">Every project on the Projects page<br>Generated ${dm(new Date(n))}</div></div>
+  const cnt = k => fs.filter(f => statusOf(f) === k).length, done = cnt('Completed'), over = cnt('Overdue'), open = fs.length - done, arch = /^Archived/.test(title);
+  const rej = fs.filter(f => f.status === 'Rejected').length, late = fs.filter(f => f.within === false).length, fin = fs.filter(f => f.done && f.status !== 'Rejected').length;
+  const pct = v => fs.length ? Math.round(v / fs.length * 100) + '%' : '';
+  const lead = f => `${refCell(refs(f.row))}<td>${cust(f.title)}</td><td class="ad">${esc(addrOf(f.row) || '—')}</td><td>${esc(f.cats.join(', ') || 'Other')}</td><td>${pdfDate(f.assigned)}</td><td>${pdfDate(f.due)}</td><td>${pdfDate(f.completed)}</td>`;
+  const astat = f => f.status === 'Rejected' ? 'Rejected' : f.done ? 'Completed' : 'Archived';
+  const body = fs.map(f => arch
+    ? `<tr>${lead(f)}<td class="num">${f.turnaround ?? '—'}</td><td>${f.within == null ? '<span class="t n">—</span>' : f.within ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td><td>${word(astat(f))}</td></tr>`
+    : `<tr>${lead(f)}<td>${word(f.stage)}</td><td>${word(statusOf(f))}</td><td class="num">${f.done ? 100 : f.progress ?? 0}%</td></tr>`).join('');
+  const thead = arch ? '<th class="num">Days</th><th>Within 7 days</th><th>Status</th>' : '<th>Stage</th><th>Status</th><th class="num">Progress</th>';
+  printReport(XCSS + `<div class="top"><div><h1>${esc(title)}</h1><p>${esc(label)}</p></div><div class="meta">${arch ? 'Archived projects' : 'Projects page'}<br>Generated ${dm(new Date(n))}</div></div>
     <section><div class="sect"><h2>Projects</h2><p>Sorted by Date Assigned</p></div>
-    <div class="rpcs">${card('Total Projects', fs.length)}${card('In Progress', open)}${card('Completed', done)}${card('Overdue', over)}${card('Completed rate', fs.length ? Math.round(done / fs.length * 100) + '%' : '—')}</div>
-    ${fs.length ? `<table class="pj"><colgroup>${'<col>'.repeat(10)}</colgroup><thead><tr><th>Reference No</th><th>Customer</th><th>Address</th><th>Category</th><th>Assigned</th><th>Due</th><th>Completed</th><th>Stage</th><th>Status</th><th class="num">Progress</th></tr></thead><tbody>${body}</tbody></table>` : '<p class="empty">No projects.</p>'}</section>
-    <p class="foot">Folio · Total Projects · ${esc(label)}</p>`);
+    <div class="rpcs">${arch ? card('Total Archived', fs.length) + card('Overdue', late, pct(late)) + card('Rejected', rej, pct(rej)) + card('Completed', fin, pct(fin)) + card('KPI within 7 days', fs.filter(f => f.within != null).length ? Math.round(fs.filter(f => f.within).length / fs.filter(f => f.within != null).length * 100) + '%' : '—') : card('Total Projects', fs.length) + card('In Progress', open) + card('Completed', done) + card('Overdue', over) + card('Completed rate', fs.length ? Math.round(done / fs.length * 100) + '%' : '—')}</div>
+    ${fs.length ? `<table class="pj${arch ? ' pja' : ''}"><colgroup>${'<col>'.repeat(10)}</colgroup><thead><tr><th>Reference No</th><th>Customer</th><th>Address</th><th>Category</th><th>Assigned</th><th>Due</th><th>Completed</th>${thead}</tr></thead><tbody>${body}</tbody></table>` : '<p class="empty">No projects.</p>'}</section>
+    <p class="foot">Folio · ${esc(title)} · ${esc(label)}</p>`);
 }
-function projectsCsv(rows, label) {
-  const fs = factsOf(rows), name = fname('Total Projects ' + label);
-  const lines = [['Total Projects'], ['Period', label], ['Generated', dm(new Date(NOW()))], [],
+function projectsCsv(rows, label, title = 'Total Projects') {
+  const fs = factsOf(rows), name = fname(title.replace(/ · /g, ' - ') + ' ' + label);
+  const lines = [[title], ['Period', label], ['Generated', dm(new Date(NOW()))], [],
     ['ECX No', 'ECPAR No', 'Customer', 'Address', 'Category', 'Date Assigned', 'Due Date', 'Date Completed', 'Stage', 'Status', 'Progress (%)'],
     ...fs.map(f => { const rf = refs(f.row); return [rf.ecx, rf.ecpar, f.title, addrOf(f.row), f.cats.join(', '), dm(f.assigned), dm(f.due), dm(f.completed), f.stage, statusOf(f), f.progress ?? 0]; })];
   download(name + '.csv', '\ufeff' + lines.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8'); toast('Saved ' + name + '.csv');
@@ -59,7 +66,87 @@ function projectsCsv(rows, label) {
 
 /** Project Detail: this customer's project only */
 export function projectExportMenu(anchor, row) {
-  menu(anchor, [{ label: 'Export PDF', icon: 'export', run: () => projectPdf(row) }]);
+  menu(anchor, [{ label: 'Export PDF', icon: 'export', run: () => completeProjectPdf(row) }]);
+}
+
+/** the complete Project Detail: every tab of the project, each card with all its fields, read from the screens themselves (so every category's own cards are included) */
+const TAB_NAMES = { overview: 'Overview', tasks: 'Tasks', survey: 'Site Survey', ecpar: 'ECPAR', ecx: 'ECX', docs: 'Documents', log: 'Activity Log' };
+const clean = t => String(t || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+const valText = t => { const v = clean(t).replace(/\n/g, ' · '); return !v || /^(empty|choose…|choose\.\.\.|—)$/i.test(v) ? '—' : v; };
+const isEmpty = el => el.matches('.empty') || !!el.querySelector('.fv.empty,.val.empty');
+function kvVal(kv, lab) { // the value part of a label / value row: empty fields show their hint text on screen, here a dash
+  const parts = [...kv.children].filter(c => c !== lab);
+  const txt = parts.map(p => { if (p.matches('.c-act,.ebtn')) return ''; const sw = p.matches('[role=switch]') ? p : p.querySelector('[role=switch]'); if (sw) return sw.getAttribute('aria-checked') === 'true' ? 'Yes' : 'No'; const sub = [...p.querySelectorAll('.fv,.val')]; if (sub.length) return sub.map(x => x.matches('.empty') ? '' : clean(x.innerText)).filter(Boolean).join(' · ');
+    return isEmpty(p) ? '' : clean(p.innerText); }).filter(Boolean).join(' · ');
+  return valText(txt);
+}
+function readTab(row, tab) {
+  const w = projectScreen(row.id, tab), box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-12000px;top:0;width:900px;pointer-events:none'; // off screen but laid out, so the text reads as on screen
+  box.append(w); document.body.append(box);
+  try {
+    const body = w.querySelector('.pbody'); if (!body) return [];
+    return [...body.querySelectorAll('section.hcard')].filter(sec => !sec.parentElement.closest('section.hcard')).map(sec => {
+      const h3 = sec.querySelector('h3, .phbar .ph'); // several ECX applications: the title is the ECX number field
+      let title = '', note = '';
+      if (h3 && !h3.matches('h3')) { title = h3.querySelector('.fv,.val') ? (h3.querySelector('.fv.empty,.val.empty') ? 'ECX application' : clean(h3.querySelector('.fv,.val').innerText)) : clean(h3.innerText).split('\n')[0]; }
+      else if (h3) { const kids = [...h3.childNodes]; title = clean(kids.filter(k => k.nodeType === 3).map(k => k.textContent).join(' ')); note = kids.filter(k => k.nodeType === 1 && k.tagName !== 'svg' && k.tagName !== 'BUTTON').map(k => clean(k.innerText)).filter(Boolean).join(' · ');
+        if (!title) title = clean(h3.innerText).split('\n')[0]; }
+      const picked = [...sec.querySelectorAll('.kv, h4, .trow, li, p.hempty, .ccsum, table')].filter(el => el !== h3 && !(h3 && h3.contains(el)) && !el.closest('h3') && !el.closest('button.hnew'));
+      const top = picked.filter(el => !picked.some(o => o !== el && o.contains(el)));
+      const items = top.map(el => {
+        if (el.matches('.kv')) { const l = el.querySelector('.kl'); const lab = clean(l ? l.innerText : ''); return { t: 'kv', l: lab, v: kvVal(el, l) }; }
+        if (el.matches('h4')) return { t: 'sub', v: clean(el.innerText) };
+        if (el.matches('.trow')) return { t: el.matches('.thd') ? 'th' : 'tr', cells: [...el.children].map(c => clean(c.innerText).replace(/\n/g, ' · ')) };
+        if (el.matches('p.hempty')) return { t: 'empty', v: clean(el.innerText) };
+        if (el.matches('table')) return { t: 'table', rows: [...el.rows].map(r => [...r.cells].map(c => clean(c.innerText).replace(/\n/g, ' · '))) };
+        return { t: 'li', v: clean(el.innerText).replace(/\n/g, ' · ') };
+      }).filter(i => i.t !== 'li' || i.v);
+      return { title: title || 'Details', note, items };
+    }).filter(sc => sc.items.length);
+  } finally { box.remove(); }
+}
+function cardHtml(sc) {
+  let html = '', rowsOpen = false, tbl = null;
+  const flushT = () => { if (tbl) { const cols = Math.max(...tbl.map(r => r.cells.length)); const keep = [...Array(cols).keys()].filter(i => tbl.some(r => r.cells[i])); html += `<table class="ct"><thead><tr>${keep.map(i => `<th>${esc(tbl.head?.[i] || '')}</th>`).join('')}</tr></thead><tbody>${tbl.filter(r => !r.h).map(r => `<tr>${keep.map(i => `<td>${esc(r.cells[i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`; tbl = null; } };
+  const openK = () => { if (!rowsOpen) { flushT(); html += '<div class="kvg">'; rowsOpen = true; } }, closeK = () => { if (rowsOpen) { html += '</div>'; rowsOpen = false; } };
+  for (const it of sc.items) {
+    if (it.t === 'kv') { openK(); html += `<div class="kr"><span>${esc(it.l)}</span><div>${esc(it.v)}</div></div>`; }
+    else if (it.t === 'sub') { closeK(); flushT(); html += `<h4>${esc(it.v)}</h4>`; }
+    else if (it.t === 'th') { closeK(); flushT(); tbl = []; tbl.head = it.cells; }
+    else if (it.t === 'tr') { closeK(); if (!tbl) { tbl = []; tbl.head = []; } tbl.push({ cells: it.cells }); }
+    else if (it.t === 'table') { closeK(); flushT(); const [hd, ...rs] = it.rows; tbl = rs.map(c => ({ cells: c })); tbl.head = hd; flushT(); }
+    else if (it.t === 'empty') { closeK(); flushT(); html += `<p class="empty">${esc(it.v)}</p>`; }
+    else { closeK(); flushT(); html += `<div class="li">${esc(it.v)}</div>`; }
+  }
+  closeK(); flushT();
+  return `<div class="pc"><h3>${esc(sc.title)}${sc.note ? ` <small>${esc(sc.note)}</small>` : ''}</h3>${html}</div>`;
+}
+function completeProjectPdf(row) {
+  const n = NOW(), f = K.facts(row, n), rf = refs(row), info = f.info, saved = state.ctx;
+  const tabs = ['overview', 'tasks', ...(E.needsSurvey(info.category) ? ['survey'] : []), ...(f.rep ? [] : ['ecpar']), 'ecx', 'docs', 'log'];
+  let parts;
+  try { parts = tabs.map(t => ({ t, cards: readTab(row, t) })); } finally { state.ctx = saved; }
+  const ms = E.milestones(row, info);
+  const steps = ms.map(m => `<span class="stp ${m.done ? 'dn' : m.pct ? 'nw' : ''}">${esc(m.label)} · ${m.pct}%</span>`).join('');
+  const kpiTxt = f.turnaround != null ? `${f.turnaround} days` : f.dueDays != null && !f.done ? (f.dueDays < 0 ? `${-f.dueDays} days overdue` : `${f.dueDays} days left`) : '—';
+  const css = `<style>
+    #ccprint .pc{border:1px solid #e6e3de;border-radius:10px;padding:10px 12px;margin:0 0 10px;break-inside:avoid-page}
+    #ccprint .pc h3{font-size:10.5pt;margin:0 0 6px} #ccprint .pc h3 small{font-weight:500;color:#8f8c86;font-size:8pt}
+    #ccprint .pc h4{font-size:8.5pt;margin:8px 0 3px;color:#55534e}
+    #ccprint .pc .kvg{border-top:0} #ccprint .pc .kr{grid-template-columns:34% 1fr;padding:4px 0} #ccprint .pc .kr:last-child{border-bottom:0}
+    #ccprint .pc .li{padding:4px 0;border-bottom:1px solid #f0eee9;font-size:8.5pt} #ccprint .pc .li:last-child{border-bottom:0}
+    #ccprint .pc table.ct{table-layout:auto} #ccprint .pc table.ct td{font-size:8pt}
+    #ccprint .tabh{font-size:13pt;margin:14px 0 8px;padding-bottom:4px;border-bottom:2px solid #8a6b52;break-after:avoid}
+    #ccprint .cols{column-count:2;column-gap:10px} #ccprint .cols .pc{display:inline-block;width:100%}
+    #ccprint .stps{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px} #ccprint .stp{font-size:7.5pt;padding:3px 8px;border-radius:999px;border:1px solid #e6e3de;color:#8f8c86} #ccprint .stp.dn{background:#8a6b52!important;color:#fff!important;border-color:#8a6b52;-webkit-print-color-adjust:exact;print-color-adjust:exact} #ccprint .stp.nw{border-color:#8a6b52;color:#8a6b52}
+    @container rp (max-width: 820px){ #ccprint .cols{column-count:1} #ccprint .pc h3{font-size:9.5pt} }
+  </style>`;
+  const body = parts.filter(p => p.cards.length).map(p => `<h2 class="tabh">${esc(TAB_NAMES[p.t])}</h2><div class="${p.t === 'overview' || p.t === 'survey' || p.t === 'ecpar' ? 'cols' : ''}">${p.cards.map(cardHtml).join('')}</div>`).join('');
+  printReport(XCSS + css + `<div class="pd"><div class="top"><div><h1>${cust(f.title)}</h1><p>${esc(rf.ecx || 'N/A')} · ${esc(rf.ecpar || 'N/A')} · ${esc(f.cats.join(', ') || 'Other')}${E.subOf(row) ? ' · ' + esc(E.subOf(row)) : ''}</p></div><div class="meta">Project Detail · ${word(statusOf(f))}<br>Generated ${dm(new Date(n))}</div></div>
+    <section><div class="rpcs">${card('Status', info.status || '—')}${card('Stage', f.stage)}${card('Date Assigned', dm(f.assigned) || '—')}${card('Due Date', dm(f.due) || '—')}${card('KPI (7 days)', kpiTxt)}${card('Progress', (f.done ? 100 : f.progress ?? 0) + '%')}</div><div class="stps">${steps}</div></section>
+    ${body}
+    <p class="foot">Folio · Project Detail · ${esc(shortName(f.title).name)} · Connection Charge: see its Budgetary Estimate PDF</p></div>`);
 }
 function projectPdf(row) {
   const n = NOW(), f = K.facts(row, n), rf = refs(row), info = f.info;
@@ -105,7 +192,7 @@ function sectionHtml({ h2, p = '', cards = [], cols = [], rows = [], empty = 'No
 }
 function pagePdf({ title, sub = '', meta = '', sections, foot, flow = true }) {
   const n = NOW();
-  printReport(XCSS + `<style>#ccprint .gx{grid-template-columns:repeat(5,1fr)} @container rp (max-width: 820px){#ccprint .gx{grid-template-columns:repeat(3,1fr)}}</style><div class="${flow ? 'pd' : ''}">
+  printReport(XCSS + `<div class="${flow ? 'pd' : ''}">
     <div class="top"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div><div class="meta">${meta ? esc(meta) + '<br>' : ''}Generated ${dm(new Date(n))}</div></div>
     ${sections.map(sectionHtml).join('')}<p class="foot">Folio · ${esc(foot || title)}</p></div>`);
 }

@@ -245,15 +245,14 @@ export function projectsScreen() {
   E.ensureAll();
   const n = NOW(), dbr = DB.kpiDb();
   const wrap = h('div', { class: 'wrap home projects' });
-  let pjRows = [];
-  state.ctx = { export: a => projectsExportMenu(a, pjRows, pyear === 'all' ? 'All years' : 'Year ' + pyear), more: a => moreMenu(a, { extra: [{ label: 'Properties', icon: 'sliders', run: () => C.visibilitySheet(dbr, { scope: 'projects:' + ptab, scopeName: 'Projects · ' + ((PTABS.find(t => t[0] === ptab) || [, 'All'])[1]) }) }, { label: 'Open full tracker table', icon: 'table', run: () => go('#/tracker') }, ...yearMenuItems(n)] }) };
+  let pjRows = [], pjTitle = 'Total Projects';
+  state.ctx = { export: a => projectsExportMenu(a, pjRows, pyear === 'all' ? 'All years' : 'Year ' + pyear, pjTitle), more: a => moreMenu(a, { extra: [{ label: 'Properties', icon: 'sliders', run: () => C.visibilitySheet(dbr, { scope: 'projects:' + ptab, scopeName: 'Projects · ' + ((PTABS.find(t => t[0] === ptab) || [, 'All'])[1]) }) }, { label: 'Open full tracker table', icon: 'table', run: () => go('#/tracker') }, ...yearMenuItems(n)] }) };
   if (!dbr) { wrap.append(h('section', { class: 'hcard soon' }, h('p', {}, 'There is no Planning KPI Tracker yet. Import it from Notion in Settings, or make a new one.'), h('button', { class: 'hnew', onclick: () => { DB.createKpiTracker(); render(); } }, icon('plus', 16), h('span', {}, 'Make the tracker')))); return wrap; }
   const every = projectList(n);
   for (const t of every) t.year = DB.projectYear(t.row);
   const years = [...new Set(every.map(t => t.year))].sort((a, b) => b - a);
   if (pyear !== 'all' && !years.includes(+pyear)) pyear = 'all';
   const all = pyear === 'all' ? every : every.filter(t => t.year === +pyear); // the year picker: by Date Assigned
-  pjRows = all.filter(t => !t.archived).map(t => t.row); // Export: every project in Total Projects
   const counts = { all: all.filter(t => !t.archived).length, progress: 0, completed: 0, overdue: 0, archived: 0 };
   // overdue: still open, past the due date, and the ECX has no Completed / Rejection Date yet
   const isOver = t => bucket(t) === 'progress' && !t.ecxEnd && t.dueDays != null && t.dueDays < 0;
@@ -276,6 +275,8 @@ export function projectsScreen() {
     const by = (pcol && (pcol.id === 'x:days' ? (a, b) => ((a.dueDays ?? 99999) - (b.dueDays ?? 99999)) * (pcol.dir === 'desc' ? -1 : 1) : C.comparer(dbr, pcol, t => t.row, n)))
       || { due: (a, b) => (a.dueDays ?? 99999) - (b.dueDays ?? 99999), name: (a, b) => a.title.localeCompare(b.title), assigned: (a, b) => (b.assigned || 0) - (a.assigned || 0) }[psort];
     rows.sort((a, b) => by(a, b) || a.title.localeCompare(b.title));
+    pjRows = rows.map(t => t.row); // Export: exactly what the table shows (the selected card and search apply)
+    pjTitle = (ptab === 'archived' ? 'Archived Projects' : 'Total Projects') + ({ aover: ' · Overdue', arej: ' · Rejected', adone: ' · Completed', progress: ' · In Progress', overdue: ' · Overdue', week: ' · Due in 7 days' }[pcard] || '');
     cols = C.columns(dbr, { scope: 'projects:' + ptab }); C.gridOf(list, [30], cols, [32]); // each tab keeps its own shown / hidden columns
     const shown = rows.slice(0, pshow);
     list.replaceChildren(...[head(), ...shown.map(t => projectRow(t, n)), rows.length ? null : h('p', { class: 'hempty' }, pq || pcat || pstat || pdue || pfil.length ? 'No project matches. Clear the search or filters.' : ptab === 'archived' ? 'No archived projects.' : 'No projects here.')].filter(Boolean));
@@ -343,14 +344,11 @@ export function projectsScreen() {
   const archBtn = (key, tone, ic, label) => { const on = pcard === key, v = archN(key); return h('button', { type: 'button', class: 'kb kbbtn k-' + tone + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all archived' : 'Show ' + label.toLowerCase(),
     onclick: () => { pcard = on ? '' : key; pshow = 50; render(); } }, h('span', { class: 'kbi' }, icon(ic, 20)),
     h('span', { class: 'kbt' }, h('small', {}, label), h('span', { class: 'kbv' }, h('b', {}, String(v)), archPct(v) ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'green' ? 'green' : 'orange') }, archPct(v)) : null))); };
-  const archRow = [h('div', { class: 'dash' }, h('section', { class: 'kbar5 pcards', 'aria-label': 'Archive summary' },
+  const archRow = [h('div', { class: 'dash' }, h('section', { class: 'kbar5 pcards pc4', 'aria-label': 'Archive summary' },
     // Total Projects: the same card as on All Projects; tap it to go back there
     h('button', { type: 'button', class: 'kb kbbtn k-gray', title: 'Back to all projects', onclick: () => { ptab = 'all'; pcard = ''; pshow = 50; sel.clear(); render(); } }, h('span', { class: 'kbi' }, icon('folder', 20)),
       h('span', { class: 'kbt' }, h('small', {}, 'Total Projects'), h('span', { class: 'kbv' }, h('b', {}, String(counts.all))))),
-    archBtn('aover', 'red', 'info', 'Overdue'), archBtn('arej', 'orange', 'close', 'Rejected'), archBtn('adone', 'green', 'okcircle', 'Completed'),
-    // the Archived card: shows you are in the archive; tap it to clear the card filter
-    h('button', { type: 'button', class: 'kb kbbtn kbarch k-violet on', 'aria-pressed': 'true', title: 'You are in the archive. Tap to show every archived project', onclick: () => { pcard = ''; pshow = 50; render(); } }, h('span', { class: 'kbi' }, icon('archive', 20)),
-      h('span', { class: 'kbt' }, h('small', {}, 'Archived'), h('span', { class: 'kbv' }, h('b', {}, String(archAll.length)))))))];
+    archBtn('aover', 'red', 'info', 'Overdue'), archBtn('arej', 'orange', 'close', 'Rejected'), archBtn('adone', 'green', 'okcircle', 'Completed')))]; // no Archived card inside the archive (removed per request)
   if (ptab === 'archived' && ARCH_F[pcard]) archRow.push(h('p', { class: 'muted dmnote' }, `Showing ${archN(pcard)} ${archN(pcard) === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`));
   if (ptab === 'all' && pcard) cardRow.push(h('p', { class: 'muted dmnote' }, `Showing ${CARD_VAL[pcard]} ${CARD_VAL[pcard] === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`));
   wrap.append(
@@ -387,7 +385,8 @@ function stepTracker(ms, archived = false) {
   requestAnimationFrame(() => requestAnimationFrame(alignTracker));
   const by = k => ms.find(m => m.key === k);
   const STEPS = [['docs', 'Documents', 'Docs'], ['survey', 'Site survey', 'Survey'], [by('report') && !by('ecpar') ? 'report' : 'ecpar', by('report') && !by('ecpar') ? 'Report' : 'ECPAR', by('report') && !by('ecpar') ? 'Report' : 'ECPAR'], ['ecx', 'ECX', 'ECX'], ['done', 'Completed', 'Done']];
-  const st = STEPS.map(([k, label, short]) => { const m = by(k); return { label, short, done: m ? m.done : k === 'docs' || k === 'survey', need: !!m || !['docs', 'survey'].includes(k) }; });
+  const fin = !!(by('done') && by('done').done); // a completed project: every step counts as finished (also a step it never needed, e.g. no ECPAR)
+  const st = STEPS.map(([k, label, short]) => { const m = by(k); return { label, short, done: fin || (m ? m.done : k === 'docs' || k === 'survey'), need: !!m || !['docs', 'survey'].includes(k) }; });
   const now = st.findIndex(x => !x.done), nxt = now < 0 ? -1 : st.findIndex((x, i) => i > now && !x.done); // the next step that is not done yet
   return h('ol', { class: 'ptrack', 'aria-label': 'Project steps' }, st.map((x, i) => h('li', { class: 'pts ' + (x.done ? 'done' : i === now ? 'now' : i === nxt ? 'next' : 'later'), title: x.label + (!x.need ? ': not needed for this project' : x.done ? ': done' : i === now ? ': current step' : '') },
     h('span', { class: 'ptl' }, x.done ? icon('check', 11) : null, h('span', { class: 'ptn' }, x.label), h('span', { class: 'pts-s' }, x.short)))),

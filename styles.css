@@ -3175,9 +3175,9 @@ body[data-duo="inner"][data-orient="portrait"]::before { content: none !importan
 .ptrack .pts:last-child { border-radius: 0 999px 999px 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); }
 .ptrack .ptl { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: calc(11.5px * var(--ts, 1)); line-height: 1.1; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ptrack .ptl > span { overflow: hidden; text-overflow: ellipsis; } .ptrack .pts-s { display: none; }
-.ptrack .done { background: color-mix(in srgb, var(--tc) 78%, #000); } .ptrack .done .ptl { color: #fff; font-weight: 600; }
+.ptrack .done { background: color-mix(in srgb, var(--tc) 55%, #fff); } .ptrack .done .ptl { color: #fff; font-weight: 600; } /* finished steps: a lighter shade of the theme colour (option C), so a finished project is not too dark */
 .ptrack .now { background: var(--tc); } .ptrack .now .ptl { color: #fff; font-weight: 650; }
-.ptrack .next { background: color-mix(in srgb, var(--tc) 28%, var(--bg)); } .ptrack .next .ptl { color: var(--ink); }
+.ptrack .next { background: color-mix(in srgb, var(--tc) 18%, var(--bg)); } .ptrack .next .ptl { color: var(--ink); }
 .ptrack .later { background: var(--bg); }
 @media (max-width: 700px) { .ptrack { order: 5; flex: 1 1 100%; max-width: none; margin: 4px 0 0; padding: 0; } .ptrack .pts { padding: 0 6px 0 14px; } .ptrack .pts:first-child { padding-left: 8px; } .ptrack .ptn { display: none; } .ptrack .pts-s { display: inline; } .ptrack .ptl svg { display: none; } }
 /* the step tracker uses its short labels (Docs, Survey, Done) whenever it is too narrow for the full ones, on any device */

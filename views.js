@@ -370,7 +370,7 @@ export const PDF_CSS = `@page{size:A4 landscape;margin:12mm}
       #ccprint .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #8a6b52;padding-bottom:8px;margin-bottom:12px}
       #ccprint .top h1{font-size:18pt;margin:0} #ccprint .top p{margin:3px 0 0;color:#55534e} #ccprint .meta{text-align:right;color:#55534e;font-size:8.5pt}
       #ccprint .sect{display:flex;align-items:baseline;gap:10px;margin:0 0 8px} #ccprint .sect h2{font-size:13pt;margin:0} #ccprint .sect p{margin:0;color:#55534e}
-      #ccprint .rpcs{display:grid;grid-template-columns:repeat(5,1fr) 1.4fr;gap:8px;margin-bottom:12px;align-items:start}
+      #ccprint .rpcs{display:flex;gap:8px;margin-bottom:12px;align-items:stretch} #ccprint .rpcs>.rpc{flex:1 1 0;min-width:0} #ccprint .rpcs>.rph{flex-grow:1.4}
       #ccprint .rpc{border:1px solid #e6e3de;border-radius:10px;padding:8px 10px;background:#fff;break-inside:avoid;opacity:1!important;box-shadow:none!important;filter:none!important} #ccprint .rpc small{display:block;color:#8f8c86;font-size:7.5pt} #ccprint .rpc b{font-size:16pt;font-weight:650} #ccprint .rps{color:#55534e;font-size:7.5pt}
       #ccprint .rpb{height:5px;border-radius:3px;background:#e3e0da;margin-top:5px;overflow:hidden} #ccprint .rpb i{display:block;height:100%}
       #ccprint section+section{break-before:page}
@@ -383,7 +383,7 @@ export const PDF_CSS = `@page{size:A4 landscape;margin:12mm}
       #ccprint td{overflow-wrap:anywhere} #ccprint td b{overflow-wrap:anywhere} #ccprint .pds{display:none} #ccprint{container-type:inline-size;container-name:rp}
       @container rp (max-width: 820px){ /* a narrow (portrait) page: iPhone prints portrait even when landscape is asked for */
         #ccprint .rpw{font-size:8pt} #ccprint .top h1{font-size:15pt} #ccprint .sect{flex-wrap:wrap;gap:2px 10px} #ccprint .sect h2{font-size:11.5pt}
-        #ccprint .rpcs{grid-template-columns:repeat(3,1fr);gap:6px} #ccprint .rpc{padding:6px 8px} #ccprint .rpc b{font-size:13pt}
+        #ccprint .rpcs{gap:6px;flex-wrap:wrap} #ccprint .rpcs>.rpc{flex:1 1 calc(33.333% - 6px)} #ccprint .rpc{padding:6px 8px} #ccprint .rpc b{font-size:13pt}
         #ccprint th{font-size:6.5pt;padding:4px 3px;white-space:normal} #ccprint td{padding:4px 3px;font-size:7pt} #ccprint td small{font-size:6.3pt} #ccprint td.ad{font-size:6.5pt} #ccprint .t{font-size:6.8pt}
         #ccprint .pdl{display:none} #ccprint .pds{display:inline}
         #ccprint .ecx col:nth-child(1){width:15%} #ccprint .ecx col:nth-child(2){width:14%} #ccprint .ecx col:nth-child(3){width:19%} #ccprint .ecx col:nth-child(4){width:10%} #ccprint .ecx col:nth-child(n+5):nth-child(-n+7){width:8%} #ccprint .ecx col:nth-child(8){width:7%} #ccprint .ecx col:nth-child(9){width:4%} #ccprint .ecx col:nth-child(10){width:7%}
