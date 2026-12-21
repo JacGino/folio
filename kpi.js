@@ -69,7 +69,9 @@ export function milestones(row) {
 
 // ---------- one project, everything the pages need ----------
 const PRI = { High: 0, Medium: 1, Low: 2 };
-export function facts(row, now = Date.now()) {
+/** the KPI facts of one project; kept until the data changes (or the minute turns), so pages that ask for every project repeatedly stay fast */
+export function facts(row, now = Date.now()) { return { ...D.memo('kf:' + row.id + ':' + Math.floor(now / 60000), () => factsNow(row, now)) }; }
+function factsNow(row, now) {
   const dbr = DB.kpiDb(), info = DB.kpiInfo(row, dbr, now), ev = eventDates(row), t0 = startOfDay(new Date(now));
   const cats = info.category, cat = mainCat(cats), rep = isReportOnly(cats);
   // done for the KPI: Done / Rejected-with-a-date, or the ECX has a Completed Date or Rejection Date (overdue only counts open work)

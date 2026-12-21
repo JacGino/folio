@@ -310,7 +310,7 @@ export function ecparStatus(row, info) {
 }
 /** reject: reason, its category (picked by you), the correction needed and remarks; earlier rejections stay in the history */
 let ecparOp = false; // set while a button flow writes the ECPAR record, so the field links below don't act twice
-const ecparLogs = (row, ev) => D.all('act', a => D.val(a, 'project') === row.id && D.val(a, 'ecpar') && D.val(a, 'ev') === ev).sort((a, b) => D.val(a, 't', 0) - D.val(b, 't', 0));
+const ecparLogs = (row, ev) => DB.actsOf(row.id).filter(a => D.val(a, 'ecpar') && D.val(a, 'ev') === ev).sort((a, b) => D.val(a, 't', 0) - D.val(b, 't', 0));
 const sameDay = (a, b) => { const x = parseDate(a), y = parseDate(b); return !!x && !!y && +startOfDay(x) === +startOfDay(y); };
 /** the rejection / resubmission currently on the ECPAR tab is kept in the Activity Log before it is replaced (dates typed in by hand included) */
 function keepCycle(row, e) {
@@ -395,7 +395,7 @@ export function migrateEcparStatus() {
 /** every ECPAR rejection of a project, oldest first: { rejected, resubmitted, reason, cat, days } — from the Activity Log,
  *  plus the ECPAR tab's current dates when they were typed in directly. days = Resubmission Date − Rejection Date (null while waiting). */
 export function ecparCycles(row) {
-  const evs = D.all('act', a => D.val(a, 'project') === row.id && D.val(a, 'ecpar') && ['rejected', 'resubmitted', 'approved'].includes(D.val(a, 'ev')) && D.val(a, 'date'))
+  const evs = DB.actsOf(row.id).filter(a => D.val(a, 'ecpar') && ['rejected', 'resubmitted', 'approved'].includes(D.val(a, 'ev')) && D.val(a, 'date'))
     .map(a => ({ ev: D.val(a, 'ev'), d: parseDate(D.val(a, 'date')), reason: D.val(a, 'reason') || '', cat: D.val(a, 'cat') || '', t: D.val(a, 't', 0) }))
     .filter(e => e.d).sort((a, b) => a.d - b.d || a.t - b.t);
   const out = [];
@@ -601,7 +601,7 @@ export function log(row, type, text, extra = {}) {
 }
 /** project history: log entries, comments and the project's creation, oldest first */
 export function history(row) {
-  const ev = D.all('act', a => D.val(a, 'project') === row.id).map(a => ({ id: a.id, t: D.val(a, 't', 0), type: D.val(a, 'type', 'Note'), text: D.val(a, 'text', ''),
+  const ev = DB.actsOf(row.id).map(a => ({ id: a.id, t: D.val(a, 't', 0), type: D.val(a, 'type', 'Note'), text: D.val(a, 'text', ''),
     ecx: D.val(a, 'ecx'), ecpar: D.val(a, 'ecpar'), ev: D.val(a, 'ev'), date: D.val(a, 'date'), reason: D.val(a, 'reason'), cat: D.val(a, 'cat'), correction: D.val(a, 'correction') }));
   for (const c of D.all('cmt', c => D.val(c, 'parent') === row.id)) ev.push({ id: c.id, t: D.val(c, 'created', 0), type: 'Comment', text: D.val(c, 'text', '') });
   const created = D.val(row, 'created', 0); if (created) ev.push({ id: 'new' + row.id, t: created, type: 'Project', text: 'Project created.' });

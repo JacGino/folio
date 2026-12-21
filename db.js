@@ -43,6 +43,8 @@ export const props = dbr => D.val(dbr, 'props', []);
 export const views = dbr => D.val(dbr, 'views', []);
 export const propByName = (dbr, name) => { if (!dbr) return null; const m = D.memo('pbn:' + dbr.id, () => { const o = new Map(); for (const p of props(dbr)) if (!o.has(p.name.toLowerCase())) o.set(p.name.toLowerCase(), p); return o; }); return m.get(String(name).toLowerCase()) || null; };
 export const titleProp = dbr => props(dbr).find(p => p.type === 'title');
+/** a project's Activity Log entries, looked up from one index (built once per data change) instead of scanning the whole log for every project */
+export const actsOf = rowId => D.memo('actsByProject', () => { const m = new Map(); for (const a of D.all('act')) { const k = D.val(a, 'project'); if (!m.has(k)) m.set(k, []); m.get(k).push(a); } return m; }).get(rowId) || [];
 export const rows = dbId => D.memo('rows:' + dbId, () => D.all('row', r => D.val(r, 'db') === dbId)).slice(); // a copy: callers may sort it
 export const raw = (row, p) => D.val(row, 'p:' + p.id, null);
 export function title(row) { const dbr = db(D.val(row, 'db')); const t = dbr && titleProp(dbr); return (t && raw(row, t)) || 'Untitled'; }
@@ -360,7 +362,7 @@ export function ecxRejectedSince(rowId, since) {
   if (!since) return false; const t = +startOfDay(since);
   const on = v => { const d = parseDate(v); return !!d && +startOfDay(d) >= t; };
   return D.all('ecx', x => D.val(x, 'project') === rowId).some(x => on(D.val(x, 'p:rejected')))
-    || D.all('act', a => D.val(a, 'project') === rowId && D.val(a, 'ecx') && D.val(a, 'ev') === 'rejected').some(a => on(D.val(a, 'date')));
+    || actsOf(rowId).filter(a => D.val(a, 'ecx') && D.val(a, 'ev') === 'rejected').some(a => on(D.val(a, 'date')));
 }
 export function ecparGroups(now) {
   // an ECX rejected after the ECPAR rejection: the project has moved on to ECX (Rejected ECX, 7-day KPI), so it leaves Rejected ECPAR

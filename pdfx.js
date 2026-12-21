@@ -21,6 +21,7 @@ const tone = v => /closed|approved|completed|done|yes|on track/i.test(v) ? 'g' :
 const word = v => `<span class="t ${tone(v)}">${esc(v)}</span>`;
 const card = (l, v, sub = '') => `<div class="rpc"><small>${esc(l)}</small><b>${esc(v)}</b>${sub ? ` <span class="rps">${esc(sub)}</span>` : ''}</div>`;
 const XCSS = `<style>
+#ccprint .keep{break-inside:avoid;page-break-inside:avoid} #ccprint table+table{margin-top:0}
 #ccprint .pj col:nth-child(1){width:13%} #ccprint .pj col:nth-child(2){width:14%} #ccprint .pj col:nth-child(3){width:17%} #ccprint .pj col:nth-child(4){width:10%} #ccprint .pj col:nth-child(n+5):nth-child(-n+7){width:8%} #ccprint .pj col:nth-child(8){width:8%} #ccprint .pj col:nth-child(9){width:9%} #ccprint .pj col:nth-child(10){width:5%} #ccprint .pj.pja col:nth-child(8){width:5%} #ccprint .pj.pja col:nth-child(9){width:8%} #ccprint .pj.pja col:nth-child(10){width:9%} #ccprint .pj th{white-space:normal}
 #ccprint .pd section+section{break-before:auto;margin-top:14px} #ccprint .pd .sect,#ccprint .pd .rpcs{break-after:avoid}
 #ccprint .kvg{border-top:1px solid #e6e3de} #ccprint .kr{display:grid;grid-template-columns:24% 1fr;gap:10px;padding:6px 0;border-bottom:1px solid #e6e3de;break-inside:avoid} #ccprint .kr>span{color:#8f8c86;font-size:8pt} #ccprint .kr>div{font-size:9pt;overflow-wrap:anywhere}
@@ -81,7 +82,7 @@ function kvVal(kv, lab) { // the value part of a label / value row: empty fields
   return valText(txt);
 }
 function readTab(row, tab) {
-  const w = projectScreen(row.id, tab), box = document.createElement('div');
+  const w = projectScreen(row.id, tab), box = document.createElement('div'); box.dataset.nocurve = '1';
   box.style.cssText = 'position:fixed;left:-12000px;top:0;width:900px;pointer-events:none'; // off screen but laid out, so the text reads as on screen
   box.append(w); document.body.append(box);
   try {
@@ -106,45 +107,76 @@ function readTab(row, tab) {
     }).filter(sc => sc.items.length);
   } finally { box.remove(); }
 }
-function cardHtml(sc) {
-  let html = '', rowsOpen = false, tbl = null;
-  const flushT = () => { if (tbl) { const cols = Math.max(...tbl.map(r => r.cells.length)); const keep = [...Array(cols).keys()].filter(i => tbl.some(r => r.cells[i])); html += `<table class="ct"><thead><tr>${keep.map(i => `<th>${esc(tbl.head?.[i] || '')}</th>`).join('')}</tr></thead><tbody>${tbl.filter(r => !r.h).map(r => `<tr>${keep.map(i => `<td>${esc(r.cells[i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`; tbl = null; } };
-  const openK = () => { if (!rowsOpen) { flushT(); html += '<div class="kvg">'; rowsOpen = true; } }, closeK = () => { if (rowsOpen) { html += '</div>'; rowsOpen = false; } };
+// a card as separate blocks, so its title can be kept on the same page as its first rows (iPhone ignores "keep with next")
+function cardBlocks(sc) {
+  const out = []; let tbl = null;
+  const flushT = () => { if (tbl) { const cols = Math.max(0, ...tbl.map(r => r.cells.length)); const keep = [...Array(cols).keys()].filter(i => tbl.some(r => r.cells[i]) || tbl.head?.[i]);
+    out.push(`<table class="ct"><thead><tr>${keep.map(i => `<th>${esc(tbl.head?.[i] || '')}</th>`).join('')}</tr></thead><tbody>${tbl.map(r => `<tr>${keep.map(i => `<td>${esc(r.cells[i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`); tbl = null; } };
   for (const it of sc.items) {
-    if (it.t === 'kv') { openK(); html += `<div class="kr"><span>${esc(it.l)}</span><div>${esc(it.v)}</div></div>`; }
-    else if (it.t === 'sub') { closeK(); flushT(); html += `<h4>${esc(it.v)}</h4>`; }
-    else if (it.t === 'th') { closeK(); flushT(); tbl = []; tbl.head = it.cells; }
-    else if (it.t === 'tr') { closeK(); if (!tbl) { tbl = []; tbl.head = []; } tbl.push({ cells: it.cells }); }
-    else if (it.t === 'table') { closeK(); flushT(); const [hd, ...rs] = it.rows; tbl = rs.map(c => ({ cells: c })); tbl.head = hd; flushT(); }
-    else if (it.t === 'empty') { closeK(); flushT(); html += `<p class="empty">${esc(it.v)}</p>`; }
-    else { closeK(); flushT(); html += `<div class="li">${esc(it.v)}</div>`; }
+    if (it.t === 'kv') { flushT(); out.push(`<div class="kr"><span>${esc(it.l)}</span><div>${esc(it.v)}</div></div>`); }
+    else if (it.t === 'sub') { flushT(); out.push(`<h4>${esc(it.v)}</h4>`); }
+    else if (it.t === 'th') { flushT(); tbl = []; tbl.head = it.cells; }
+    else if (it.t === 'tr') { if (!tbl) { tbl = []; tbl.head = []; } tbl.push({ cells: it.cells }); }
+    else if (it.t === 'table') { flushT(); const [hd, ...rs] = it.rows; tbl = rs.map(c => ({ cells: c })); tbl.head = hd; flushT(); }
+    else if (it.t === 'empty') { flushT(); out.push(`<p class="empty">${esc(it.v)}</p>`); }
+    else { flushT(); out.push(`<div class="li">${esc(it.v)}</div>`); }
   }
-  closeK(); flushT();
-  return `<div class="pc"><h3>${esc(sc.title)}${sc.note ? ` <small>${esc(sc.note)}</small>` : ''}</h3>${html}</div>`;
+  flushT();
+  return out;
+}
+/** a card; pre = a heading to keep with it (the tab name). Short cards never split; a long one keeps its title with its first rows */
+function cardHtml(sc, pre = '') {
+  const blocks = cardBlocks(sc), h3 = `<h3>${esc(sc.title)}${sc.note ? ` <small>${esc(sc.note)}</small>` : ''}</h3>`;
+  const size = blocks.reduce((a, b) => a + 1 + b.replace(/<[^>]+>/g, '').length / 110 + (b.startsWith('<table') ? (b.match(/<tr>/g) || []).length : 0), 0);
+  // a heading moving to a new page also takes its card; a header like "Tasks" never stays alone at the bottom
+  if (size <= 22) return `<div class="keep">${pre}<div class="pc">${h3}${blocks.join('')}</div></div>`;
+  const n = blocks[0] && blocks[0].startsWith('<table') ? 1 : Math.min(3, blocks.length);
+  return `<div class="keep">${pre}<div class="pc pco">${h3}${blocks.slice(0, n).join('')}</div></div><div class="pc pcc">${blocks.slice(n).join('')}</div>`;
+}
+/** the step tracker exactly as the project page shows it (steps, which is done / current / next, Archived) */
+function readTracker(row) {
+  const w = projectScreen(row.id, 'overview'), box = document.createElement('div'); box.dataset.nocurve = '1';
+  box.style.cssText = 'position:fixed;left:-12000px;top:0;width:900px;pointer-events:none';
+  box.append(w); document.body.append(box);
+  try { return [...w.querySelectorAll('.ptrack > li')].map(li => ({ st: li.classList.contains('parch') ? (li.classList.contains('on') ? 'arch' : 'later') : ['done', 'now', 'next'].find(c => li.classList.contains(c)) || 'later',
+    name: clean(li.querySelector('.ptn')?.textContent), short: clean(li.querySelector('.pts-s')?.textContent) })); }
+  finally { box.remove(); }
+}
+const themeRgb = () => { const t = document.createElement('i'); t.style.cssText = 'position:fixed;left:-99px;background:var(--btnc, #8a7a66)'; document.body.append(t); const c = getComputedStyle(t).backgroundColor; t.remove(); const m = c.match(/[\d.]+/g) || [138, 122, 102]; return m.slice(0, 3).map(Number); };
+const mixHex = (c, pct, w = [255, 255, 255]) => '#' + c.map((v, i) => Math.round(v * pct + w[i] * (1 - pct)).toString(16).padStart(2, '0')).join('');
+function trackerHtml(steps) {
+  const tc = themeRgb(), col = { done: [mixHex(tc, .55), '#fff'], now: [mixHex(tc, 1), '#fff'], next: [mixHex(tc, .18), '#1c1b19'], later: ['#fff', '#8f8c86'], arch: ['#111111', '#fff'] };
+  return `<ol class="trk">${steps.map(x => `<li class="${x.st}" style="background:${col[x.st][0]}!important;color:${col[x.st][1]}!important"><span class="tl">${x.st === 'done' || x.st === 'arch' ? '✓ ' : ''}${esc(x.name)}</span><span class="ts">${esc(x.short || x.name)}</span></li>`).join('')}</ol>`;
 }
 function completeProjectPdf(row) {
   const n = NOW(), f = K.facts(row, n), rf = refs(row), info = f.info, saved = state.ctx;
   const tabs = ['overview', 'tasks', ...(E.needsSurvey(info.category) ? ['survey'] : []), ...(f.rep ? [] : ['ecpar']), 'ecx', 'docs', 'log'];
   let parts;
   try { parts = tabs.map(t => ({ t, cards: readTab(row, t) })); } finally { state.ctx = saved; }
-  const ms = E.milestones(row, info);
-  const steps = ms.map(m => `<span class="stp ${m.done ? 'dn' : m.pct ? 'nw' : ''}">${esc(m.label)} · ${m.pct}%</span>`).join('');
-  const kpiTxt = f.turnaround != null ? `${f.turnaround} days` : f.dueDays != null && !f.done ? (f.dueDays < 0 ? `${-f.dueDays} days overdue` : `${f.dueDays} days left`) : '—';
+  let steps = ''; try { steps = trackerHtml(readTracker(row)); } finally { state.ctx = saved; } // the same step tracker as the project page
+  const dd = v => v + (v === 1 ? ' day' : ' days'); const kpiTxt = f.turnaround != null ? dd(f.turnaround) : f.dueDays != null && !f.done ? (f.dueDays < 0 ? dd(-f.dueDays) + ' overdue' : dd(f.dueDays) + ' left') : '—';
   const css = `<style>
-    #ccprint .pc{border:1px solid #e6e3de;border-radius:10px;padding:10px 12px;margin:0 0 10px;break-inside:avoid-page}
+    #ccprint .keep{break-inside:avoid;page-break-inside:avoid}
+    #ccprint .pc{border:1px solid #e6e3de;border-radius:10px;padding:10px 12px;margin:0 0 10px}
+    #ccprint .pc.pco{border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:0;padding-bottom:2px} #ccprint .pc.pcc{border-top:0;border-radius:0 0 10px 10px;padding-top:0}
+    #ccprint .pc .kr,#ccprint .pc .li,#ccprint .pc tr{break-inside:avoid;page-break-inside:avoid}
     #ccprint .pc h3{font-size:10.5pt;margin:0 0 6px} #ccprint .pc h3 small{font-weight:500;color:#8f8c86;font-size:8pt}
     #ccprint .pc h4{font-size:8.5pt;margin:8px 0 3px;color:#55534e}
-    #ccprint .pc .kvg{border-top:0} #ccprint .pc .kr{grid-template-columns:34% 1fr;padding:4px 0} #ccprint .pc .kr:last-child{border-bottom:0}
+    #ccprint .pc .kr{grid-template-columns:34% 1fr;padding:4px 0;border-bottom:1px solid #e6e3de} #ccprint .pc .kr:last-child{border-bottom:0}
     #ccprint .pc .li{padding:4px 0;border-bottom:1px solid #f0eee9;font-size:8.5pt} #ccprint .pc .li:last-child{border-bottom:0}
     #ccprint .pc table.ct{table-layout:auto} #ccprint .pc table.ct td{font-size:8pt}
-    #ccprint .tabh{font-size:13pt;margin:14px 0 8px;padding-bottom:4px;border-bottom:2px solid #8a6b52;break-after:avoid}
-    #ccprint .cols{column-count:2;column-gap:10px} #ccprint .cols .pc{display:inline-block;width:100%}
-    #ccprint .stps{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px} #ccprint .stp{font-size:7.5pt;padding:3px 8px;border-radius:999px;border:1px solid #e6e3de;color:#8f8c86} #ccprint .stp.dn{background:#8a6b52!important;color:#fff!important;border-color:#8a6b52;-webkit-print-color-adjust:exact;print-color-adjust:exact} #ccprint .stp.nw{border-color:#8a6b52;color:#8a6b52}
-    @container rp (max-width: 820px){ #ccprint .cols{column-count:1} #ccprint .pc h3{font-size:9.5pt} }
+    #ccprint .tabh{font-size:13pt;margin:14px 0 8px;padding-bottom:4px;border-bottom:2px solid #8a6b52}
+    #ccprint .trk{list-style:none;margin:0 0 12px;padding:0;display:flex;align-items:stretch;filter:none}
+    #ccprint .trk li{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;height:24px;margin-left:-6px;padding:0 8px 0 14px;font-size:7.5pt;font-weight:600;white-space:nowrap;overflow:hidden;
+      clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%,8px 50%);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #ccprint .trk li:first-child{margin-left:0;padding-left:10px;border-radius:999px 0 0 999px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%)}
+    #ccprint .trk li:last-child{border-radius:0 999px 999px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,8px 50%)}
+    #ccprint .trk li.later{box-shadow:inset 0 0 0 1px #e6e3de} #ccprint .trk .tl,#ccprint .trk .ts{overflow:hidden;text-overflow:ellipsis} #ccprint .trk .ts{display:none}
+    @container rp (max-width: 820px){ #ccprint .pc h3{font-size:9.5pt} #ccprint .trk .tl{display:none} #ccprint .trk .ts{display:inline} #ccprint .trk li{font-size:7pt} }
   </style>`;
-  const body = parts.filter(p => p.cards.length).map(p => `<h2 class="tabh">${esc(TAB_NAMES[p.t])}</h2><div class="${p.t === 'overview' || p.t === 'survey' || p.t === 'ecpar' ? 'cols' : ''}">${p.cards.map(cardHtml).join('')}</div>`).join('');
+  const body = parts.filter(p => p.cards.length).map(p => p.cards.map((c, i) => cardHtml(c, i ? '' : `<h2 class="tabh">${esc(TAB_NAMES[p.t])}</h2>`)).join('')).join(''); // each tab name stays with its first card
   printReport(XCSS + css + `<div class="pd"><div class="top"><div><h1>${cust(f.title)}</h1><p>${esc(rf.ecx || 'N/A')} · ${esc(rf.ecpar || 'N/A')} · ${esc(f.cats.join(', ') || 'Other')}${E.subOf(row) ? ' · ' + esc(E.subOf(row)) : ''}</p></div><div class="meta">Project Detail · ${word(statusOf(f))}<br>Generated ${dm(new Date(n))}</div></div>
-    <section><div class="rpcs">${card('Status', info.status || '—')}${card('Stage', f.stage)}${card('Date Assigned', dm(f.assigned) || '—')}${card('Due Date', dm(f.due) || '—')}${card('KPI (7 days)', kpiTxt)}${card('Progress', (f.done ? 100 : f.progress ?? 0) + '%')}</div><div class="stps">${steps}</div></section>
+    <section><div class="rpcs">${card('Status', info.status || '—')}${card('Stage', f.stage)}${card('Date Assigned', dm(f.assigned) || '—')}${card('Due Date', dm(f.due) || '—')}${card('KPI (7 days)', kpiTxt)}${card('Progress', (f.done ? 100 : f.progress ?? 0) + '%')}</div>${steps}</section>
     ${body}
     <p class="foot">Folio · Project Detail · ${esc(shortName(f.title).name)} · Connection Charge: see its Budgetary Estimate PDF</p></div>`);
 }
@@ -185,10 +217,14 @@ function projectPdf(row) {
 function sectionHtml({ h2, p = '', cards = [], cols = [], rows = [], empty = 'Nothing to show.' }) {
   const head = cols.map(([l, , o]) => `<th${o && o.num ? ' class="num"' : ''}>${esc(l)}</th>`).join('');
   const cg = cols.map(([, w]) => `<col style="width:${w}%">`).join('');
-  const body = rows.map(r => `<tr>${r.map((c, i) => `<td${cols[i] && cols[i][2] && cols[i][2].num ? ' class="num"' : cols[i] && cols[i][2] && cols[i][2].ad ? ' class="ad"' : ''}>${c ?? '—'}</td>`).join('')}</tr>`).join('');
-  return `<section><div class="sect"><h2>${esc(h2)}</h2>${p ? `<p>${esc(p)}</p>` : ''}</div>
-    ${cards.length ? `<div class="rpcs gx">${cards.map(c => card(...c)).join('')}</div>` : ''}
-    ${cols.length ? (rows.length ? `<table><colgroup>${cg}</colgroup><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>` : `<p class="empty">${esc(empty)}</p>`) : ''}</section>`;
+  // the title never stays alone at the bottom of a page: it is kept with its cards, or (no cards) with the first rows of its table
+  const top = `<div class="sect"><h2>${esc(h2)}</h2>${p ? `<p>${esc(p)}</p>` : ''}</div>${cards.length ? `<div class="rpcs gx">${cards.map(c => card(...c)).join('')}</div>` : ''}`;
+  const tr = rows.map(r => `<tr>${r.map((c, i) => `<td${cols[i] && cols[i][2] && cols[i][2].num ? ' class="num"' : cols[i] && cols[i][2] && cols[i][2].ad ? ' class="ad"' : ''}>${c ?? '—'}</td>`).join('')}</tr>`);
+  const tbl = (part, withHead) => `<table><colgroup>${cg}</colgroup>${withHead ? `<thead><tr>${head}</tr></thead>` : ''}<tbody>${part.join('')}</tbody></table>`;
+  if (!cols.length) return `<section><div class="keep">${top}</div></section>`;
+  if (!rows.length) return `<section><div class="keep">${top}<p class="empty">${esc(empty)}</p></div></section>`;
+  if (cards.length) return `<section><div class="keep">${top}</div>${tbl(tr, true)}</section>`;
+  return `<section><div class="keep">${top}${tbl(tr.slice(0, 2), true)}</div>${tr.length > 2 ? tbl(tr.slice(2), false) : ''}</section>`;
 }
 function pagePdf({ title, sub = '', meta = '', sections, foot, flow = true }) {
   const n = NOW();
@@ -287,6 +323,7 @@ export function notePdf(title, md) {
     else close();
   }
   close();
+  html = html.replace(/(<h[234]>.*?<\/h[234]>)((?:<ul[^>]*>.*?<\/ul>|<ol>.*?<\/ol>|<p>.*?<\/p>|<blockquote>.*?<\/blockquote>|<hr>))/g, '<div class="keep">$1$2</div>'); // a heading stays with what follows it
   const n = NOW();
   printReport(XCSS + `<style>#ccprint .nb{font-size:10pt;line-height:1.5} #ccprint .nb h2{font-size:13pt;margin:14px 0 6px} #ccprint .nb h3{font-size:11pt;margin:12px 0 4px} #ccprint .nb h4{font-size:10pt;margin:10px 0 4px} #ccprint .nb p{margin:0 0 6px} #ccprint .nb ul,#ccprint .nb ol{margin:0 0 6px;padding-left:20px} #ccprint .nb ul.ck{list-style:none;padding-left:4px} #ccprint .nb blockquote{margin:0 0 6px;padding-left:10px;border-left:3px solid #8a6b52;color:#55534e} #ccprint .nb hr{border:0;border-top:1px solid #e6e3de;margin:10px 0} #ccprint .nb code{background:#f3f1ed;padding:0 3px;border-radius:3px}</style>
     <div class="top"><div><h1>${esc(title)}</h1></div><div class="meta">Generated ${dm(new Date(n))}</div></div><div class="nb">${html || '<p class="empty">This page is empty.</p>'}</div><p class="foot">Folio · ${esc(title)}</p>`);
