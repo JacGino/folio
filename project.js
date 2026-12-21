@@ -404,10 +404,11 @@ function projectMenu(anchor, row) {
       { el: h('button', { role: 'menuitem', disabled: D.canRedo() ? null : true, onclick: () => { closeMenus(); doRedo(); } }, icon('redo', 16), h('span', {}, 'Redo')) }, '-'] : []),
     ...(state.route[0] === 'project' ? (pa => (pa = pa.filter(a => a.label.toLowerCase() !== 'edit project')).length ? [...pa.map(a => ({ el: h('button', { role: 'menuitem', class: a.danger ? 'danger' : '', disabled: a.off ? true : null, title: a.off ? 'Choose the Category, Method and Scope first' : null, onclick: () => { closeMenus(); setTimeout(a.run, 60); } }, (a.svg.setAttribute('width', 16), a.svg.setAttribute('height', 16), a.svg), h('span', {}, a.label)) })), '-'] : [])(pageActs()) : []), // Duo: this tab's own buttons
     ...(state.route[0] === 'project' && document.body.dataset.layout === 'rail' && !(state.route[2] && state.route[2] !== 'overview') ? [{ label: 'Open site survey', icon: 'target', run: () => go(`#/project/${row.id}/survey`) }] : []), // Duo: moved here from the Overview's Project Progress
+    ...(state.route[0] === 'project' ? [{ label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) }, '-'] : []), // the pencil button was here before: now in ⋯ on every tab
     ...(hasCardLayout() ? [{ label: 'Reset card layout', icon: 'undo', run: () => resetCardLayout() }, '-'] : []), // cards moved or resized on this page: put them all back
     ...(state.route[0] === 'project' && state.route[2] && state.route[2] !== 'overview' ? [] : [ // inside a project: only on the Overview tab
     ...(state.route[0] === 'project' ? [] : [{ label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) }]),
-    { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) },
+    state.route[0] === 'project' ? null : { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) }, // inside a project it is the first item (below)
     { label: info.archived ? 'Restore from archive' : 'Archive', icon: 'archive', run: () => { archive(row, !info.archived); toast(info.archived ? 'Restored' : 'Archived. Its history is kept.'); render(); } }, ]),
     ...(state.route[0] === 'project' ? [{ label: 'Export', icon: 'export', run: () => state.ctx.export ? state.ctx.export(anchor) : window.print() }] : []), // the only Export on a project page
     '-',
@@ -484,7 +485,7 @@ export function projectScreen(id, tab = 'overview') {
     h('div', { class: 'pdnav' }, heroNav(), h('div', { class: 'pdnav-a' },
       h('button', { class: 'hbtn glass pdmenu', 'aria-label': 'Menu', onclick: () => toggleSide(true) }, icon('menu', 19)),
       h('div', { class: 'pdpill' },
-        h('button', { class: 'hbtn glass pdeditbtn', 'aria-label': 'Edit project', title: 'Edit Project', onclick: () => editProjectSheet(row) }, icon('pencil', 18)), // Edit Project: a round button just left of Undo
+        /* Edit Project moved into ⋯ (Project actions), on every device */
         ...undoButtons(),
         h('button', { class: 'hbtn glass', 'aria-label': 'Project actions', onclick: e => projectMenu(e.currentTarget, row) }, icon('more', 19), hasNewAlerts() ? h('i', { class: 'hdot' }) : null)))),
     h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/projects' }, icon('folder', 16), 'Projects'), icon('chevr', 14), h('span', {}, 'Project Details')),
