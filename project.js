@@ -9,6 +9,7 @@ import { formatDate, toISODate, parseDate, dateAdd, startOfDay } from './dates.j
 import { state, now as NOW, render, go, moreMenu, hasNewAlerts, elabel, longPress, rowActions, browserUrl, exportList, toggleSide, pageActs } from './app.js';
 import { popEdit, editInline } from './popedit.js';
 import { propEditor, colourSheet as colourSheetP } from './page.js';
+import { projectsExportMenu, projectExportMenu } from './pdfx.js';
 import { ccTab, appliedOf, setApplied, unitsOf, setUnits } from './cc.js';
 import { applicantsOf, NTK_TYPES } from './longtext.js';
 import * as C from './cols.js';
@@ -244,13 +245,15 @@ export function projectsScreen() {
   E.ensureAll();
   const n = NOW(), dbr = DB.kpiDb();
   const wrap = h('div', { class: 'wrap home projects' });
-  state.ctx = { export: a => exportList('today', a), more: a => moreMenu(a, { extra: [{ label: 'Properties', icon: 'sliders', run: () => C.visibilitySheet(dbr, { scope: 'projects:' + ptab, scopeName: 'Projects · ' + ((PTABS.find(t => t[0] === ptab) || [, 'All'])[1]) }) }, { label: 'Open full tracker table', icon: 'table', run: () => go('#/tracker') }, ...yearMenuItems(n)] }) };
+  let pjRows = [];
+  state.ctx = { export: a => projectsExportMenu(a, pjRows, pyear === 'all' ? 'All years' : 'Year ' + pyear), more: a => moreMenu(a, { extra: [{ label: 'Properties', icon: 'sliders', run: () => C.visibilitySheet(dbr, { scope: 'projects:' + ptab, scopeName: 'Projects · ' + ((PTABS.find(t => t[0] === ptab) || [, 'All'])[1]) }) }, { label: 'Open full tracker table', icon: 'table', run: () => go('#/tracker') }, ...yearMenuItems(n)] }) };
   if (!dbr) { wrap.append(h('section', { class: 'hcard soon' }, h('p', {}, 'There is no Planning KPI Tracker yet. Import it from Notion in Settings, or make a new one.'), h('button', { class: 'hnew', onclick: () => { DB.createKpiTracker(); render(); } }, icon('plus', 16), h('span', {}, 'Make the tracker')))); return wrap; }
   const every = projectList(n);
   for (const t of every) t.year = DB.projectYear(t.row);
   const years = [...new Set(every.map(t => t.year))].sort((a, b) => b - a);
   if (pyear !== 'all' && !years.includes(+pyear)) pyear = 'all';
   const all = pyear === 'all' ? every : every.filter(t => t.year === +pyear); // the year picker: by Date Assigned
+  pjRows = all.filter(t => !t.archived).map(t => t.row); // Export: every project in Total Projects
   const counts = { all: all.filter(t => !t.archived).length, progress: 0, completed: 0, overdue: 0, archived: 0 };
   // overdue: still open, past the due date, and the ECX has no Completed / Rejection Date yet
   const isOver = t => bucket(t) === 'progress' && !t.ecxEnd && t.dueDays != null && t.dueDays < 0;
@@ -407,6 +410,7 @@ function projectMenu(anchor, row) {
     ...(state.route[0] === 'project' ? [] : [{ label: 'Open project', icon: 'expand', run: () => go('#/project/' + row.id) }]),
     { label: 'Edit project', icon: 'pencil', run: () => editProjectSheet(row) },
     { label: info.archived ? 'Restore from archive' : 'Archive', icon: 'archive', run: () => { archive(row, !info.archived); toast(info.archived ? 'Restored' : 'Archived. Its history is kept.'); render(); } }, ]),
+    ...(state.route[0] === 'project' ? [{ label: 'Export', icon: 'export', run: () => state.ctx.export ? state.ctx.export(anchor) : window.print() }] : []), // the only Export on a project page
     '-',
     { label: 'Move to Trash', icon: 'trash', danger: true, run: async () => { if (await confirmBox('Move ' + DB.title(row) + ' to Trash? You can restore it from Trash.', 'Move to Trash')) { D.trash(row.id); render(); } } }]);
 }
@@ -471,7 +475,7 @@ export function projectScreen(id, tab = 'overview') {
   const TABS = [['overview', 'Overview', 'home'], ['tasks', 'Tasks', 'listcheck', tasks.filter(E.taskOpen).length], ...(E.needsSurvey(info.category) ? [['survey', 'Site Survey', 'target']] : []),
     ...(rep ? [] : [['ecpar', 'ECPAR', 'ecpar']]), ['cc', 'Connection Charge', 'table'], /* always shown, whatever the Project Category (or none yet) */ ['ecx', 'ECX', 'filex', xs.length], ['docs', 'Documents', 'clip'], ['log', 'Activity Log', 'history']];
   if (!TABS.some(t => t[0] === tab)) tab = 'overview';
-  state.ctx = { export: a => exportList('today', a), more: a => projectMenu(a, row) };
+  state.ctx = { export: a => projectExportMenu(a, row), more: a => projectMenu(a, row) };
   const ref = DB.projectRef(row);
   const created = D.val(row, 'created', 0);
   const n0 = NOW(), alerts = DB.kpiDb() ? DB.kpiTasks(n0).filter(t => t.days != null && t.days <= 0).length + E.dueTasks(n0).length : 0;

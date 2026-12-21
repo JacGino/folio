@@ -10,6 +10,7 @@ import { formatDate, startOfDay, toISODate, parseDate } from './dates.js';
 import { state, now as NOW, render, go, moreMenu, hasNewAlerts, download } from './app.js';
 import { newProjectSheet, badge } from './project.js';
 import { coverInto, heroNav } from './home.js';
+import { projectsExportMenu, kpiExportMenu } from './pdfx.js';
 
 const DAY = 864e5;
 /** set CSS custom properties (the h() helper only sets normal style properties) */
@@ -206,7 +207,7 @@ const MS_CLS = { survey: 'ms-survey', report: 'ms-report', ecpar: 'ms-ecpar', ec
 export function timelineScreen() {
   E.ensureAll();
   const n = NOW(), today = startOfDay(new Date(n)); if (!TL.anchor) TL.anchor = today;
-  state.ctx = { more: a => viewMore(a) };
+  state.ctx = { more: a => viewMore(a), export: a => projectsExportMenu(a, K.allFacts(NOW()).filter(f => !f.archived).map(f => f.row), 'All years') };
   const set = (k, v) => { TL[k] = v; render(); };
   const wrap = h('div', { class: 'wrap home focus vpage v-timeline' });
   const [from, to] = tlRange(TL.view, TL.anchor);
@@ -295,7 +296,7 @@ async function changeCategory(f, to) {
 }
 export function boardScreen() {
   E.ensureAll();
-  const n = NOW(); state.ctx = { more: a => viewMore(a) };
+  const n = NOW(); state.ctx = { more: a => viewMore(a), export: a => projectsExportMenu(a, K.allFacts(NOW()).filter(f => !f.archived).map(f => f.row), 'All years') };
   const set = (k, v) => { BS[k] = v; render(); };
   const wrap = h('div', { class: 'wrap home focus vpage v-board' });
   const stages = ['Site Survey', 'Report', 'ECPAR', 'ECX', 'In Progress', 'On Hold', 'Completed'];
@@ -363,6 +364,40 @@ const kpiIn = (list, from, to) => list.filter(f => f.kpiEnd && startOfDay(f.kpiE
 function cellSurvey(f) { return f.ev.survey ? dShort(f.ev.survey) : f.surveyState === 'pending' ? (f.ev.surveyPlan ? 'Planned ' + dShort(f.ev.surveyPlan) : 'Pending') : f.surveyState === 'done' ? 'Done' : '—'; }
 function cellEcpar(f) { if (f.rep) return 'Not applicable'; const ep = E.ecparOf(f.row); if (!ep && !f.ecparStatus) return 'Not started'; const s = f.ecparStatus || 'Draft'; return s + (f.ev.ecparSubmitted && !E.ECPAR_ACTIVE.includes(s) ? ' ' + dShort(f.ev.ecparSubmitted) : ''); }
 function cellEcx(f) { if (f.rep) return 'Not applicable'; if (!f.ecx.length) return 'None'; const st = f.ecx.map(x => E.g(x, 'status') || 'Not submitted'); const cl = st.filter(s => s === 'Closed').length; return f.ecx.length === 1 ? st[0] : `${f.ecx.length} applications · ${cl} closed`; }
+/** the look of Folio's PDF reports (landscape A4, coloured table header, white cards) — shared by the Report and the Rejected ECPAR Archive */
+export const PDF_CSS = `@page{size:A4 landscape;margin:12mm}
+      #ccprint{font:9pt/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif!important;color:#1c1b19}
+      #ccprint .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #8a6b52;padding-bottom:8px;margin-bottom:12px}
+      #ccprint .top h1{font-size:18pt;margin:0} #ccprint .top p{margin:3px 0 0;color:#55534e} #ccprint .meta{text-align:right;color:#55534e;font-size:8.5pt}
+      #ccprint .sect{display:flex;align-items:baseline;gap:10px;margin:0 0 8px} #ccprint .sect h2{font-size:13pt;margin:0} #ccprint .sect p{margin:0;color:#55534e}
+      #ccprint .rpcs{display:grid;grid-template-columns:repeat(5,1fr) 1.4fr;gap:8px;margin-bottom:12px;align-items:start}
+      #ccprint .rpc{border:1px solid #e6e3de;border-radius:10px;padding:8px 10px;background:#fff;break-inside:avoid;opacity:1!important;box-shadow:none!important;filter:none!important} #ccprint .rpc small{display:block;color:#8f8c86;font-size:7.5pt} #ccprint .rpc b{font-size:16pt;font-weight:650} #ccprint .rps{color:#55534e;font-size:7.5pt}
+      #ccprint .rpb{height:5px;border-radius:3px;background:#e3e0da;margin-top:5px;overflow:hidden} #ccprint .rpb i{display:block;height:100%}
+      #ccprint section+section{break-before:page}
+      #ccprint table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0} #ccprint thead{display:table-header-group} #ccprint tr{break-inside:avoid}
+      #ccprint th{text-align:left;font-size:7.5pt;font-weight:650;color:#fff!important;background:#8a6b52!important;padding:6px;border:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      #ccprint td{padding:6px;border:0;border-bottom:1px solid #e6e3de!important;vertical-align:top;background:#fff} #ccprint td small{display:block;color:#8f8c86;font-size:7.5pt;margin-top:2px}
+      #ccprint .num{text-align:right} #ccprint .t{font-weight:600;font-size:8pt} #ccprint .t.g{color:#2f7d4f} #ccprint .t.r{color:#b23b33} #ccprint .t.a{color:#a1661b} #ccprint .t.b{color:#2a63b0} #ccprint .t.n{color:#8f8c86;font-weight:400} #ccprint .t.k{color:#55534e}
+      #ccprint .ecx col:nth-child(1){width:13%} #ccprint .ecx col:nth-child(2){width:15%} #ccprint .ecx col:nth-child(3){width:19.5%} #ccprint .ecx col:nth-child(4){width:10%} #ccprint .ecx col:nth-child(n+5):nth-child(-n+7){width:8.5%} #ccprint .ecx col:nth-child(8){width:6%} #ccprint .ecx col:nth-child(9){width:4%} #ccprint .ecx col:nth-child(10){width:7%} #ccprint th{white-space:nowrap} #ccprint .ep col:nth-child(1){width:14%} #ccprint .ep col:nth-child(2){width:17%} #ccprint .ep col:nth-child(3){width:21%} #ccprint .ep col:nth-child(4){width:11%} #ccprint .ep col:nth-child(5){width:8.5%} #ccprint .ep col:nth-child(6){width:8.5%} #ccprint .ep col:nth-child(7){width:8%} #ccprint .ep col:nth-child(8){width:4.5%} #ccprint .ep col:nth-child(9){width:7.5%} #ccprint td.ad{font-size:8pt;color:#55534e} #ccprint .empty{color:#8f8c86;padding:10px 0}
+      #ccprint .foot{margin-top:10px;color:#8f8c86;font-size:7.5pt}
+      #ccprint td{overflow-wrap:anywhere} #ccprint td b{overflow-wrap:anywhere} #ccprint .pds{display:none} #ccprint{container-type:inline-size;container-name:rp}
+      @container rp (max-width: 820px){ /* a narrow (portrait) page: iPhone prints portrait even when landscape is asked for */
+        #ccprint .rpw{font-size:8pt} #ccprint .top h1{font-size:15pt} #ccprint .sect{flex-wrap:wrap;gap:2px 10px} #ccprint .sect h2{font-size:11.5pt}
+        #ccprint .rpcs{grid-template-columns:repeat(3,1fr);gap:6px} #ccprint .rpc{padding:6px 8px} #ccprint .rpc b{font-size:13pt}
+        #ccprint th{font-size:6.5pt;padding:4px 3px;white-space:normal} #ccprint td{padding:4px 3px;font-size:7pt} #ccprint td small{font-size:6.3pt} #ccprint td.ad{font-size:6.5pt} #ccprint .t{font-size:6.8pt}
+        #ccprint .pdl{display:none} #ccprint .pds{display:inline}
+        #ccprint .ecx col:nth-child(1){width:15%} #ccprint .ecx col:nth-child(2){width:14%} #ccprint .ecx col:nth-child(3){width:19%} #ccprint .ecx col:nth-child(4){width:10%} #ccprint .ecx col:nth-child(n+5):nth-child(-n+7){width:8%} #ccprint .ecx col:nth-child(8){width:7%} #ccprint .ecx col:nth-child(9){width:4%} #ccprint .ecx col:nth-child(10){width:7%}
+        #ccprint .ep col:nth-child(1){width:15%} #ccprint .ep col:nth-child(2){width:15%} #ccprint .ep col:nth-child(3){width:20%} #ccprint .ep col:nth-child(4){width:10%} #ccprint .ep col:nth-child(5){width:8.5%} #ccprint .ep col:nth-child(6){width:8.5%} #ccprint .ep col:nth-child(7){width:8%} #ccprint .ep col:nth-child(8){width:5%} #ccprint .ep col:nth-child(9){width:10%}
+      }`;
+/** print an HTML report on its own (the app is hidden while it prints) */
+/** a date for the PDF: DD/MM/YYYY, or DD/MM/YY when the page is printed in portrait */
+export const pdfDate = d => { if (!d) return '—'; const f = formatDate(d, 'DD/MM/YYYY'); return `<span class="pdl">${f}</span><span class="pds">${f.slice(0, 6) + f.slice(8)}</span>`; };
+export function printReport(html) {
+  const doc = h('div', { id: 'ccprint' }); doc.innerHTML = `<style>${PDF_CSS}</style><div class="rpw">${html}</div>`;
+  document.getElementById('ccprint')?.remove(); document.body.append(doc); document.body.classList.add('cc-printing');
+  const fin = () => { document.body.classList.remove('cc-printing'); doc.remove(); window.removeEventListener('afterprint', fin); };
+  window.addEventListener('afterprint', fin); setTimeout(() => window.print(), 50); setTimeout(fin, 60000);
+}
 export function reportsScreen() {
   E.ensureAll();
   const n = NOW(), today = startOfDay(new Date(n)); if (!RS.anchor) RS.anchor = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -373,12 +408,12 @@ export function reportsScreen() {
     sheet('Custom date range', h('div', { class: 'ltform' }, h('label', { class: 'ltf' }, h('span', {}, 'From'), f), h('label', { class: 'ltf' }, h('span', {}, 'To'), t)), { done: 'Apply', onDone: () => { if (f.value && t.value && f.value <= t.value) { RS.from = f.value; RS.to = t.value; RS.mode = 'custom'; render(); } else toast('Choose a start date before the end date'); } }); };
   const wrap = h('div', { class: 'wrap home focus vpage v-reports' });
   const exportMenu = a => menu(a, [{ label: 'Export PDF', icon: 'export', run: () => exportReport('pdf') }, { label: 'Export Excel (CSV)', icon: 'table', run: () => exportReport('csv') }]);
-  wrap.append(head({ group: 'reports', cur: 'reports', crumb: 'Report', title: 'Project Reports', desc: 'KPI performance, project analysis and turnaround time.', ic: 'barchart', more: a => viewMore(a, [{ label: 'Export PDF', icon: 'export', run: () => exportReport('pdf') }, { label: 'Export Excel (CSV)', icon: 'table', run: () => exportReport('csv') }]),
+  state.ctx = { ...(state.ctx || {}), export: a => exportMenu(a) }; // Export (in Actions) offers the report's PDF and CSV
+  wrap.append(head({ group: 'reports', cur: 'reports', crumb: 'Report', title: 'Project Reports', desc: 'KPI performance, project analysis and turnaround time.', ic: 'barchart', more: a => viewMore(a),
     tools: [dd('Project Category', RS.cat ? K.CODE[RS.cat] || RS.cat : 'All Categories', catItems(RS.cat, v => set('cat', v))), dd('Status', RS.st || 'All Status', stateItems(RS.st, v => set('st', v))),
       dd('Period', P.label, [['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']].map(([k, l]) => ({ label: l, checked: RS.mode === k, run: () => set('mode', k) })).concat([{ label: 'Custom date range…', checked: RS.mode === 'custom', run: custom }])),
       h('div', { class: 'vnav' }, h('button', { class: 'hbtn xs', 'aria-label': 'Previous period', onclick: () => move(-1) }, icon('back', 15)), h('span', {}, icon('date', 15), P.label), h('button', { class: 'hbtn xs', 'aria-label': 'Next period', onclick: () => move(1) }, icon('chevr', 15))),
-      h('div', { class: 'cviews vseg' }, [['month', 'This Month'], ['quarter', 'This Quarter'], ['year', 'This Year']].map(([k, l]) => h('button', { class: 'cseg' + (RS.mode === k && +RS.anchor === +new Date(today.getFullYear(), RS.mode === 'year' ? 0 : RS.mode === 'quarter' ? Math.floor(today.getMonth() / 3) * 3 : today.getMonth(), 1) ? ' on' : ''), onclick: () => { RS.mode = k; RS.anchor = new Date(today.getFullYear(), k === 'year' ? 0 : k === 'quarter' ? Math.floor(today.getMonth() / 3) * 3 : today.getMonth(), 1); render(); } }, l))),
-      h('button', { class: 'sbtn', onclick: e => exportMenu(e.currentTarget) }, icon('export', 14), 'Export')] }));
+      h('div', { class: 'cviews vseg' }, [['month', 'This Month'], ['quarter', 'This Quarter'], ['year', 'This Year']].map(([k, l]) => h('button', { class: 'cseg' + (RS.mode === k && +RS.anchor === +new Date(today.getFullYear(), RS.mode === 'year' ? 0 : RS.mode === 'quarter' ? Math.floor(today.getMonth() / 3) * 3 : today.getMonth(), 1) ? ' on' : ''), onclick: () => { RS.mode = k; RS.anchor = new Date(today.getFullYear(), k === 'year' ? 0 : k === 'quarter' ? Math.floor(today.getMonth() / 3) * 3 : today.getMonth(), 1); render(); } }, l)))] })); // no Export button here: Export is in Actions
   if (!DB.kpiDb()) { wrap.append(noData()); return wrap; }
   const base = filterList(K.allFacts(n, { archived: true }), { cat: RS.cat, st: RS.st });
   const list = base.filter(f => K.inPeriod(f, P.from, P.to)), s = K.summary(list);
@@ -440,30 +475,16 @@ export function reportsScreen() {
     const addrP = DB.propByName(DB.kpiDb(), 'Address'), addr = f => esc(String((addrP && DB.value(f.row, addrP)) || '—').replace(/\s*\n\s*/g, ', '));
     const refCell = rf => `<td><b>${esc(rf.ecx || 'N/A')}</b><small>${esc(rf.ecpar || 'N/A')}</small></td>`; // the same in both tables: ECX No on top, ECPAR No under it
     const ecxRows = done.map(f => { const rf = refs(f);
-      return `<tr>${refCell(rf)}<td>${cust(f.title)}</td><td class="ad">${addr(f)}</td><td>${esc(f.cats.join(', ') || 'Other')}</td><td>${dm(f.assigned)}</td><td>${dm(f.due)}</td><td>${f.kpiEnd ? dm(f.kpiEnd) : '—'}</td><td>${word(cellEcx(f))}</td><td class="num">${f.turnaround ?? '—'}</td><td>${f.within == null ? '<span class="t n">—</span>' : f.within ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td></tr>`; }).join('');
+      return `<tr>${refCell(rf)}<td>${cust(f.title)}</td><td class="ad">${addr(f)}</td><td>${esc(f.cats.join(', ') || 'Other')}</td><td>${pdfDate(f.assigned)}</td><td>${pdfDate(f.due)}</td><td>${pdfDate(f.kpiEnd)}</td><td>${word(cellEcx(f))}</td><td class="num">${f.turnaround ?? '—'}</td><td>${f.within == null ? '<span class="t n">—</span>' : f.within ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td></tr>`; }).join('');
     // B. ECPAR KPI: the latest rejection of each project, rejected in the period
     const rj = K.ecparRejections(list.concat(base.filter(f => !list.includes(f))), n, true).filter(r => r.rejected >= P.from && r.rejected <= P.to).sort((a, b) => a.rejected - b.rejected);
     const rsN = rj.filter(r => r.days != null).length, w1 = rj.filter(r => r.within === true).length, o1 = rj.filter(r => r.within === false).length, waitN = rj.filter(r => r.days == null).length;
-    // ECPAR status, Open or Closed only: Closed once the project is completed or archived, or its ECX is Closed; otherwise Open
-    const epClosed = f => !!(f.done || f.archived || f.ecx.some(x => E.g(x, 'status') === 'Closed'));
-    const epRows = rj.map(r => { const rf = refs(r.f); if (!rf.ecpar && r.ref) rf.ecpar = r.ref; return `<tr>${refCell(rf)}<td>${cust(r.f.title)}</td><td class="ad">${addr(r.f)}</td><td>${esc(r.f.cats.join(', ') || 'Other')}</td><td>${dm(r.rejected)}</td><td>${r.resub ? dm(r.resub) : '—'}</td><td>${epClosed(r.f) ? '<span class="t g">Closed</span>' : '<span class="t a">Open</span>'}</td><td class="num">${r.days ?? '—'}</td><td>${r.days == null ? '<span class="t a">Waiting</span>' : r.within ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td></tr>`; }).join('');
-    const css = `@page{size:A4 landscape;margin:12mm}
-      #ccprint{font:9pt/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif!important;color:#1c1b19}
-      #ccprint .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #8a6b52;padding-bottom:8px;margin-bottom:12px}
-      #ccprint .top h1{font-size:18pt;margin:0} #ccprint .top p{margin:3px 0 0;color:#55534e} #ccprint .meta{text-align:right;color:#55534e;font-size:8.5pt}
-      #ccprint .sect{display:flex;align-items:baseline;gap:10px;margin:0 0 8px} #ccprint .sect h2{font-size:13pt;margin:0} #ccprint .sect p{margin:0;color:#55534e}
-      #ccprint .rpcs{display:grid;grid-template-columns:repeat(5,1fr) 1.4fr;gap:8px;margin-bottom:12px;align-items:start}
-      #ccprint .rpc{border:1px solid #e6e3de;border-radius:10px;padding:8px 10px;background:#fff;break-inside:avoid;opacity:1!important;box-shadow:none!important;filter:none!important} #ccprint .rpc small{display:block;color:#8f8c86;font-size:7.5pt} #ccprint .rpc b{font-size:16pt;font-weight:650} #ccprint .rps{color:#55534e;font-size:7.5pt}
-      #ccprint .rpb{height:5px;border-radius:3px;background:#e3e0da;margin-top:5px;overflow:hidden} #ccprint .rpb i{display:block;height:100%}
-      #ccprint section+section{break-before:page}
-      #ccprint table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0} #ccprint thead{display:table-header-group} #ccprint tr{break-inside:avoid}
-      #ccprint th{text-align:left;font-size:7.5pt;font-weight:650;color:#fff!important;background:#8a6b52!important;padding:6px;border:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      #ccprint td{padding:6px;border:0;border-bottom:1px solid #e6e3de!important;vertical-align:top;background:#fff} #ccprint td small{display:block;color:#8f8c86;font-size:7.5pt;margin-top:2px}
-      #ccprint .num{text-align:right} #ccprint .t{font-weight:600;font-size:8pt} #ccprint .t.g{color:#2f7d4f} #ccprint .t.r{color:#b23b33} #ccprint .t.a{color:#a1661b} #ccprint .t.b{color:#2a63b0} #ccprint .t.n{color:#8f8c86;font-weight:400} #ccprint .t.k{color:#55534e}
-      #ccprint .ecx col:nth-child(1){width:13%} #ccprint .ecx col:nth-child(2){width:15%} #ccprint .ecx col:nth-child(3){width:19.5%} #ccprint .ecx col:nth-child(4){width:10%} #ccprint .ecx col:nth-child(n+5):nth-child(-n+7){width:8.5%} #ccprint .ecx col:nth-child(8){width:6%} #ccprint .ecx col:nth-child(9){width:4%} #ccprint .ecx col:nth-child(10){width:7%} #ccprint th{white-space:nowrap} #ccprint .ep col:nth-child(1){width:14%} #ccprint .ep col:nth-child(2){width:17%} #ccprint .ep col:nth-child(3){width:21%} #ccprint .ep col:nth-child(4){width:11%} #ccprint .ep col:nth-child(5){width:8.5%} #ccprint .ep col:nth-child(6){width:8.5%} #ccprint .ep col:nth-child(7){width:8%} #ccprint .ep col:nth-child(8){width:4.5%} #ccprint .ep col:nth-child(9){width:7.5%} #ccprint td b{white-space:nowrap} #ccprint td.ad{font-size:8pt;color:#55534e} #ccprint .empty{color:#8f8c86;padding:10px 0}
-      #ccprint .foot{margin-top:10px;color:#8f8c86;font-size:7.5pt}`;
+    // ECPAR status, Open or Closed only (E.ecparClosed)
+    const epClosed = f => E.ecparClosed(f.row);
+    const epRows = rj.map(r => { const rf = refs(r.f); if (!rf.ecpar && r.ref) rf.ecpar = r.ref; return `<tr>${refCell(rf)}<td>${cust(r.f.title)}</td><td class="ad">${addr(r.f)}</td><td>${esc(r.f.cats.join(', ') || 'Other')}</td><td>${pdfDate(r.rejected)}</td><td>${pdfDate(r.resub)}</td><td>${epClosed(r.f) ? '<span class="t g">Closed</span>' : '<span class="t a">Open</span>'}</td><td class="num">${r.days ?? '—'}</td><td>${r.days == null ? '<span class="t a">Waiting</span>' : r.within ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td></tr>`; }).join('');
+    const css = PDF_CSS;
     const doc = h('div', { id: 'ccprint' });
-    doc.innerHTML = `<style>${css}</style>
+    doc.innerHTML = `<style>${css}</style><div class="rpw">
       <div class="top"><div><h1>Project Reports</h1><p>Reporting period: ${esc(P.label)} (${dm(P.from)} – ${dm(P.to)})</p></div><div class="meta">Category: <b>${esc(RS.cat || 'All')}</b> · ${esc(K.kpiRules().days)} days<br>Generated ${dm(new Date(n))}</div></div>
       <section><div class="sect"><h2>ECX KPI · within 7 days</h2><p>Completed projects: Date Assigned → Date Completed</p></div>
         <div class="rpcs">${card('Completed Projects', done.length)}${card('Average Turnaround', avg ?? '—', avg != null ? 'days' : '')}${card('Within 7 Days', inN)}${card('Over 7 Days', outN)}${card('Fastest / Slowest', tt.length ? Math.min(...tt) + ' / ' + Math.max(...tt) : '—', tt.length ? 'days' : '')}${hero('ECX KPI', elig ? inN / elig * 100 : null, `${inN} of ${elig} within 7 days`, '#2f7d4f')}</div>
@@ -471,7 +492,7 @@ export function reportsScreen() {
       <section><div class="sect"><h2>ECPAR KPI · resubmit within 1 day</h2><p>Latest ECPAR rejection of each project: Rejection Date → Resubmission Date</p></div>
         <div class="rpcs">${card('Rejected ECPAR', rj.length)}${card('Resubmitted', rsN)}${card('Within 1 Day', w1)}${card('Over 1 Day', o1)}${card('Waiting', waitN)}${hero('ECPAR KPI', rsN ? w1 / rsN * 100 : null, `${w1} of ${rsN} within 1 day`, rsN && w1 / rsN < 0.9 ? '#c98a2e' : '#2f7d4f')}</div>
         ${rj.length ? `<table class="ep"><colgroup>${'<col>'.repeat(9)}</colgroup><thead><tr><th>Reference No</th><th>Customer</th><th>Address</th><th>Category</th><th>Rejected</th><th>Resubmitted</th><th>ECPAR Status</th><th class="num">Days</th><th>Within 1 day</th></tr></thead><tbody>${epRows}</tbody></table>` : '<p class="empty">No ECPAR was rejected in this period.</p>'}</section>
-      <p class="foot">Folio · Project Reports · ${esc(P.label)}</p>`;
+      <p class="foot">Folio · Project Reports · ${esc(P.label)}</p></div>`;
     document.getElementById('ccprint')?.remove(); document.body.append(doc); document.body.classList.add('cc-printing');
     const fin = () => { document.body.classList.remove('cc-printing'); doc.remove(); window.removeEventListener('afterprint', fin); };
     window.addEventListener('afterprint', fin); setTimeout(() => window.print(), 50); setTimeout(fin, 60000);
@@ -498,6 +519,7 @@ export function kpiScreen() {
   if (!DB.kpiDb()) { wrap.append(noData()); return wrap; }
   const base = filterList(K.allFacts(n, { archived: true }), { cat: KS.cat, st: KS.st });
   const list = base.filter(f => K.inPeriod(f, from, to)), prevL = base.filter(f => K.inPeriod(f, pf, pt));
+  state.ctx.export = a => kpiExportMenu(a, list, from, formatDate(from, 'MMMM YYYY') + (KS.cat ? ' · ' + KS.cat : '')); // the Monthly KPI PDF
   const s = K.summary(list), p = K.summary(prevL), sk = K.summary(kpiIn(list, from, to)), pk = K.summary(kpiIn(prevL, pf, pt));
   const ch = (a, b, { pts = false, lowerBetter = false } = {}) => { if (a == null || b == null) return h('em', { class: 'vmsub' }, 'no data last month'); const d = pts ? Math.round((a - b) * 10) / 10 : b ? Math.round((a - b) / b * 100) : null; if (d == null) return h('em', { class: 'vmsub' }, 'new this month');
     const good = lowerBetter ? d <= 0 : d >= 0; return h('em', { class: 'vmsub ' + (d === 0 ? '' : good ? 'up' : 'down') }, (d > 0 ? '↑ ' : d < 0 ? '↓ ' : '') + Math.abs(d) + (pts ? ' pts' : '%') + ' vs last month'); };

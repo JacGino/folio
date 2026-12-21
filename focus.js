@@ -7,12 +7,13 @@ import * as E from './entities.js';
 import { h, icon, menu, toast, textbox, sheet } from './ui.js';
 import { formatDate, toISODate, parseDate, dateAdd, startOfDay } from './dates.js';
 import { state, now as NOW, render, go, moreMenu, hasNewAlerts, longPress, exportList, download } from './app.js';
-import { pageHead } from './views.js';
+import { pageHead, printReport, pdfDate } from './views.js';
 import * as C from './cols.js';
 import { badge, optPill, linkedField, formModal, newProjectSheet, rejectEcparFlow, resubmitEcparFlow, approveEcparFlow, rejectEcxFlow, resubmitEcxFlow, approveEcxFlow, editRejectionFlow, yearMenuItems } from './project.js';
 import { dueItems, completeItem, pickProject, logSheet, coverInto, quickBtn, quickBar, heroNav } from './home.js';
 import { promptBox } from './ui.js';
 import * as Inbox from './inbox.js';
+import { focusExportMenu } from './pdfx.js';
 
 const { g } = E;
 const P = n => { const d = DB.kpiDb(); return d && DB.propByName(d, n); };
@@ -144,7 +145,7 @@ const CAT_COLORS = ['#3FA45B', '#F5C451', '#A78BFA', '#7BD389', '#E5A50A', '#9CC
 export function focusScreen(kind) {
   E.ensureAll();
   const def = PAGES[kind], S = st(kind), n = NOW();
-  state.ctx = { export: a => exportList(kind === 'ecx' ? 'ecpar' : kind, a), more: a => pageMenu(a, kind) };
+  state.ctx = { export: a => focusExportMenu(a, kind, def, [], []), more: a => pageMenu(a, kind) };
   const wrap = h('div', { class: 'wrap home focus f-' + kind });
   wrap.append(header(kind, def));
   if (!DB.kpiDb()) { wrap.append(h('section', { class: 'hcard soon' }, h('p', {}, 'Import your Notion export, or make the Planning KPI Tracker, to see this list.'))); return wrap; }
@@ -161,6 +162,7 @@ export function focusScreen(kind) {
   const cardF = (def.metrics(base).find(m => m[6] && m[6] === S.card) || [])[7]; // the selected summary card's filter, if any
   const rows = base.filter(tab[3]).filter(cardF || (() => true)).sort((a, b) => byCol?.(a, b) || sorters[S.sort]?.(a, b) || sorters.due(a, b) || a.cust.localeCompare(b.cust));
   for (const id of [...S.sel]) if (!rows.some(r => r.id === id)) S.sel.delete(id);
+  state.ctx.export = a => focusExportMenu(a, kind, def, def.metrics(base), rows); // the PDF lists what the page shows
   if (kind === 'ecpar' && Inbox.unmatchedEmails().length) wrap.append(unmatchedCard());
   wrap.append(metricsBar(def, base, S), ...(cardF ? [h('p', { class: 'muted dmnote' }, `Showing ${rows.length} ${rows.length === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`)] : []),
     h('div', { class: 'fgrid full' }, tableCard(kind, def, S, base, rows, n))); // the charts were removed (the 4 numbers above already give the counts)
@@ -455,7 +457,27 @@ export function ecparArchiveScreen() {
   if (EA.year == null || (EA.year !== 'all' && !years.includes(+EA.year))) EA.year = years.includes(cy) ? String(cy) : years.length ? String(years[0]) : 'all';
   const rows = EA.year === 'all' ? all : all.filter(r => r.year === +EA.year);
   const keep = () => { try { localStorage.setItem('folio-ecpar-year', JSON.stringify(EA.year)); } catch (e) {} };
-  state.ctx = { more: a => moreMenu(a, { extra: [{ label: 'Back to Rejected ECPAR', icon: 'ecpar', run: () => go('#/ecpar') }, { label: 'Download as CSV', icon: 'export', run: () => csv() }, ...yearMenuItems(NOW())] }) };
+  // one export for this page, from the share button and from Export in the ⋯ menu: a clean PDF report, or the CSV file
+  const exportMenu = a => menu(a, [{ label: 'Export PDF', icon: 'export', run: () => pdf() }, { label: 'Download as CSV', icon: 'table', run: () => csv() }]);
+  state.ctx = { export: a => exportMenu(a), more: a => moreMenu(a, { extra: [{ label: 'Back to Rejected ECPAR', icon: 'ecpar', run: () => go('#/ecpar') }, ...yearMenuItems(NOW())] }) }; // Export PDF / Download as CSV: under Export in Actions
+  const pdf = () => { // the ECPAR KPI report for the year (and card) you are viewing: the same look as the Report's PDF
+    const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const one = v => String(v || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).join(' ');
+    const addrP = DB.propByName(DB.kpiDb(), 'Address');
+    const cust = t => { const s0 = String(t || ''), m = s0.match(/(?:^|\s)\d{1,2}\)\s/g); if (!m || m.length < 2) return esc(s0); const first = s0.replace(/^\s*\d{1,2}\)\s*/, '').split(/\s*\(|\s\d{1,2}\)\s/)[0].trim(); return esc(first) + `<small>+ ${m.length - 1} other applicant${m.length > 2 ? 's' : ''}</small>`; };
+    const list = shown.slice().sort((a, b) => a.rejected - b.rejected);
+    const body = list.map(r => { const rf = DB.refParts(r.row) || {}, ecx = one(rf.ecx), ep = one(rf.wbs) || r.no;
+      const st = r.state === 'Within KPI' ? '<span class="t g">✓ Yes</span>' : r.state === 'Over KPI' ? '<span class="t r">✕ No</span>' : r.days == null ? '<span class="t a">Waiting</span>' : '<span class="t n">—</span>';
+      return `<tr><td><b>${esc(ecx || 'N/A')}</b><small>${esc(ep || 'N/A')}</small></td><td>${cust(r.cust)}</td><td class="ad">${esc(String((addrP && DB.value(r.row, addrP)) || '—').replace(/\s*\n\s*/g, ', '))}</td><td>${esc([].concat(DB.value(r.row, DB.propByName(DB.kpiDb(), 'Project Category')) || []).join(', ') || '—')}</td><td>${pdfDate(r.rejected)}</td><td>${pdfDate(r.resubmitted)}</td><td>${E.ecparClosed(r.row) ? '<span class="t g">Closed</span>' : '<span class="t a">Open</span>'}</td><td class="num">${r.days ?? '—'}</td><td>${st}</td></tr>`; }).join('');
+    const card = (l, v) => `<div class="rpc"><small>${esc(l)}</small><b>${esc(v)}</b></div>`;
+    const col = pct == null ? '#8f8c86' : pct >= 90 ? '#2f7d4f' : '#c98a2e';
+    const period = EA.year === 'all' ? 'All years' : 'Year ' + EA.year;
+    printReport(`<div class="top"><div><h1>Rejected ECPAR Archive</h1><p>${esc(period)}${tile !== 'all' ? ' · ' + esc(TILE[tile][0]) : ''}</p></div><div class="meta">Latest ECPAR rejection of each project<br>Generated ${fmt(new Date(NOW()))}</div></div>
+      <section><div class="sect"><h2>ECPAR KPI · resubmit within 1 day</h2><p>Rejection Date → Resubmission Date</p></div>
+      <div class="rpcs">${card('Total Rejected ECPAR', rows.length)}${card('Resubmitted', within + over)}${card('Within 1 Day', within)}${card('Over 1 Day', over)}${card('Waiting', wait)}<div class="rpc rph"><small>ECPAR KPI</small><b style="color:${col}">${pct == null ? '—' : pct + '%'}</b> <span class="rps">${within} of ${within + over} within 1 day</span><div class="rpb"><i style="width:${pct ?? 0}%;background:${col}"></i></div></div></div>
+      ${list.length ? `<table class="ep"><colgroup>${'<col>'.repeat(9)}</colgroup><thead><tr><th>Reference No</th><th>Customer</th><th>Address</th><th>Category</th><th>Rejected</th><th>Resubmitted</th><th>ECPAR Status</th><th class="num">Days</th><th>Within 1 day</th></tr></thead><tbody>${body}</tbody></table>` : '<p class="empty">No ECPAR rejections in this view.</p>'}</section>
+      <p class="foot">Folio · Rejected ECPAR Archive · ${esc(period)}</p>`);
+  };
   const fmt = d => d ? formatDate(d, 'DD/MM/YYYY') : '—';
   const csv = () => { const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const lines = [['ECPAR No', 'Reference No (ECX No)', 'Customer', 'Rejection', 'Rejection Date', 'Resubmission Date', 'Days', 'KPI', 'Reason Category', 'Reason'].map(q).join(','),
@@ -489,7 +511,7 @@ export function ecparArchiveScreen() {
   C.attachResizers(table, dbr, 'focus:ecarch');
   return h('div', { class: 'wrap home focus ecarch' },
     pageHead('Rejected ECPAR Archive', 'The latest ECPAR rejection of each project and how fast it was resubmitted (1 day allowed), by year — for the KPI review. Closed years stay here.', 'ecpar',
-      { crumb: h('span', {}, h('a', { href: '#/ecpar' }, 'Rejected ECPAR'), ' › Archive'), tools: [yearBtn, h('button', { class: 'hbtn glass', 'aria-label': 'Download as CSV', title: 'Download as CSV', onclick: csv }, icon('export', 18))] }),
+      { crumb: h('span', {}, h('a', { href: '#/ecpar' }, 'Rejected ECPAR'), ' › Archive'), tools: [yearBtn] /* no round export button here: Export PDF and Download as CSV are in the ⋯ menu */ }),
     h('div', { class: 'dmetrics' }, metric('all', 'ecpar', 'Total Rejected ECPAR', rows.length), metric('within', 'okcircle', 'Resubmitted within 1 day', within, 'green'), metric('over', 'info', 'Over 1 day', over, 'red'),
       metric('kpi', 'target', 'KPI', pct == null ? '—' : pct + '%', pct == null ? '' : pct >= 90 ? 'green' : 'red'), wait ? metric('waiting', 'date', 'Waiting', wait, 'blue') : null),
     h('section', { class: 'hcard ftable' }, tile !== 'all' ? h('p', { class: 'muted dmnote' }, `Showing ${shown.length} ${shown.length === 1 ? 'project' : 'projects'}: ${TILE[tile][0]}. Tap the card again to show all.`) : null, table));

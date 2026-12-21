@@ -1,5 +1,6 @@
 // Folio v2 — boot, router, layout modes, sidebar, floating navigation, list screens.
 import * as D from './data.js';
+import { listPdf } from './pdfx.js';
 import { richNode } from './richtext.js';
 import { startAlign } from './align.js';
 import { startPopMove } from './popmove.js';
@@ -165,14 +166,14 @@ export function moreMenu(anchor, { extra = [], rec = null, onTrash = null } = {}
     extra.length ? grp(extra.map(e => act(e.icon || 'chevr', e.label, e.run))) : null,
     hasCardLayout() ? grp(act('undo', 'Reset card layout', resetCardLayout)) : null, // cards moved or resized on this page: put them all back
     grp(rec ? act('star', fav ? 'Remove from Favourites' : 'Add to Favourites', () => { D.update(rec.id, { fav: !fav }); toast(fav ? 'Removed from Favourites' : 'Added to Favourites'); render(); }) : null,
-      act('export', 'Share', () => ctx.export ? ctx.export(anchor) : window.print()),
+      act('export', 'Share', () => navigator.share ? navigator.share({ title: document.title, url: link }).catch(() => {}) : navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Could not copy the link'))), // the page's link; files come from Export
       act('link', 'Copy link', () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Could not copy the link'))),
       act('page', 'Copy page contents', () => navigator.clipboard.writeText(pageText()).then(() => toast('Page contents copied'), () => toast('Could not copy'))),
       rec && rec.id !== kp ? act('pages', 'Duplicate', duplicate) : null,
       rec && onTrash ? act('trash', 'Move to Trash', onTrash, { danger: true }) : null),
     rec ? grp(act('person', D.val(rec, 'icon') ? 'Change icon' : 'Add icon', photo('icon')), act('paint', D.val(rec, 'cover') ? 'Change cover' : 'Add cover', photo('cover'))) : null,
     rec ? grp(toggle('lock', 'Lock page', locked, on => { D.update(rec.id, { locked: on }); toast(on ? 'Page locked: editing is off' : 'Page unlocked'); render(); })) : null,
-    grp(act('export', 'Export', () => ctx.export ? ctx.export(anchor) : window.print(), { chev: true }),
+    grp(ctx.export ? act('export', 'Export', () => ctx.export(anchor), { chev: true }) : null, // only pages with a PDF (Settings, Inbox… have none)
       state.route[0] === 'settings' ? null : act('settings', 'Settings', () => go('#/settings'), { chev: true })),
     rec ? h('div', { class: 'agrp ainfo' }, h('b', {}, 'Last edited'), h('span', {}, lastEdited(rec)), h('span', {}, words + (words === 1 ? ' word' : ' words'))) : null);
   s = sheet('Actions', body, { done: 'Done' });
@@ -642,7 +643,6 @@ function topbar() {
     return h('header', { class: 'topbar circles', 'aria-label': title },
       h('div', { class: 'tpill' }, h('div', { class: 'tcirc glass' }, tb('Back', icon('back', 24), () => back()))),
       h('div', { class: 'tpill' },
-        h('div', { class: 'tcirc glass' }, tb('Share or export', icon('export', 23), e => ctx.export ? ctx.export(e.currentTarget) : window.print())),
         h('div', { class: 'tcirc glass' }, tb('More options', icon('more', 23), e => (ctx.more || (a => moreMenu(a)))(e.currentTarget)))));
   // floating Liquid Glass buttons: ☰ ← → on the left, Share ★ ⋯ on the right (the page title is in the page itself)
   return h('header', { class: 'topbar', 'aria-label': title },
@@ -651,7 +651,6 @@ function topbar() {
       tb('Back', icon('arrowl', 23), () => back()),
       tb('Forward', icon('arrowr', 23), () => history.forward())),
     h('div', { class: 'tpill glass' },
-      tb('Share or export', icon('export', 23), e => ctx.export ? ctx.export(e.currentTarget) : window.print()),
       rec ? tb(fav ? 'Remove from Favourites' : 'Add to Favourites', icon(fav ? 'starf' : 'star', 23), () => { D.update(rec.id, { fav: !fav }); toast(fav ? 'Removed from Favourites' : 'Added to Favourites'); render(); }, fav ? 'fav' : '') : null,
       tb('More options', icon('more', 23), e => (ctx.more || (a => moreMenu(a)))(e.currentTarget))));
 }
@@ -687,7 +686,7 @@ export function renderNav() {
     nb('Search', 'search', () => quickSearch()));
   const newPill = pill(nb('New project', 'plus', () => { if (DB.kpiDb()) newProjectSheet(); else go('#/p/' + newPage().id); }));
   const ctx = state.ctx;
-  const actions = pill(nb('Export: PDF, Markdown or share', 'export', e => ctx.export ? ctx.export(e.currentTarget) : window.print()), nb('More options', 'more', e => (ctx.more || (a => moreMenu(a)))(e.currentTarget)));
+  const actions = pill(nb('More options', 'more', e => (ctx.more || (a => moreMenu(a)))(e.currentTarget)));
   const backPill = pill(nb(r === 'settings' ? 'Close' : 'Back', r === 'settings' ? 'close' : 'back', back));
   let top = [], bottom = [], bottomSplit = false;
   const tools = ctx.tools ? [pill(...ctx.tools)] : [];
@@ -827,7 +826,7 @@ export function exportList(kind, anchor) {
   menu(anchor, [
     { label: 'Share', icon: 'export', run: () => navigator.share ? navigator.share({ title: TITLES[kind], text }).catch(() => {}) : navigator.clipboard.writeText(text).then(() => toast('Copied')) },
     { label: 'Save as Markdown', icon: 'pages', run: () => download(`${TITLES[kind]}.md`, text, 'text/markdown') },
-    { label: 'Print or save as PDF', icon: 'export', run: () => window.print() }]);
+    { label: 'Export PDF', icon: 'export', run: () => listPdf(TITLES[kind], g) }]);
 }
 export function download(name, data, type) { const a = h('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 

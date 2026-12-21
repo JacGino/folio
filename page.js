@@ -1,5 +1,6 @@
 // Folio v2 — pages and task pages: cover, photo, title, properties, comments, block body.
 import * as D from './data.js';
+import { notePdf } from './pdfx.js';
 import { richNode } from './richtext.js';
 import * as DB from './db.js';
 import * as Sync from './sync.js';
@@ -311,7 +312,6 @@ export function renderPage(id, { view } = {}) {
     const fav = !!D.val(rec, 'fav'), ctx = () => state.ctx || {};
     out[0].classList.add('pgcover');
     out[0].append(heroNav(), h('div', { class: 'hero-a pgcover-a' },
-      h('button', { class: 'hbtn glass', 'aria-label': 'Share or export', onclick: e => { e.stopPropagation(); ctx().export ? ctx().export(e.currentTarget) : window.print(); } }, icon('export', 19)),
       h('button', { class: 'hbtn glass' + (fav ? ' on' : ''), 'aria-label': fav ? 'Remove from Favourites' : 'Add to Favourites', onclick: e => { e.stopPropagation(); D.update(rec.id, { fav: !fav }); toast(fav ? 'Removed from Favourites' : 'Added to Favourites'); go(location.hash); } }, icon(fav ? 'starf' : 'star', 19)),
       h('button', { class: 'hbtn glass', 'aria-label': 'More options', onclick: e => { e.stopPropagation(); (ctx().more || (a => moreMenu(a)))(e.currentTarget); } }, icon('more', 19))));
   }
@@ -338,7 +338,7 @@ function exportPage(anchor, rec, md) {
   menu(anchor, [
     { label: 'Share', icon: 'export', run: () => navigator.share ? navigator.share({ title: name, text: md() }).catch(() => {}) : navigator.clipboard.writeText(md()).then(() => toast('Copied as text')) },
     { label: 'Save as Markdown', icon: 'pages', run: () => download(name + '.md', md(), 'text/markdown') },
-    { label: 'Print or save as PDF', icon: 'export', run: () => window.print() }]);
+    { label: 'Export PDF', icon: 'export', run: () => notePdf(name, md()) }]); // the same layout as the Report PDF
 }
 function pageMore(anchor, rec) {
   moreMenu(anchor, { rec, onTrash: async () => { if (await confirmBox('Move this page to Trash? You can restore it from Trash.', 'Move to Trash')) { D.trash(rec.id); go('#/today'); toast('Moved to Trash'); } } });

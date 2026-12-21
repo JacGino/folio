@@ -415,6 +415,11 @@ export function ecparCycles(row) {
   for (const c of out) c.days = c.resubmitted ? dateBetween(c.resubmitted, c.rejected, 'days') : null;
   return out;
 }
+/** ECPAR status for reports, Open or Closed: Closed once the ECPAR is Approved, the project is completed or archived, or its ECX is Closed */
+export function ecparClosed(row) {
+  const e = ecparOf(row), info = DB.kpiInfo(row, DB.kpiDb());
+  return !!((e && (g(e, 'status') === 'Approved' || !!g(e, 'approved'))) || (info && (info.closed || info.archived)) || ecxOf(row.id).some(x => g(x, 'status') === 'Closed'));
+}
 export function approveEcpar(row, date) {
   const e = ecpar(row); D.update(e.id, { 'p:status': 'Approved', 'p:approved': date });
   if (rowVal(row, 'Status') === 'To Amend') setRow(row, 'Status', 'Estimation');

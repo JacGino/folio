@@ -8,6 +8,7 @@ import { formatDate, toISODate } from './dates.js';
 import { state, openTask, now, render, download, elabel, moreMenu } from './app.js';
 import { head as coverHead, pageHead } from './views.js';
 import { reminderOn, setReminder } from './notify.js';
+import { calendarExportMenu } from './pdfx.js';
 
 const head = (title, sub, ic) => pageHead(elabel('title.' + title.toLowerCase(), title, 'span'), sub || '', ic, { crumb: title });
 const when = t => { const d = new Date(t), n = new Date(now()); const days = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
@@ -59,7 +60,7 @@ export function calendarScreen() {
   const days = [...Array(42)].map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
   const sel = picked || today;
   const dayList = (byDay.get(sel) || []).sort((a, b) => a.title.localeCompare(b.title));
-  state.ctx = { more: a => moreMenu(a) };
+  state.ctx = { more: a => moreMenu(a), export: a => calendarExportMenu(a, first) };
   // same cover header as the other pages (cover photo, menu ← →, bell, ⋯); month buttons in the row under it
   return h('div', { class: 'wrap home calpage' }, coverHead({ crumb: 'Calendar', title: elabel('title.calendar', 'Calendar', 'span'), desc: formatDate(first, 'MMMM YYYY'), ic: 'date', more: a => moreMenu(a),
       tools: [h('div', { class: 'calnav' },

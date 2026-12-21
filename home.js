@@ -11,6 +11,7 @@ import { newProjectSheet, setProjectFilter, badge } from './project.js';
 import { coverAndPhoto } from './page.js';
 import * as KF from './kpi.js';
 import * as C from './cols.js';
+import { homeExportMenu, activityExportMenu } from './pdfx.js';
 
 let dueFilter = 'all', calView = 'month', calAnchor = null, duePf = [], dueSort = 'due';
 const TZ = 'Asia/Kuching';
@@ -27,7 +28,7 @@ function homeRec() { return D.live('home') || D.getRec('home') || D.create('home
 export function homeScreen() {
   E.ensureAll();
   const n = NOW(), dbr = DB.kpiDb();
-  state.ctx = { more: a => homeMore(a) };
+  state.ctx = { more: a => homeMore(a), export: a => { const d = DB.kpiDb(); if (d) homeExportMenu(a, kpiNumbers(DB.rows(d.id).map(r => DB.kpiInfo(r, d, NOW())), NOW())); } };
   const wrap = h('div', { class: 'wrap home dash' }, hero(n));
   if (!dbr) { wrap.append(h('section', { class: 'hcard soon' }, h('p', {}, 'Import your Notion export, or make the Planning KPI Tracker, to see your workspace here.'), h('button', { class: 'hnew', onclick: () => { DB.createKpiTracker(); render(); } }, icon('plus', 16), h('span', {}, 'Make the tracker')))); return wrap; }
   const all = DB.rows(dbr.id).map(r => DB.kpiInfo(r, dbr, n));
@@ -233,8 +234,9 @@ export function activity(limit = 6, n = NOW()) {
   return ev.sort((a, b) => b.t - a.t).slice(0, limit).map(e => ({ ...e, when: when(e.t, n) }));
 }
 export function activityScreen() {
-  const n = NOW(); state.ctx = {};
+  const n = NOW();
   const ev = activity(400, n);
+  state.ctx = { export: a => activityExportMenu(a, ev) };
   return h('div', { class: 'wrap home' }, h('header', { class: 'hhead' }, h('div', { class: 'htitle' }, h('h1', {}, 'Recent Activity'), h('p', { class: 'hsub' }, 'From every project’s Activity Log, newest first'))),
     h('section', { class: 'hcard pcard' }, ev.length ? h('ol', { class: 'tline full' }, ev.map(e => feedItem({ ...e, cat: [e.cat, e.note && e.note !== e.title + '.' ? e.note : ''].filter(Boolean).join(' · ') }))) : h('p', { class: 'hempty' }, 'Nothing recorded yet.')));
 }
