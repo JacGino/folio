@@ -68,7 +68,7 @@ function host(el) { let p = el.parentElement; while (p && getComputedStyle(p).di
 /** side-by-side columns (e.g. the two columns on a project page): a card may move from one into another */
 function columns(box) {
   if (!box || box.matches(CARD)) return [box];
-  const kids = b => [...b.children].filter(c => /(^|\s)(tabstack|pside|ccleft|ccright)(\s|$)/.test(c.className) && !c.matches(CARD));
+  const kids = b => { const k = [...b.children].filter(c => !c.matches(CARD)); const cc = k.filter(c => c.classList.contains('clcol')); return cc.length ? cc : k.filter(c => /(^|\s)(tabstack|pside|ccleft|ccright)(\s|$)/.test(c.className)); }; // two real columns (see twoCols) come first
   const root = kids(box).length ? box : box.parentElement; if (!root) return [box];
   const cols = kids(root), direct = [...root.children].some(c => c.matches(CARD));
   const group = direct ? [root, ...cols] : cols;
@@ -113,11 +113,35 @@ function applySplits(main, lay) {
     if (el && tracks(el) === 2) setSplit(el, x); // only where the screen already shows two columns (never on iPhone)
   }
 }
+/* a two-column grid whose cards sit in display: contents boxes (the project Overview on wide screens) fills row by row, so moving one
+   card made every card after it hop to the other column. Once the page has a layout (or a card is picked up), it becomes two real
+   columns: each card stays in the column it was put in, in its own order. Back to the normal grid on one-column screens. */
+function twoCols(main, wrap) {
+  for (const g of main.querySelectorAll('.pdgrid')) {
+    const cols2 = tracks(g) === 2, have = [...g.children].filter(c => c.classList.contains('clcol'));
+    if (!wrap || !cols2) { // put every card back where the page drew it
+      if (!have.length) continue;
+      const cards = have.flatMap(c => [...c.children]).filter(c => c._clHome).sort((a, b) => a._clHi - b._clHi);
+      for (const c of cards) { c.classList.remove('cl-ordered'); c.style.order = ''; c._clHome.append(c); }
+      have.forEach(c => c.remove()); continue;
+    }
+    const loose = [...g.querySelectorAll(CARD)].filter(c => c.offsetParent !== null && !c.closest('.clcol') && c.parentElement !== g && getComputedStyle(c.parentElement).display === 'contents');
+    if (!loose.length) continue; // already real columns (or nothing to wrap)
+    // where each card is on screen now (left or right), before anything moves
+    const gr = g.getBoundingClientRect(), mid = gr.left + gr.width / 2;
+    const pos = loose.map(c => { const r = c.getBoundingClientRect(); return { c, side: r.left + r.width / 2 < mid ? 0 : 1, y: r.top }; });
+    let cl = have;
+    if (!cl.length) { const gap = getComputedStyle(g).rowGap || '12px'; cl = [0, 1].map(i => { const d = document.createElement('div'); d.className = 'clcol'; d.dataset.c = String(i); d.style.gap = gap; return d; }); g.prepend(...cl); }
+    pos.forEach((p, i) => { if (!p.c._clHome) { p.c._clHome = p.c.parentElement; p.c._clHi = [...p.c.parentElement.children].indexOf(p.c) + (p.c.parentElement.classList.contains('pside') ? 1000 : 0); } });
+    pos.sort((a, b) => a.y - b.y).forEach(p => cl[p.side].append(p.c));
+  }
+}
 function apply() {
   const main = document.getElementById('main'); if (!main) return;
   const lay = all()[pageKey()];
   if (lay && renameOld(lay, main)) { const a = all(); a[pageKey()] = lay; save(a); } // older saved names → today's names (once)
   applySplits(main, lay);
+  twoCols(main, !!lay || !!session || !!main.querySelector('.cl-lift')); // kept while you are arranging, even before anything is saved
   if (!lay) { // nothing saved for this page: only undo what a reset left behind, and measure nothing (no lag while typing)
     main.querySelectorAll('.cl-areas').forEach(b => { b.style.removeProperty('grid-template-areas'); b.classList.remove('cl-areas'); delete b.dataset.clAreas; b.querySelectorAll(':scope > [data-cl-span]').forEach(c => { c.style.removeProperty('grid-area'); c.style.removeProperty('grid-column'); delete c.dataset.clSpan; }); }); // named slots back
     main.querySelectorAll('.cl-sized, .cl-ordered').forEach(unstyle); main.querySelectorAll('.cl-flow').forEach(b => b.classList.remove('cl-flow')); main.querySelectorAll('.cl-wrap').forEach(b => b.classList.remove('cl-wrap')); return; }
@@ -448,6 +472,7 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
     const sc = scroller(card), st0 = sc.scrollTop;
     const noScroll = ev => ev.preventDefault(); document.addEventListener('touchmove', noScroll, { passive: false }); // while a card is held the finger moves the card, not the page
     const x0 = e.clientX, y0 = e.clientY; card.classList.add('cl-lift'); dragging = true; if (b) b.style.pointerEvents = 'none'; // the floating bar never hides the place under the finger
+    twoCols(main, true); box = host(card) || box; // real columns before the card moves
     const cols = columns(box), outer = cols.length > 1 && cols.includes(box) ? box.parentElement : box;
     let tx = 0, ty = 0, target = null, after = false, into = null, last = { clientX: x0, clientY: y0 }, raf = 0; const g = lockGaps(outer); // measured once per drag, so moving stays smooth
     const colAt = (x, y) => { // a column under the finger, also its empty space below the last card

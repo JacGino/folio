@@ -329,7 +329,8 @@ export function projectsScreen() {
     h('span', { class: 'kbt' }, h('small', {}, label),
       h('span', { class: 'kbv' }, h('b', {}, String(v)), pctOf(v) ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'orange' ? 'orange' : 'gray') }, pctOf(v)) : null))); };
   const cardRow = [h('div', { class: 'dash' }, h('section', { class: 'kbar5 pcards', 'aria-label': 'Summary' }, // the same cards and sizes as Home
-    h('div', { class: 'kb k-gray' }, h('span', { class: 'kbi' }, icon('folder', 20)), h('span', { class: 'kbt' }, h('small', {}, 'Total Projects'), h('span', { class: 'kbv' }, h('b', {}, String(counts.all))))),
+    // Total Projects: selected while every project is shown (no other card chosen); tap it to show them all again
+    h('button', { type: 'button', class: 'kb kbbtn k-gray' + (!pcard ? ' on' : ''), 'aria-pressed': String(!pcard), title: 'Show all projects', onclick: () => { pcard = ''; pshow = 50; render(); } }, h('span', { class: 'kbi' }, icon('folder', 20)), h('span', { class: 'kbt' }, h('small', {}, 'Total Projects'), h('span', { class: 'kbv' }, h('b', {}, String(counts.all))))),
     cardBtn('progress', 'blue', 'hourglass', 'In Progress', 'In prog.', counts.progress),
     cardBtn('overdue', 'red', 'info', 'Overdue', 'Overdue', counts.overdue),
     cardBtn('week', 'orange', 'date', 'Due in 7 days', 'Due 7d', due7),
@@ -339,10 +340,13 @@ export function projectsScreen() {
   const archBtn = (key, tone, ic, label) => { const on = pcard === key, v = archN(key); return h('button', { type: 'button', class: 'kb kbbtn k-' + tone + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all archived' : 'Show ' + label.toLowerCase(),
     onclick: () => { pcard = on ? '' : key; pshow = 50; render(); } }, h('span', { class: 'kbi' }, icon(ic, 20)),
     h('span', { class: 'kbt' }, h('small', {}, label), h('span', { class: 'kbv' }, h('b', {}, String(v)), archPct(v) ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'green' ? 'green' : 'orange') }, archPct(v)) : null))); };
-  const archRow = [h('div', { class: 'dash' }, h('section', { class: 'kbar5 pcards pc4', 'aria-label': 'Archive summary' },
+  const archRow = [h('div', { class: 'dash' }, h('section', { class: 'kbar5 pcards', 'aria-label': 'Archive summary' },
+    // Total Projects: the same card as on All Projects; tap it to go back there
+    h('button', { type: 'button', class: 'kb kbbtn k-gray', title: 'Back to all projects', onclick: () => { ptab = 'all'; pcard = ''; pshow = 50; sel.clear(); render(); } }, h('span', { class: 'kbi' }, icon('folder', 20)),
+      h('span', { class: 'kbt' }, h('small', {}, 'Total Projects'), h('span', { class: 'kbv' }, h('b', {}, String(counts.all))))),
     archBtn('aover', 'red', 'info', 'Overdue'), archBtn('arej', 'orange', 'close', 'Rejected'), archBtn('adone', 'green', 'okcircle', 'Completed'),
-    // the Archived card: tap it to go back to All Projects (there are no tabs)
-    h('button', { type: 'button', class: 'kb kbbtn kbarch k-violet on', 'aria-pressed': 'true', title: 'You are in the archive. Tap to go back to All Projects', onclick: () => { ptab = 'all'; pcard = ''; pshow = 50; sel.clear(); render(); } }, h('span', { class: 'kbi' }, icon('archive', 20)),
+    // the Archived card: shows you are in the archive; tap it to clear the card filter
+    h('button', { type: 'button', class: 'kb kbbtn kbarch k-violet on', 'aria-pressed': 'true', title: 'You are in the archive. Tap to show every archived project', onclick: () => { pcard = ''; pshow = 50; render(); } }, h('span', { class: 'kbi' }, icon('archive', 20)),
       h('span', { class: 'kbt' }, h('small', {}, 'Archived'), h('span', { class: 'kbv' }, h('b', {}, String(archAll.length)))))))];
   if (ptab === 'archived' && ARCH_F[pcard]) archRow.push(h('p', { class: 'muted dmnote' }, `Showing ${archN(pcard)} ${archN(pcard) === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`));
   if (ptab === 'all' && pcard) cardRow.push(h('p', { class: 'muted dmnote' }, `Showing ${CARD_VAL[pcard]} ${CARD_VAL[pcard] === 1 ? 'project' : 'projects'} for this card. Tap the card again to show all.`));
@@ -364,13 +368,28 @@ export function projectsScreen() {
 
 /** the project's steps in the header, as arrow steps in the theme colour: done (darker) → now (medium) → next (light) → later (white).
  *  Always Documents → Site survey → ECPAR → ECX → Completed; Documents or Site survey this project does not need counts as done */
-function stepTracker(ms) {
+/* the tracker never reaches further left than the Date Assigned column of the card below it (when both share the header row) */
+function alignTracker() {
+  const t = document.querySelector('#main .pdhead .ptrack'), c = document.querySelectorAll('#main .pstrip > .kcell')[1], nm = document.querySelector('#main .pdhead .pdname');
+  if (!t) return; t.style.removeProperty('max-width');
+  if (!c || !nm) return;
+  const tr = t.getBoundingClientRect(), nr = nm.getBoundingClientRect(), cr = c.getBoundingClientRect();
+  if (tr.top >= nr.bottom - 4 || cr.top < tr.bottom - 4) return; // the tracker is on its own line (phones), or the card's cells are stacked
+  const room = Math.floor(tr.right - Math.max(cr.left, nr.right + 24)); // at least 24px clear of the reference cards / Archived badge
+  if (room > 0) t.style.setProperty('max-width', room + 'px');
+}
+let alignOn = false;
+function stepTracker(ms, archived = false) {
+  if (!alignOn) { alignOn = true; addEventListener('resize', () => requestAnimationFrame(alignTracker)); }
+  requestAnimationFrame(() => requestAnimationFrame(alignTracker));
   const by = k => ms.find(m => m.key === k);
   const STEPS = [['docs', 'Documents', 'Docs'], ['survey', 'Site survey', 'Survey'], [by('report') && !by('ecpar') ? 'report' : 'ecpar', by('report') && !by('ecpar') ? 'Report' : 'ECPAR', by('report') && !by('ecpar') ? 'Report' : 'ECPAR'], ['ecx', 'ECX', 'ECX'], ['done', 'Completed', 'Done']];
   const st = STEPS.map(([k, label, short]) => { const m = by(k); return { label, short, done: m ? m.done : k === 'docs' || k === 'survey', need: !!m || !['docs', 'survey'].includes(k) }; });
-  const now = st.findIndex(x => !x.done);
-  return h('ol', { class: 'ptrack', 'aria-label': 'Project steps' }, st.map((x, i) => h('li', { class: 'pts ' + (x.done ? 'done' : i === now ? 'now' : i === now + 1 ? 'next' : 'later'), title: x.label + (!x.need ? ': not needed for this project' : x.done ? ': done' : i === now ? ': current step' : '') },
-    h('span', { class: 'ptl' }, x.done ? icon('check', 11) : null, h('span', { class: 'ptn' }, x.label), h('span', { class: 'pts-s' }, x.short)))));
+  const now = st.findIndex(x => !x.done), nxt = now < 0 ? -1 : st.findIndex((x, i) => i > now && !x.done); // the next step that is not done yet
+  return h('ol', { class: 'ptrack', 'aria-label': 'Project steps' }, st.map((x, i) => h('li', { class: 'pts ' + (x.done ? 'done' : i === now ? 'now' : i === nxt ? 'next' : 'later'), title: x.label + (!x.need ? ': not needed for this project' : x.done ? ': done' : i === now ? ': current step' : '') },
+    h('span', { class: 'ptl' }, x.done ? icon('check', 11) : null, h('span', { class: 'ptn' }, x.label), h('span', { class: 'pts-s' }, x.short)))),
+    // the last step: Archived (black in light mode, white in dark mode once the project is archived)
+    h('li', { class: 'pts parch' + (archived ? ' on' : ' later'), title: archived ? 'Archived' : 'Not archived' }, h('span', { class: 'ptl' }, archived ? icon('archive', 11) : null, h('span', { class: 'ptn' }, 'Archived'), h('span', { class: 'pts-s' }, 'Archive'))));
 }
 // ---------- project actions ----------
 function setStatus(row, s) { const p = P('Status'); if (!row || !p) return; D.update(row.id, { ['p:' + p.id]: s }); if (s === 'Done' && P('Date Completed') && !DB.value(row, P('Date Completed'))) D.update(row.id, { ['p:' + P('Date Completed').id]: today() }); }
@@ -469,9 +488,9 @@ export function projectScreen(id, tab = 'overview') {
     h('header', { class: 'pdhead' },
       h('span', { class: 'pdic' }, icon('building', 26)),
       // the header: two cards — Reference No (ECX No) on top, Project Reference (ECPAR No) below — then the customer (shortened when there are several applicants)
-      h('div', { class: 'pdname' }, h('div', { class: 'pdt' }, C.refCards(row, { big: true }), info.archived ? badge('Archived', 'gray') : null),
+      h('div', { class: 'pdname' }, h('div', { class: 'pdt' }, C.refCards(row, { big: true })), // archived: shown as the last step of the tracker, not as a badge here
         created ? h('p', { class: 'hsub' }, 'Created ' + formatDate(new Date(created), 'DD/MM/YYYY')) : null),
-      stepTracker(E.milestones(row, info)),
+      stepTracker(E.milestones(row, info), info.archived),
       ),
     h('section', { class: 'kstrip pstrip' },
       h('div', { class: 'kcell' }, h('div', {}, h('small', {}, 'Status'), propVal(row, 'Status'))),

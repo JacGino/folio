@@ -424,9 +424,54 @@ export function reportsScreen() {
         ['Total Projects', s.total], ['On Track', s.onTrack], ['Due Within 2 Days', s.due2], ['Overdue', s.overdue], ['Average Turnaround (days)', sk.avg ?? ''], ['Within 7 Days (%)', sk.pct ?? ''], [], head, ...data];
       download(name + '.csv', '﻿' + lines.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8'); toast('Saved ' + name + '.csv'); return;
     }
-    const doc = h('div', { id: 'ccprint' }, h('h1', {}, 'Project Reports'), h('p', { class: 'cpn' }, `Reporting period: ${P.label} (${dm(P.from)} – ${dm(P.to)}) · Generated ${dm(new Date(n))}`), h('p', { class: 'cpn' }, filters + ' · ' + rules),
-      h('table', { class: 'kv' }, [['Total Projects', s.total], ['On Track', s.onTrack], ['Due Within 2 Days', s.due2], ['Overdue', s.overdue], ['Average Turnaround', days(sk.avg)], ['Within 7 Days', pctTxt(sk.pct) + ` (${sk.within} of ${sk.eligible} completed)`]].map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, String(v))))),
-      h('table', { class: 'items' }, h('thead', {}, h('tr', {}, head.map(x => h('th', {}, x)))), h('tbody', {}, data.map(r => h('tr', {}, r.map(c => h('td', {}, String(c ?? ''))))))));
+    // PDF: landscape A4, two separate KPI sections — ECX (7 days, completed projects) and ECPAR (resubmit within 1 day, the latest rejection of each project)
+    const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const shortName = t => { const s0 = String(t || ''), m = s0.match(/(?:^|\s)\d{1,2}\)\s/g); if (!m || m.length < 2) return { name: s0, more: 0 }; const first = s0.replace(/^\s*\d{1,2}\)\s*/, '').split(/\s*\(|\s\d{1,2}\)\s/)[0].trim(); return { name: first, more: m.length - 1 }; };
+    const cust = t => { const c = shortName(t); return esc(c.name) + (c.more ? `<small>+ ${c.more} other applicant${c.more > 1 ? 's' : ''}</small>` : ''); };
+    const tone = v => /closed|approved|yes/i.test(v) ? 'g' : /rejected|no\b/i.test(v) ? 'r' : /resubmitted|waiting|pending/i.test(v) ? 'a' : /submitted/i.test(v) ? 'b' : /not applicable|none|—/i.test(v) ? 'n' : 'k';
+    const word = v => { const t = /^not applicable$/i.test(v) ? 'N/A' : v; return `<span class="t ${tone(t)}">${esc(t)}</span>`; };
+    const card = (l, v, sub = '') => `<div class="rpc"><small>${esc(l)}</small><b>${esc(v)}</b>${sub ? ` <span class="rps">${esc(sub)}</span>` : ''}</div>`;
+    const hero = (l, pct, sub, col) => `<div class="rpc rph"><small>${esc(l)}</small><b style="color:${col}">${pct == null ? '—' : Math.round(pct) + '%'}</b> <span class="rps">${esc(sub)}</span><div class="rpb"><i style="width:${pct == null ? 0 : Math.min(100, pct)}%;background:${col}"></i></div></div>`;
+    // A. ECX KPI: projects completed in the period
+    const done = kpiIn(list, P.from, P.to).sort((a, b) => (a.ref || a.title).localeCompare(b.ref || b.title));
+    const tt = done.filter(f => f.turnaround != null).map(f => f.turnaround), inN = done.filter(f => f.within === true).length, outN = done.filter(f => f.within === false).length, elig = inN + outN;
+    const avg = tt.length ? Math.round(tt.reduce((x, y) => x + y, 0) / tt.length * 10) / 10 : null;
+    const refs = f => { const r = DB.refParts(f.row) || {}; const one = v => String(v || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).join(' '); return { ecx: one(r.ecx), ecpar: one(r.wbs) }; }; // ECX No and ECPAR No, each from its own field
+    const addrP = DB.propByName(DB.kpiDb(), 'Address'), addr = f => esc(String((addrP && DB.value(f.row, addrP)) || '—').replace(/\s*\n\s*/g, ', '));
+    const refCell = rf => `<td><b>${esc(rf.ecx || 'N/A')}</b><small>${esc(rf.ecpar || 'N/A')}</small></td>`; // the same in both tables: ECX No on top, ECPAR No under it
+    const ecxRows = done.map(f => { const rf = refs(f);
+      return `<tr>${refCell(rf)}<td>${cust(f.title)}</td><td class="ad">${addr(f)}</td><td>${esc(f.cats.join(', ') || 'Other')}</td><td>${dm(f.assigned)}</td><td>${dm(f.due)}</td><td>${f.kpiEnd ? dm(f.kpiEnd) : '—'}</td><td>${word(cellEcx(f))}</td><td class="num">${f.turnaround ?? '—'}</td><td>${f.within == null ? '<span class="t n">—</span>' : f.within ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td></tr>`; }).join('');
+    // B. ECPAR KPI: the latest rejection of each project, rejected in the period
+    const rj = K.ecparRejections(list.concat(base.filter(f => !list.includes(f))), n, true).filter(r => r.rejected >= P.from && r.rejected <= P.to).sort((a, b) => a.rejected - b.rejected);
+    const rsN = rj.filter(r => r.days != null).length, w1 = rj.filter(r => r.within === true).length, o1 = rj.filter(r => r.within === false).length, waitN = rj.filter(r => r.days == null).length;
+    // ECPAR status, Open or Closed only: Closed once the project is completed or archived, or its ECX is Closed; otherwise Open
+    const epClosed = f => !!(f.done || f.archived || f.ecx.some(x => E.g(x, 'status') === 'Closed'));
+    const epRows = rj.map(r => { const rf = refs(r.f); if (!rf.ecpar && r.ref) rf.ecpar = r.ref; return `<tr>${refCell(rf)}<td>${cust(r.f.title)}</td><td class="ad">${addr(r.f)}</td><td>${esc(r.f.cats.join(', ') || 'Other')}</td><td>${dm(r.rejected)}</td><td>${r.resub ? dm(r.resub) : '—'}</td><td>${epClosed(r.f) ? '<span class="t g">Closed</span>' : '<span class="t a">Open</span>'}</td><td class="num">${r.days ?? '—'}</td><td>${r.days == null ? '<span class="t a">Waiting</span>' : r.within ? '<span class="t g">✓ Yes</span>' : '<span class="t r">✕ No</span>'}</td></tr>`; }).join('');
+    const css = `@page{size:A4 landscape;margin:12mm}
+      #ccprint{font:9pt/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif!important;color:#1c1b19}
+      #ccprint .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #8a6b52;padding-bottom:8px;margin-bottom:12px}
+      #ccprint .top h1{font-size:18pt;margin:0} #ccprint .top p{margin:3px 0 0;color:#55534e} #ccprint .meta{text-align:right;color:#55534e;font-size:8.5pt}
+      #ccprint .sect{display:flex;align-items:baseline;gap:10px;margin:0 0 8px} #ccprint .sect h2{font-size:13pt;margin:0} #ccprint .sect p{margin:0;color:#55534e}
+      #ccprint .rpcs{display:grid;grid-template-columns:repeat(5,1fr) 1.4fr;gap:8px;margin-bottom:12px;align-items:start}
+      #ccprint .rpc{border:1px solid #e6e3de;border-radius:10px;padding:8px 10px;background:#fff;break-inside:avoid;opacity:1!important;box-shadow:none!important;filter:none!important} #ccprint .rpc small{display:block;color:#8f8c86;font-size:7.5pt} #ccprint .rpc b{font-size:16pt;font-weight:650} #ccprint .rps{color:#55534e;font-size:7.5pt}
+      #ccprint .rpb{height:5px;border-radius:3px;background:#e3e0da;margin-top:5px;overflow:hidden} #ccprint .rpb i{display:block;height:100%}
+      #ccprint section+section{break-before:page}
+      #ccprint table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0} #ccprint thead{display:table-header-group} #ccprint tr{break-inside:avoid}
+      #ccprint th{text-align:left;font-size:7.5pt;font-weight:650;color:#fff!important;background:#8a6b52!important;padding:6px;border:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      #ccprint td{padding:6px;border:0;border-bottom:1px solid #e6e3de!important;vertical-align:top;background:#fff} #ccprint td small{display:block;color:#8f8c86;font-size:7.5pt;margin-top:2px}
+      #ccprint .num{text-align:right} #ccprint .t{font-weight:600;font-size:8pt} #ccprint .t.g{color:#2f7d4f} #ccprint .t.r{color:#b23b33} #ccprint .t.a{color:#a1661b} #ccprint .t.b{color:#2a63b0} #ccprint .t.n{color:#8f8c86;font-weight:400} #ccprint .t.k{color:#55534e}
+      #ccprint .ecx col:nth-child(1){width:13%} #ccprint .ecx col:nth-child(2){width:15%} #ccprint .ecx col:nth-child(3){width:19.5%} #ccprint .ecx col:nth-child(4){width:10%} #ccprint .ecx col:nth-child(n+5):nth-child(-n+7){width:8.5%} #ccprint .ecx col:nth-child(8){width:6%} #ccprint .ecx col:nth-child(9){width:4%} #ccprint .ecx col:nth-child(10){width:7%} #ccprint th{white-space:nowrap} #ccprint .ep col:nth-child(1){width:14%} #ccprint .ep col:nth-child(2){width:17%} #ccprint .ep col:nth-child(3){width:21%} #ccprint .ep col:nth-child(4){width:11%} #ccprint .ep col:nth-child(5){width:8.5%} #ccprint .ep col:nth-child(6){width:8.5%} #ccprint .ep col:nth-child(7){width:8%} #ccprint .ep col:nth-child(8){width:4.5%} #ccprint .ep col:nth-child(9){width:7.5%} #ccprint td b{white-space:nowrap} #ccprint td.ad{font-size:8pt;color:#55534e} #ccprint .empty{color:#8f8c86;padding:10px 0}
+      #ccprint .foot{margin-top:10px;color:#8f8c86;font-size:7.5pt}`;
+    const doc = h('div', { id: 'ccprint' });
+    doc.innerHTML = `<style>${css}</style>
+      <div class="top"><div><h1>Project Reports</h1><p>Reporting period: ${esc(P.label)} (${dm(P.from)} – ${dm(P.to)})</p></div><div class="meta">Category: <b>${esc(RS.cat || 'All')}</b> · ${esc(K.kpiRules().days)} days<br>Generated ${dm(new Date(n))}</div></div>
+      <section><div class="sect"><h2>ECX KPI · within 7 days</h2><p>Completed projects: Date Assigned → Date Completed</p></div>
+        <div class="rpcs">${card('Completed Projects', done.length)}${card('Average Turnaround', avg ?? '—', avg != null ? 'days' : '')}${card('Within 7 Days', inN)}${card('Over 7 Days', outN)}${card('Fastest / Slowest', tt.length ? Math.min(...tt) + ' / ' + Math.max(...tt) : '—', tt.length ? 'days' : '')}${hero('ECX KPI', elig ? inN / elig * 100 : null, `${inN} of ${elig} within 7 days`, '#2f7d4f')}</div>
+        ${done.length ? `<table class="ecx"><colgroup>${'<col>'.repeat(10)}</colgroup><thead><tr><th>Reference No</th><th>Customer</th><th>Address</th><th>Category</th><th>Assigned</th><th>Due</th><th>Completed</th><th>ECX</th><th class="num">Days</th><th>Within 7 days</th></tr></thead><tbody>${ecxRows}</tbody></table>` : '<p class="empty">No project was completed in this period.</p>'}</section>
+      <section><div class="sect"><h2>ECPAR KPI · resubmit within 1 day</h2><p>Latest ECPAR rejection of each project: Rejection Date → Resubmission Date</p></div>
+        <div class="rpcs">${card('Rejected ECPAR', rj.length)}${card('Resubmitted', rsN)}${card('Within 1 Day', w1)}${card('Over 1 Day', o1)}${card('Waiting', waitN)}${hero('ECPAR KPI', rsN ? w1 / rsN * 100 : null, `${w1} of ${rsN} within 1 day`, rsN && w1 / rsN < 0.9 ? '#c98a2e' : '#2f7d4f')}</div>
+        ${rj.length ? `<table class="ep"><colgroup>${'<col>'.repeat(9)}</colgroup><thead><tr><th>Reference No</th><th>Customer</th><th>Address</th><th>Category</th><th>Rejected</th><th>Resubmitted</th><th>ECPAR Status</th><th class="num">Days</th><th>Within 1 day</th></tr></thead><tbody>${epRows}</tbody></table>` : '<p class="empty">No ECPAR was rejected in this period.</p>'}</section>
+      <p class="foot">Folio · Project Reports · ${esc(P.label)}</p>`;
     document.getElementById('ccprint')?.remove(); document.body.append(doc); document.body.classList.add('cc-printing');
     const fin = () => { document.body.classList.remove('cc-printing'); doc.remove(); window.removeEventListener('afterprint', fin); };
     window.addEventListener('afterprint', fin); setTimeout(() => window.print(), 50); setTimeout(fin, 60000);

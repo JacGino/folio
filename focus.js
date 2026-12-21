@@ -193,6 +193,8 @@ function metricsBar(def, base, S) {
     const total = of ?? ms[0][2], pct = i && total ? Math.round(v / total * 100) + '%' : null, on = !!pred && S.card === key;
     const body = [h('span', { class: 'kbi' }, icon(ic, 20)),
       h('span', { class: 'kbt' }, h('small', {}, label), h('span', { class: 'kbv' }, h('b', {}, String(v)), pct ? h('em', { class: 'kch ' + (tone === 'red' ? 'red' : tone === 'green' ? 'green' : tone === 'orange' ? 'orange' : 'gray') }, pct) : null))];
+    if (!pred && i === 0) return h('button', { type: 'button', class: 'kb kbbtn k-' + (tone || 'base') + (!S.card ? ' on' : ''), 'aria-pressed': String(!S.card), title: 'Show all',
+      onclick: () => { S.card = null; S.show = 60; render(); } }, ...body); // the first (total) card: selected while nothing else is chosen; tap it to show everything
     if (!pred) return h('div', { class: 'kb k-' + (tone || 'base') }, ...body);
     return h('button', { type: 'button', class: 'kb kbbtn k-' + (tone || 'base') + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Show all' : 'Show ' + label.toLowerCase(),
       onclick: () => { S.card = on ? null : key; S.show = 60; render(); } }, ...body);
@@ -488,7 +490,7 @@ export function ecparArchiveScreen() {
   return h('div', { class: 'wrap home focus ecarch' },
     pageHead('Rejected ECPAR Archive', 'The latest ECPAR rejection of each project and how fast it was resubmitted (1 day allowed), by year — for the KPI review. Closed years stay here.', 'ecpar',
       { crumb: h('span', {}, h('a', { href: '#/ecpar' }, 'Rejected ECPAR'), ' › Archive'), tools: [yearBtn, h('button', { class: 'hbtn glass', 'aria-label': 'Download as CSV', title: 'Download as CSV', onclick: csv }, icon('export', 18))] }),
-    h('div', { class: 'dmetrics' }, metric('all', 'ecpar', 'Rejections', rows.length), metric('within', 'okcircle', 'Resubmitted within 1 day', within, 'green'), metric('over', 'info', 'Over 1 day', over, 'red'),
+    h('div', { class: 'dmetrics' }, metric('all', 'ecpar', 'Total Rejected ECPAR', rows.length), metric('within', 'okcircle', 'Resubmitted within 1 day', within, 'green'), metric('over', 'info', 'Over 1 day', over, 'red'),
       metric('kpi', 'target', 'KPI', pct == null ? '—' : pct + '%', pct == null ? '' : pct >= 90 ? 'green' : 'red'), wait ? metric('waiting', 'date', 'Waiting', wait, 'blue') : null),
     h('section', { class: 'hcard ftable' }, tile !== 'all' ? h('p', { class: 'muted dmnote' }, `Showing ${shown.length} ${shown.length === 1 ? 'project' : 'projects'}: ${TILE[tile][0]}. Tap the card again to show all.`) : null, table));
 }

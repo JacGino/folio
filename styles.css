@@ -3159,7 +3159,7 @@ body[data-duo="inner"][data-orient="portrait"]::before { content: none !importan
 /* Rejected ECPAR Archive: its first column is a real column (the other tables start with the tick box), so it keeps its line too */
 .flist.ctbl.eatable > .frow > :first-child { border-right: 1px solid var(--nline); }
 /* Projects › Archived: four cards (Overdue, Rejected, Completed, Archived), each the size of an All Projects card; iPad four across, phones two per row */
-@container dash (max-width: 980px) { .kbar5.pc4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .kbar5.pc4 > .kb { grid-column: auto !important; } }
+.kbar5.pc4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .kbar5.pc4 > .kb { grid-column: auto !important; } /* the four Archived cards fill the whole row */
 @container dash (max-width: 640px) { .kbar5.pc4 { grid-template-columns: 1fr 1fr !important; } }
 /* Project Progress: a percentage and bar at the right of every step (the KPI Progress bar's look) */
 .mlist li .mbar, .mkpi .mbar { flex: 0 0 min(46%, 320px); margin-left: auto; gap: 8px; }
@@ -3190,3 +3190,11 @@ body[data-duo="inner"][data-orient="portrait"]::before { content: none !importan
 /* with Edit Project now a round button at the top, the tracker sits at the right of the header */
 .pdhead .ptrack { margin: 0 0 0 auto; max-width: none; flex: 1 1 360px; } /* fills the space up to the right edge */
 @media (max-width: 700px) { .pdhead .ptrack { margin: 4px 0 0; } }
+/* clear space between the reference cards (and the Archived badge) and the step tracker */
+.pdhead .pdname { margin-right: 10px; }
+/* the Archived step: black in light mode, white in dark mode */
+.ptrack .parch.on { background: #111; } .ptrack .parch.on .ptl { color: #fff; font-weight: 650; }
+@media (prefers-color-scheme: dark) { .ptrack .parch.on { background: #fff; } .ptrack .parch.on .ptl { color: #111; } }
+/* the project Overview's two real columns (made when you arrange its cards) */
+.pdgrid > .clcol { display: flex; flex-direction: column; min-width: 0; align-self: start; }
+.pdgrid > .clcol:empty { min-height: 40px; }
