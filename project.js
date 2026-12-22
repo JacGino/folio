@@ -611,7 +611,7 @@ function overview(row, info, n) {
         h('ul', { class: 'mlist' }, ms.map(m => h('li', { class: m.done ? 'done' : '' },
           m.toggle ? h('button', { class: 'mchk', 'aria-pressed': m.done ? 'true' : 'false', 'aria-label': m.label, onclick: () => { const wk = E.work(row); D.update(wk.id, { ['p:' + m.key]: !m.done }); if (!m.done) E.log(row, m.key === 'docs' ? 'Document check' : 'Report', m.label + '.'); render(); } }, icon(m.done ? 'okcircle' : 'today', 18))
             : h('span', { class: 'mchk' }, icon(m.done ? 'okcircle' : 'today', 18)), h('span', {}, m.label),
-          m.key === 'survey' && !m.done ? h('button', { class: 'link sm msurvey', onclick: () => go(`#/project/${row.id}/survey`) }, 'Open') : null,
+          /* no Open button on Site survey (every category): the Site Survey tab is above */
           mbar(m.pct)))),
         /* the KPI (within 7 days) row was removed from this card: the KPI Progress at the top shows it */),
       ...relatedCards());

@@ -3163,6 +3163,8 @@ body[data-duo="inner"][data-orient="portrait"]::before { content: none !importan
 @container dash (max-width: 640px) { .kbar5.pc4 { grid-template-columns: 1fr 1fr !important; } }
 /* Project Progress: a percentage and bar at the right of every step (the KPI Progress bar's look) */
 .mlist li .mbar, .mkpi .mbar { flex: 0 0 min(46%, 320px); margin-left: auto; gap: 8px; }
+/* Project Progress: the step names keep one column, the bars take the rest of the card, so a wider card has longer bars */
+.mlist li > span:nth-child(2) { flex: 0 0 clamp(92px, 30%, 230px); min-width: 0; } .mlist li .mbar { flex: 1 1 auto; min-width: 80px; margin-left: 6px; }
 .mlist li .mbar b, .mkpi .mbar b { font-size: calc(13px * var(--ts, 1)); font-weight: 650; min-width: 38px; text-align: right; flex: none; }
 .mkpi .mkpiv { display: flex; align-items: center; gap: 10px; width: 100%; } .mkpi .mkpiv > span:first-child { flex: 1; }
 .mlist li .mbar .bar, .mkpi .mbar .bar { height: 5px; } .mlist li .mbar .bar i { background: var(--btnc, #8a7a66); } .mlist li.done .mbar .bar i { background: color-mix(in srgb, var(--btnc, #8a7a66) 55%, #fff); } /* the step tracker's colours: in progress = theme colour, finished = the lighter shade */ .mkpi .mbar .bar i { background: var(--vblue); } /* steps green; the KPI row blue like KPI Progress */
