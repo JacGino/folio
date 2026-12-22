@@ -607,7 +607,7 @@ function renderSide() {
     h('nav', { class: 'nscroll' },
       h('div', { class: 'ngroup' },
         nav('#/home', 'home', 'Home', cur === 'home'),
-        nav('#/projects', 'folder', 'Projects', ['projects', 'project', 'tracker', 'archive', 'db', 'board', 'timeline'].includes(cur)),
+        nav('#/projects', 'folder', 'Projects', ['projects', 'project', 'tracker', 'archive', 'db', 'board', 'timeline'].includes(cur), counts.projects), // badge: Total Projects
         nav('#/reports', 'linechart', 'Reports', ['reports', 'kpi'].includes(cur)),
         nav('#/calendar', 'date', 'Calendar', cur === 'calendar')),
       head('focus', 'Focus'),

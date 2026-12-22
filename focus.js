@@ -433,6 +433,7 @@ function quickCard(kind) {
 export function focusCounts(n) {
   const out = {};
   for (const k of Object.keys(PAGES)) { const all = PAGES[k].records(n); out[k] = all.filter(PAGES[k].tabs[0][3]).length; }
+  const dbr = DB.kpiDb(); out.projects = dbr ? DB.rows(dbr.id).filter(r => !DB.kpiInfo(r, dbr, n).archived).length : 0; // the Total Projects card (archived projects not counted)
   return out;
 }
 

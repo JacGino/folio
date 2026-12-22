@@ -11,14 +11,20 @@ const dev = () => document.body.dataset.device || 'pc';
 // each device keeps its own card layout (and each Duo screen its own): an edit on this iPhone never changes the iPad, laptop or Mac.
 // The device gets a random name of its own the first time; layouts are still kept with your data (synced), but only this device reads its own.
 const devId = () => { try { let id = localStorage.getItem('folio-devid'); if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem('folio-devid', id); } return id; } catch { return 'x'; } };
-const screenKind = () => dev() + (document.body.dataset.duo ? '-' + document.body.dataset.duo : '');
-const orient = () => (innerWidth > innerHeight ? 'land' : 'port'); /* portrait and landscape keep their own layout */
+/* a computer (mouse / trackpad, no touch screen) keeps its own layout however narrow the window: a half-screen window is not a phone */
+const computer = () => { try { return navigator.maxTouchPoints === 0 && !('ontouchstart' in window) && matchMedia('(pointer: fine)').matches; } catch { return false; } };
+const screenKind = () => (computer() ? 'pc' : dev() + (document.body.dataset.duo ? '-' + document.body.dataset.duo : ''));
+const orient = () => (computer() || dev() === 'pc' ? 'land' : innerWidth > innerHeight ? 'land' : 'port'); /* portrait and landscape keep their own layout on a phone / tablet; a computer has one (a narrow or half-screen window keeps it) */
 const field = () => 'cl:' + devId() + ':' + screenKind() + ':' + orient();
+globalThis.__clField = field; // which saved layout this screen uses (checks)
 // the first time on this device: start from the layout that was kept for this kind of device before, so nothing you set up is lost
 function migrate() {
   const r = rec(); if (!r || D.val(r, field()) != null) return;
   /* carried over once: the layout this device had before portrait / landscape were kept apart (it goes to both), or an older one per kind of device */
-  const prev = D.val(r, 'cl:' + devId() + ':' + screenKind()), old = prev && Object.keys(prev).length ? prev : D.val(r, 'cl:' + dev());
+  const prev = D.val(r, 'cl:' + devId() + ':' + screenKind()); let old = prev && Object.keys(prev).length ? prev : D.val(r, 'cl:' + dev());
+  // nothing kept under this device's name (a new device, or the phone cleared Folio's storage): take the layout kept for this kind of screen on another device, so it does not start from scratch
+  if (!old || !Object.keys(old).length) { const tail = ':' + screenKind() + ':' + orient(); const ks = Object.keys((r && r.f) || {}).filter(x => x.startsWith('cl:') && x.endsWith(tail) && x.split(':').length === 4 && x !== field());
+    const k = ks.sort((a, b) => String((r.f[b] || {}).ts || '').localeCompare(String((r.f[a] || {}).ts || '')))[0]; /* the most recently saved */ if (k) old = D.val(r, k); }
   if (old && Object.keys(old).length) D.update(r.id, { [field()]: JSON.parse(JSON.stringify(old)) });
 }
 const rec = () => D.live('home') || D.getRec('home');
@@ -56,7 +62,9 @@ function cardKey(el) {
   // the card's heading first; a small label only when it has none. Never a time, a date or a count (they change, and the layout would be lost)
   const steady = x => x && /[a-z]{3}/i.test(x.textContent || '');
   const t = [':scope h2, :scope h3, :scope .hc-t, :scope .gtitle', ':scope small, :scope b'].map(q => [...el.querySelectorAll(q)].find(steady)).find(Boolean);
-  const text = (t && t.textContent || '').replace(/\s+/g, ' ').replace(/[0-9]+([:.,/][0-9]+)*%?/g, '').trim().slice(0, 40);
+  // a status badge or button inside the heading (ECX Applications · Open / Rejected / Closed) is not part of the name: the card keeps its place and size when the status changes
+  const own = t && t.matches('h2, h3, .hc-t, .gtitle') ? (() => { const c = t.cloneNode(true); c.querySelectorAll('.badge, .pill, .hcount, .sdot, button, .val, .fv, select, input').forEach(x => x.remove()); return c.textContent; })() : t && t.textContent;
+  const text = (own || '').replace(/\s+/g, ' ').replace(/[0-9]+([:.,/][0-9]+)*%?/g, '').trim().slice(0, 40);
   if (text) return sig(el) + '|' + text;
   const box = host(el); const same = cardsIn(box).filter(c => sig(c) === sig(el));
   return sig(el) + '#' + same.indexOf(el);
@@ -69,12 +77,27 @@ function legacyKey(el) {
 }
 /** saved under an old name: rename it in place (sizes, order, columns, groups) */
 function renameOld(lay, main) {
-  if (!lay || lay.__k2) return false; let ch = false;
+  if (!lay) return false; let ch = renameStatus(lay, main);
+  if (lay.__k2) return ch;
   for (const c of main.querySelectorAll(CARD)) {
     const o = legacyKey(c), n = cardKey(c); if (!o || o === n) continue;
     if (lay.size && lay.size[o] && !lay.size[n]) { lay.size[n] = lay.size[o]; delete lay.size[o]; ch = true; }
     for (const m of ['col', 'host']) if (lay[m] && o in lay[m] && !(n in lay[m])) { lay[m][n] = lay[m][o]; delete lay[m][o]; ch = true; }
     if (lay.order) { const i = lay.order.indexOf(o); if (i > -1 && !lay.order.includes(n)) { lay.order[i] = n; ch = true; } }
+  }
+  return ch;
+}
+/** a card saved under a name that had its status in it ('…|ECX ApplicationsSubmitted'): moved to its plain name, keeping its place and size */
+function renameStatus(lay, main) {
+  let ch = false; const here = new Set([...main.querySelectorAll(CARD)].map(cardKey));
+  const keysOf = () => new Set([...(lay.order || []), ...Object.keys(lay.size || {}), ...Object.keys(lay.col || {}), ...Object.keys(lay.host || {})]);
+  for (const n of here) {
+    const old = [...keysOf()].filter(o => o !== n && !here.has(o) && o.startsWith(n) && /^(Open|Rejected|Closed|Submitted|Resubmitted|Not submitted|In Progress|Pending Revision|Approved|Completed|Pending|Scheduled|Done|Not yet)$/i.test(o.slice(n.length).trim()));
+    for (const o of old) {
+      if (lay.size && lay.size[o]) { if (!lay.size[n]) lay.size[n] = lay.size[o]; delete lay.size[o]; ch = true; }
+      for (const m of ['col', 'host']) if (lay[m] && o in lay[m]) { if (!(n in lay[m])) lay[m][n] = lay[m][o]; delete lay[m][o]; ch = true; }
+      if (lay.order) { const i = lay.order.indexOf(o); if (i > -1) { if (!lay.order.includes(n)) lay.order[i] = n; else lay.order.splice(i, 1); ch = true; } }
+    }
   }
   return ch;
 }
