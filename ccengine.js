@@ -73,6 +73,9 @@ export function methodology(inp) {
 }
 
 // ---------- Sections 5.1 / 5.2: chargeable load ----------
+/** to 1 decimal, half up, safe from float error (3.35 → 3.4, never 3.3): works on the value in hundredths */
+const round1 = v => Math.round(Math.round(v * 100) / 10) / 10;
+const fmt2 = v => Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, '');
 /** minimum assigned load used for supply upgrading: the premise's Table 5.1 value; null when the premise has none */
 export function upgradeMin(inp, p = PREMISE[inp.premise]) {
   if (!p || p.perLamp) return null;
@@ -146,18 +149,17 @@ function chargeableOne(inp) {
     const mal = upgradeMin(inp, p);
     if (mal != null) {
       if (applied == null) { out.errors.push('Applied Load (kVA) for supply upgrading'); return out; }
-      // your rule: an upgrade with an applied load below 10 kVA is charged from 10 kVA; otherwise Applied Load − Minimum Assigned Load
-      const to3 = applied < 10, base = to3 ? 10 : applied; // below 10 kVA on an upgrade: charge from 10 kVA, whatever the phase
-      const per = r2(Math.max(0, base - mal));
-      out.perUnit = per; out.total = r2(per * units); out.gross = r2(base * units); out.minus = r2(mal * units); // for the Long Text line
-      out.basis = `Supply upgrading: ${to3 ? '10 kVA (Applied Load below 10 kVA)' : 'Applied Load ' + applied + ' kVA'} − Minimum Assigned Load ${mal} kVA = ${per} kVA` + (units > 1 ? ` × ${units} units` : '');
-      out.ref = to3 ? 'Table 5.1; Section 5.2.3; your rule (10 kVA below 10 kVA applied)' : 'Table 5.1; Section 5.2.3; your rule';
+      // your rule: Applied Load − Minimum Assigned Load, rounded to 1 decimal (e.g. 8.35 − 5 = 3.35 → 3.4 kVA)
+      const raw = Math.max(0, Math.round(applied * 100) - Math.round(mal * 100)) / 100, per = round1(raw);
+      out.perUnit = per; out.total = r2(per * units); out.gross = r2(applied * units); out.minus = r2(mal * units); // for the Long Text line
+      out.basis = `Supply upgrading: Applied Load ${applied} kVA − Minimum Assigned Load ${mal} kVA = ${fmt2(raw)} kVA` + (raw !== per ? ` → ${per} kVA (rounded to 1 decimal)` : '') + (units > 1 ? ` × ${units} units` : '');
+      out.ref = 'Table 5.1; Section 5.2.3; your rule';
       if (per === 0) out.warnings.push('Applied Load is not more than the Minimum Assigned Load: no extra capacity to charge for the upgrade.');
       return out;
     }
     const ex = num(inp.existing);
     if (ex == null) { out.errors.push('Existing capacity (kVA) for supply upgrading — this premise has no Table 5.1 minimum'); return out; }
-    const diff = r2(Math.max(0, out.total - ex));
+    const diff = round1(Math.max(0, Math.round(out.total * 100) - Math.round(ex * 100)) / 100); // rounded to 1 decimal, like the Minimum Assigned Load case
     out.basis += ` − existing ${ex} kVA (supply upgrading)`; out.ref += '; Section 5.2.3'; out.total = diff;
     if (diff === 0) out.warnings.push('New capacity requirement is not more than the existing capacity: no incremental capacity to charge (Section 5.2.3).');
   }

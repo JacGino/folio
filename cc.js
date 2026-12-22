@@ -202,7 +202,7 @@ function loadResult(w, res) {
   const waived = !!(w.inputs && w.inputs.tos) && +w.inputs.cat !== 4; // Temporary Supply: capacity charges waived, the box says so
   const L = res.load, needs = res.method.comps.some(c => c.key === 'scc' || c.key === 'lcc');
   return h('div', { class: 'ccdyn' },
-    frow('Chargeable Load (for Capacity Charge)', h('div', { class: 'ccout' + (waived ? ' ccwaived' : L && L.total != null && !L.errors.length ? '' : ' muted') }, waived ? 'Waived' : L && L.total != null && !L.errors.length ? Number(L.total).toFixed(2) + ' kVA' : '—'), needs ? null : 'Capacity charges are not part of this methodology'),
+    frow('Chargeable Load (for Capacity Charge)', h('div', { class: 'ccout' + (waived ? ' ccwaived' : L && L.total != null && !L.errors.length ? '' : ' muted') }, waived ? 'Waived' : L && L.total != null && !L.errors.length ? (w.inputs && w.inputs.upgrade ? Number(L.total).toFixed(1) : Number(L.total).toFixed(2)) + ' kVA' : '—'), needs ? null : 'Capacity charges are not part of this methodology'),
     L && L.basis && !L.errors.length ? h('p', { class: 'ccinfo' }, icon('info', 14), h('span', {}, L.basis + ' — ' + L.ref)) : null,
     ...(L ? L.errors.map(e => h('p', { class: 'ccwarn' }, icon('info', 14), e)) : []), ...(L ? L.warnings.map(e => h('p', { class: 'ccinfo amber' }, icon('info', 14), e)) : []));
 }
