@@ -609,7 +609,7 @@ function overview(row, info, n) {
       h('section', { class: 'hcard pcard' },
         h('h3', { class: 'ph' }, icon('target', 17), 'Project Progress'),
         h('ul', { class: 'mlist' }, ms.map(m => h('li', { class: m.done ? 'done' : '' },
-          m.toggle ? h('button', { class: 'mchk', 'aria-pressed': m.done ? 'true' : 'false', 'aria-label': m.label, onclick: () => { const wk = E.work(row); D.update(wk.id, { ['p:' + m.key]: !m.done }); if (!m.done) E.log(row, m.key === 'docs' ? 'Document check' : 'Report', m.label + '.'); render(); } }, icon(m.done ? 'okcircle' : 'today', 18))
+          m.toggle ? h('button', { class: 'mchk', 'aria-pressed': m.done ? 'true' : 'false', 'aria-label': m.label, onclick: () => { if (m.key === 'report' && m.done && E.reportBy(row) !== 'tick') { toast(E.reportBy(row) === 'task' ? `Done by the task “${E.g(E.reportTask(row), 'name', '')}”. Untick that task to undo.` : 'The project is completed.'); return; } const wk = E.work(row); D.update(wk.id, { ['p:' + m.key]: !m.done }); if (!m.done) E.log(row, m.key === 'docs' ? 'Document check' : 'Report', m.label + '.'); render(); } }, icon(m.done ? 'okcircle' : 'today', 18))
             : h('span', { class: 'mchk' }, icon(m.done ? 'okcircle' : 'today', 18)), h('span', {}, m.label),
           /* no Open button on Site survey (every category): the Site Survey tab is above */
           mbar(m.pct)))),
@@ -822,7 +822,7 @@ function surveyTab(row, info, n) {
   const rep = E.reportOnly(info.category), st = E.surveyState(row, info), w = E.workOf(row) || { id: 'wk' + row.id, f: {} };
   const wf = (key, label, extra = {}) => field(E.workOf(row) || E.work(row), { key, label, ...extra });
   const tfs = E.structuredFindings(info.category);
-  const toggle = (key, label) => h('button', { class: 'tgl', 'aria-pressed': g(w, key) ? 'true' : 'false', onclick: () => { const wk = E.work(row); D.update(wk.id, { ['p:' + key]: !g(wk, key) }); if (!g(w, key)) E.log(row, key === 'docs' ? 'Document check' : 'Report', label + '.'); render(); } },
+  const toggle = (key, label) => h('button', { class: 'tgl', 'aria-pressed': (key === 'report' ? E.reportBy(row) : g(w, key)) ? 'true' : 'false', onclick: () => { if (key === 'report' && E.reportBy(row) === 'task') { toast(`Done by the task “${E.g(E.reportTask(row), 'name', '')}”. Untick that task to undo.`); return; } const wk = E.work(row); D.update(wk.id, { ['p:' + key]: !g(wk, key) }); if (!g(w, key)) E.log(row, key === 'docs' ? 'Document check' : 'Report', label + '.'); render(); } },
     icon(g(w, key) ? 'okcircle' : 'today', 18), g(w, key) ? 'Yes' : 'Not yet');
   // two cards: Site Survey (date, documents / report, address, pin…) and Technical findings
   return h('div', { class: 'tabstack' }, h('section', { class: 'hcard pcard' },

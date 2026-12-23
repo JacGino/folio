@@ -250,6 +250,10 @@ export function completeTask(t, done, now = Date.now()) {
   const row = D.live(D.val(t, 'project')); if (row && done) log(row, 'Task', 'Task completed: ' + g(t, 'name', ''));
 }
 export const taskOpen = t => g(t, 'status') !== 'Completed';
+/** the project's report task: a completed task with "report" in its name (e.g. NEM Report) */
+export const reportTask = row => tasksOf(row.id).find(t => /report/i.test(String(g(t, 'name', ''))) && g(t, 'status') === 'Completed') || null;
+/** why the report counts as prepared: 'tick' (Report prepared ticked), 'task' (its task completed) or null */
+export const reportBy = row => { const w = workOf(row); return w && g(w, 'report') ? 'tick' : reportTask(row) ? 'task' : null; };
 export const taskDays = (t, now = Date.now()) => { const d = parseDate(g(t, 'due')); return d ? dateBetween(d, startOfDay(new Date(now)), 'days') : null; };
 /** open tasks due today or earlier, from every open project, with their project and customer */
 export function dueTasks(now = Date.now(), { within = 0 } = {}) {
@@ -637,7 +641,7 @@ export function milestones(row, info = DB.kpiInfo(row, DB.kpiDb())) {
   const list = [];
   if (!rep && cats.length) list.push({ key: 'docs', label: 'Documents checked', done: !!(w && g(w, 'docs')), toggle: true });
   if (needsSurvey(cats)) list.push({ key: 'survey', label: 'Site survey', done: surveyState(row, info) === 'done' });
-  if (rep) list.push({ key: 'report', label: 'Report prepared', done: !!(w && g(w, 'report')), toggle: true });
+  if (rep) list.push({ key: 'report', label: 'Report prepared', done: !!reportBy(row) || done, toggle: true });
   else {
     const e = ecparStatus(row, info); if (e) list.push({ key: 'ecpar', label: 'ECPAR submitted', done: !!g(ecparOf(row), 'submitted') || ['Submitted', 'Resubmitted', 'Approved'].includes(e) });
   }

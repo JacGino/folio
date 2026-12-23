@@ -44,7 +44,7 @@ export function eventDates(row) {
   return {
     assigned: val(row, 'Date Assigned') || null, due: val(row, 'Due Date') || null, completed: ecxEnd || val(row, 'Date Completed') || null,
     survey: w && E.g(w, 'survey') ? parseDate(E.g(w, 'survey')) : null, surveyPlan: w && E.g(w, 'scheduled') ? parseDate(E.g(w, 'scheduled')) : null,
-    report: w && E.g(w, 'report') ? lastLog(row, 'Report', /report/i) : null,
+    report: w && E.g(w, 'report') ? lastLog(row, 'Report', /report/i) : (t => t ? parseDate(E.g(t, 'done')) || lastLog(row, 'Task', /report/i) : null)(E.reportTask(row)),
     ecparSubmitted: ep && E.g(ep, 'submitted') ? parseDate(E.g(ep, 'submitted')) : null, ecparApproved: ep && E.g(ep, 'approved') ? parseDate(E.g(ep, 'approved')) : null,
   };
 }
@@ -84,7 +84,7 @@ function factsNow(row, now) {
   if (done) stage = 'Completed';
   else if (info.status === 'On Hold' || info.status === 'Rejected') stage = info.status === 'Rejected' ? 'Rejected' : 'On Hold';
   else if (sv === 'pending' || info.status === 'Site Survey') stage = 'Site Survey';
-  else if (rep) stage = w && E.g(w, 'report') ? 'In Progress' : 'Report';
+  else if (rep) stage = E.reportBy(row) ? 'In Progress' : 'Report';
   else if (info.status === 'To Amend' || (ep && epS !== 'Approved')) stage = 'ECPAR';
   else if (xs.some(x => !['Approved', 'Closed'].includes(E.g(x, 'status')))) stage = 'ECX';
   else stage = 'In Progress';
