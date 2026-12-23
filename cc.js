@@ -91,7 +91,8 @@ export function ccTab(row, info) {
     box.dataset.row = row.id; return box;
   }
   const hide = h('div', { class: 'cchide' }, h('button', { type: 'button', class: 'ccbtn', onclick: () => swap(outer, false) }, icon('chevup', 15), 'Hide Connection Charge'));
-  const wrap = h('div', { class: 'ccgrid' }, left(row, info, w, res), right(row, info, w, res));
+  const rt = right(row, info, w, res); for (const el of rt.children) el.dataset.ccr = el.classList.contains('ccextras') ? 'extras' : el.classList.contains('ccpanel') ? 'panel' : el.classList.contains('cctotal') ? 'total' : el.classList.contains('ccsave') ? 'save' : 'extras';
+  const wrap = h('div', { class: 'ccgrid' }, left(row, info, w, res), rt);
   wrap.dataset.row = row.id;
   const outer = h('div', { class: 'ccopen' }, hide, wrap);
   return outer;
@@ -107,7 +108,19 @@ function refreshTotals(row, box, id) {
 function refreshResults(row, info) {
   const host = document.querySelector('.ccgrid'); if (!host || host.dataset.row !== row.id) return;
   const w = work(row), res = calculate(w);
-  host.querySelector('.ccright')?.replaceWith(right(row, info, w, res));
+  // each card of the results is swapped where it is now: a card you moved into this column (e.g. 2. Load / Capacity) stays, and a results card you moved elsewhere is updated there
+  const nr = right(row, info, w, res), oldR = host.querySelector('.ccright');
+  if (!oldR) { host.append(nr); return; }
+  const idOf = el => el.classList.contains('ccextras') ? 'extras' : el.classList.contains('ccpanel') ? 'panel' : el.classList.contains('cctotal') ? 'total' : el.classList.contains('ccsave') ? 'save' : 'extras';
+  const fresh = [...nr.children], seen = new Set();
+  for (const el of fresh) {
+    const id = idOf(el), cur = [...host.querySelectorAll('[data-ccr]')].find(x => x.dataset.ccr === id && !seen.has(x));
+    el.dataset.ccr = id;
+    if (cur) { seen.add(cur); cur.replaceWith(el); } else { // not on screen yet: after the card that comes before it in the results, else at the end
+      const prev = fresh.slice(0, fresh.indexOf(el)).reverse().find(x => x.isConnected && x !== el); if (prev) prev.after(el); else oldR.append(el); }
+    seen.add(el);
+  }
+  for (const x of host.querySelectorAll('[data-ccr]')) if (!seen.has(x)) x.remove(); // results cards no longer shown (e.g. no charges yet)
   host.querySelector('.ccdyn')?.replaceWith(loadResult(w, res)); // only the result part: the field you are typing in stays
 }
 
@@ -269,7 +282,7 @@ const fmtQ = q => (Number.isInteger(+q) ? NFQ0 : NF2).format(Number(q));
 function totalBox(res, w, ctx = TOTCTX) {
   const ok = res.complete && !res.na, ex = w ? extrasSum(w) : 0, nx = w ? extrasRes(w).length : 0;
   const tools = ctx && w ? cardTools(ctx.row, ctx.info, w) : null, state = w ? stateLine(w) : null;
-  const box = h('section', { class: 'hcard cctotal' + (ok ? '' : ' inc') }, h('div', { class: 'cchead2' }, h('h3', {}, icon('layers', 16), 'Total Connection Charge'), tools),
+  const box = h('section', { class: 'hcard cctotal' + (ok ? '' : ' inc'), 'data-ccr': 'total' }, h('div', { class: 'cchead2' }, h('h3', {}, icon('layers', 16), 'Total Connection Charge'), tools),
     h('div', { class: 'cctot' }, rm(res.total + ex)),
     h('dl', {}, h('dt', {}, 'Charge items'), h('dd', {}, String(res.lines.length)), h('dt', {}, 'Subtotal'), h('dd', {}, rm(res.subtotal)),
       ...res.adjustments.flatMap(a => [h('dt', {}, a.label), h('dd', {}, rm(a.amount))]),
