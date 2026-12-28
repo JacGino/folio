@@ -115,7 +115,8 @@ export function attachResizers(list, dbr, scope = null) {
     row.append(h('span', { class: 'rrz', 'aria-hidden': 'true', title: 'Hold and drag to change the row height. Double-tap to reset.', onclick: e => e.stopPropagation(),
       onpointerdown: e => { e.stopPropagation(); rowDrag(e, dbr, row, id); } }));
   }
-  requestAnimationFrame(() => list.style.setProperty('--tblh', list.scrollHeight + 'px'));
+  // the column-width handles reach down the whole table: measured when the page is idle, not while it opens
+  (window.requestIdleCallback || (f => setTimeout(f, 250)))(() => { if (list.isConnected) list.style.setProperty('--tblh', list.scrollHeight + 'px'); });
 }
 function colDrag(e, list, dbr, s, cell, scope = null) {
   if (dbl('c' + s.id)) { const c = cfg(dbr, scope); if (scope) c.widths[s.id] = 0; else delete c.widths[s.id]; save(dbr, c, { widthsOnly: !!scope }); render(); return; } // double-tap: this page's column back to its default width

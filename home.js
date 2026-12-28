@@ -196,7 +196,10 @@ function midCard(n) {
   const c = clockText();
   const time = h('b', { class: 'ctime' }, c.time), ap = h('small', { class: 'cap' }, c.ap), day = h('span', { class: 'cday' }, c.day);
   clearInterval(clockTimer);
-  clockTimer = setInterval(() => { if (!time.isConnected) { clearInterval(clockTimer); return; } const x = clockText(); time.textContent = x.time; ap.textContent = x.ap; day.textContent = x.day; }, 1000);
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (!time.isConnected || !time.offsetWidth) return; time.style.width = Math.ceil(time.getBoundingClientRect().width / (parseFloat(getComputedStyle(document.body).zoom) || 1)) + 2 + 'px'; time.classList.add('cfix'); }));
+  clockTimer = setInterval(() => { if (!time.isConnected) { clearInterval(clockTimer); return; } if (document.visibilityState !== 'visible') return; const x = clockText(); // only what changed (the seconds), and only while Folio is on screen
+    if (time.firstChild && time.firstChild.nodeType === 3) { if (time.firstChild.data !== x.time) time.firstChild.data = x.time; } else time.textContent = x.time;
+    if (ap.textContent !== x.ap) ap.textContent = x.ap; if (day.textContent !== x.day) day.textContent = x.day; }, 1000);
   const ev = activity(4, n);
   return h('section', { class: 'hcard mcard c-mid' },
     h('div', { class: 'clock glass', role: 'timer', 'aria-label': 'Malaysia time' }, h('span', { class: 'ctz' }, icon('today', 14), 'MYT (UTC+8)'), h('div', {}, time, ap), day),

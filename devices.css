@@ -1411,3 +1411,5 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f):not(#e) #main .pbody :is(.pdgrid, .tabstack, .pside, .clcol) > .hcard { margin-top: 0 !important; margin-bottom: 0 !important; }
 body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not(#q):not(#p):not(#o):not(#n):not(#m):not(#l):not(#k):not(#j):not(#i):not(#h):not(#g):not(#f):not(#e) #main .pbody .pdgrid > .clcol { display: flex; flex-direction: column; }
 
+/* a card stretched over empty space beside it (drag its outer edge): nothing caps its width at its own column */
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe):not(#qf):not(#qg):not(#qh):not(#qi):not(#qj):not(#qk):not(#ql):not(#qm):not(#qn):not(#qo):not(#qp) #main .cl-ext { max-width: none !important; min-width: 0; }

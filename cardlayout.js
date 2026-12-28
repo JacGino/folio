@@ -34,7 +34,9 @@ const save = (lay) => { const r = rec() || D.create('home', 'ws', { id: 'home', 
 /** the page this card is on, without record ids: #/project/abc/cc → project/*\/cc */
 const pageKey = () => { const k = (location.hash || '#/home').replace(/^#\/?/, '').split('/').map(p => /^[a-z]+\d|^r[0-9a-z]{6,}$|\d/.test(p) ? '*' : p).join('/') || 'home';
   const k2 = k === 'project/*/overview' ? 'project/*' : k; // the Overview tab and the project opened from a list are one page: one layout
-  return k2 === 'project/*' ? 'project/*#' + projectCat() : k2; }; // …kept per project category: arranging a NEM Solar Overview never moves the cards of a SAL100KW one
+  // a project's pages are kept per project (per customer): arranging one project's cards never moves another project's, whatever its category
+  if (k2 === 'project/*' || k2.startsWith('project/*/')) { const id = (location.hash || '').replace(/^#\/?/, '').split('/')[1]; if (id) return 'project/' + id + k2.slice('project/*'.length); }
+  return k2; };
 /** the project category of the project on screen (several: joined), the name of its Overview layout */
 function projectCat() {
   try { const id = (location.hash || '').replace(/^#\/?/, '').split('/')[1], row = id && D.live(id), d = DB.kpiDb();
@@ -43,6 +45,7 @@ function projectCat() {
 /* the Overview layout used to be one for every category: a category without its own takes it over only when it was arranged
    with this category's cards (every card it names is on this page), so a NEM Solar arrangement never lands on another category */
 function adoptShared(main) {
+  return; // layouts are per project now: nothing is taken over from a category or a shared layout
   const k = pageKey(); if (!k.startsWith('project/*#')) return; const a = all(); if (a[k] || !a['project/*']) return;
   const L = a['project/*'], keys = new Set([...(L.order || []), ...Object.keys(L.size || {}), ...Object.keys(L.col || {}), ...Object.keys(L.host || {})]);
   const here = new Set([...main.querySelectorAll(CARD)].map(cardKey));
@@ -356,6 +359,8 @@ function eatClick() { const eat = ev => { ev.stopPropagation(); ev.preventDefaul
 // one edge drag (k: 'l' | 'r' | 't' | 'b' | 'rb'); saved as soon as you let go. evEl gets the pointer (a handle or the card itself)
 function edgeDrag(card, k, e, evEl) {
   e.preventDefault(); e.stopPropagation(); try { evEl.setPointerCapture(e.pointerId); } catch {}
+  /* the two real columns first (as they will be once the size is saved), so the room beside the card is measured where it will really be */
+  { const m = document.getElementById('main'); if (m) twoCols(m, true); }
   let box = host(card); const key = cardKey(card); if (!box) return;
   let s = { ...((all()[pageKey()] || {}).size || {})[key] }, split = null, moved = false;
   const r0 = card.getBoundingClientRect(), br = box.getBoundingClientRect(), bw = br.width, bl = br.left, x0 = e.clientX, y0 = e.clientY;
@@ -496,6 +501,8 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
     if (e.button > 0 || e.target.closest('.cledit-bar, .clh')) return; // a resize handle: that is a resize, not a move
     const card = e.target.closest(CARD); if (!card || !main.contains(card)) return;
     if (!card.classList.contains('cl-move')) mark();
+    /* a finger just beside a handle (near the card's edge): that is a resize too, so a thin handle never has to be hit exactly */
+    if (e.pointerType !== 'mouse') { const z = zoneAt(card, e.clientX, e.clientY, 16); if (z && z !== 'title') { edgeDrag(card, z, e, card); return; } }
     const box = host(card); if (!box) return;
     if (e.pointerType === 'mouse') { e.preventDefault(); e.stopPropagation(); start(e, card, box); return; }
     // finger: a quick swipe scrolls the page; holding the card still for a moment picks it up
@@ -530,7 +537,12 @@ function reposition(first, opts = {}) { // opts.press: start dragging this card 
       const t = over && over.closest(CARD); clear(); target = null; into = null;
       const okT = t && t !== card && !card.contains(t) && !t.contains(card) && main.contains(t) && host(t) && !t.closest('.cledit-bar');
       if (okT) { // a card anywhere on this page: in its own column, another column, or another group of cards
-        const hb = cols.includes(colOf(t, cols)) ? colOf(t, cols) : host(t), rt = t.getBoundingClientRect(); const wide = rt.width > rectOf(hb).width * 0.7;
+        const hb = cols.includes(colOf(t, cols)) ? colOf(t, cols) : host(t), rt = t.getBoundingClientRect();
+        /* a card with nothing beside it (one under another): above / below by its top and bottom half; a card beside another (a row of cards): left / right half */
+        const beside = [...main.querySelectorAll(CARD)].some(o => { if (o === t || o.contains(t) || t.contains(o) || (o !== card && o.contains(card)) || o.offsetParent === null || host(o) !== host(t)) return false;
+          // the card being moved counts where it sits in the row (not where the finger has taken it)
+          const q = o === card ? { left: bl, right: br, top: bt, bottom: bt + r.height, width: r.width, height: r.height } : o.getBoundingClientRect(); return q.width && Math.min(q.bottom, rt.bottom) - Math.max(q.top, rt.top) > Math.min(q.height, rt.height) * 0.5 && (q.right <= rt.left + 2 || q.left >= rt.right - 2); });
+        const wide = !beside || rt.width > rectOf(hb).width * 0.7;
         after = wide ? ev.clientY > rt.top + rt.height / 2 : ev.clientX > rt.left + rt.width / 2;
         t.classList.add(after ? 'cl-after' : 'cl-before'); target = t;
       } else if (cols.length > 1) { // empty space in a column (even below its last card): the card goes to the end of that column

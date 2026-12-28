@@ -384,8 +384,14 @@ function placePlate() {
 let scrollingUntil = 0; addEventListener('scroll', () => { scrollingUntil = Date.now() + 250; }, { capture: true, passive: true });
 addEventListener('resize', () => requestAnimationFrame(placePlate));
 // the glass follows the buttons at once when the side menu or a pop-up opens or closes (no ghost plate, no bare icons)
-{ let lastCls = ''; new MutationObserver(() => { const c = document.body.className; if (c !== lastCls) { lastCls = c; placePlate(); requestAnimationFrame(placePlate); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
-setInterval(() => { if (document.body.dataset.layout === 'rail' && document.visibilityState === 'visible' && Date.now() > scrollingUntil) placePlate(); }, 600);
+{ let lastCls = '', q = false; new MutationObserver(() => { const c = document.body.className; if (c !== lastCls) { lastCls = c; if (!q) { q = true; requestAnimationFrame(() => { q = false; placePlate(); }); } } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } // once, in the next frame (no layout forced while a page is being drawn)
+// it follows the buttons when they change size or the screen changes (no polling every moment); a slow check stays for iOS's own changes
+{ let q = false; const soonPlate = () => { if (q) return; q = true; requestAnimationFrame(() => { q = false; placePlate(); }); };
+  window.visualViewport && visualViewport.addEventListener('resize', soonPlate);
+  addEventListener('orientationchange', soonPlate);
+  const watchNav = () => { const f = document.getElementById('fnav'); if (!f) return setTimeout(watchNav, 500); new ResizeObserver(soonPlate).observe(f); };
+  watchNav(); }
+setInterval(() => { if (document.body.dataset.layout === 'rail' && document.visibilityState === 'visible' && Date.now() > scrollingUntil) placePlate(); }, 2000);
 /** Duo screens: every page / section action button is hidden from the page and offered in ⋯ instead (each page lists its own) */
 export const PAGE_ACTS = '#fnav .ptools button, ' + ['.phbar button:not(.val):not(.fv):not(.ebtn):not(.tag):not(.ecxno):not([aria-label^="ECX"]):not([aria-label^="ECPAR"])', '.hnew', '.ccsave button', '.ccacts button', '.rbtn', '.pcard .sbtn', '.aplhead .apladd', '.icloud .btn', '.vtools .sbtn', '.ccinfo .link', '.c-act[aria-label^="More for"]', '.pcard [aria-label="Add file"]'].map(x => '#main ' + x).join(', ');
 export function pageActs() {

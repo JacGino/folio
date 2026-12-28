@@ -239,7 +239,9 @@ DB.setExtraSearch(r => { try { return r && DB.kpiDb() && D.val(r, 'db') === DB.k
 export const custMap = (row, c = customerOf(row)) => (c && g(c, 'map')) || rowVal(row, 'Pin Location') || '';
 
 // ---------------- tasks ----------------
-export const tasksOf = rowId => D.all('task', t => D.val(t, 'project') === rowId)
+// every project's tasks, found in one pass over the tasks (once per change of data), not one pass per project
+const taskIndex = () => D.memo('taskIndex', () => { const m = new Map(); for (const t of D.all('task')) { const p = D.val(t, 'project'); if (!p) continue; let l = m.get(p); if (!l) m.set(p, l = []); l.push(t); } return m; });
+export const tasksOf = rowId => [...(taskIndex().get(rowId) || [])]
   .sort((a, b) => (g(a, 'status') === 'Completed') - (g(b, 'status') === 'Completed') || (g(a, 'due') || '9').localeCompare(g(b, 'due') || '9') || D.val(a, 'created', 0) - D.val(b, 'created', 0));
 export function addTask(row, name, fields = {}) {
   const t = D.create('task', row.sh, { project: row.id, created: Date.now(), 'p:name': name, 'p:status': 'Not Started', 'p:priority': 'Medium', ...fields });
@@ -805,7 +807,11 @@ function syncRejectedStatus() {
   finally { statusSync = false; }
 }
 /** Folio's own housekeeping: not something you did, so it is not an undo step */
-export function ensureAll() { return D.quiet(ensureAll0); }
+let ensuredAt = -1;
+export function ensureAll() { // pages call this on every draw: it only does its work when the data changed since it last ran
+  if (D.version() === ensuredAt) return;
+  const r = D.quiet(ensureAll0); ensuredAt = D.version(); return r;
+}
 function ensureAll0() {
   DB.upgradeAlert(); DB.mergeProjectRef(); try { DB.ensureHomeFields(); ensureModel(); } catch (e) { console.error(e); }
   try { syncRejectedStatus(); } catch (e) { console.error(e); }

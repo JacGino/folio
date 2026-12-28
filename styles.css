@@ -3201,3 +3201,6 @@ body[data-duo="inner"][data-orient="portrait"]::before { content: none !importan
 .pdgrid > .clcol { display: flex; flex-direction: column; min-width: 0; align-self: start; }
 .pdgrid > .clcol:empty { min-height: 40px; }
 
+/* the clock ticks every second: its box keeps one size, so a tick redraws only the digits, never the whole Home page */
+.clock .ctime.cfix { display: inline-block; contain: strict; height: 1.12em; overflow: hidden; vertical-align: bottom; white-space: nowrap; } /* width: measured once (the digits are all one width) */
+.clock { contain: layout paint; }

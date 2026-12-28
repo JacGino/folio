@@ -44,14 +44,40 @@ function apply({ el, rad, pad }) {
   if (pad === 2) el.style.setProperty('padding-right', '14px', 'important');
 }
 
-let queue = new Set(), timer = 0;
+let queue = new Set(), timer = 0, pending = [];
+// a plain text piece with no class or style of its own never draws a box: not worth measuring
+const PLAIN = new Set(['SPAN', 'B', 'SMALL', 'I', 'EM', 'STRONG', 'BR', 'P', 'U', 'S', 'SUB', 'SUP', 'MARK', 'TIME', 'LABEL', 'LI', 'UL', 'OL', 'TBODY', 'THEAD', 'TR', 'COL', 'COLGROUP', 'OPTION', 'SCRIPT', 'STYLE', 'TEMPLATE']);
+const worth = e => !(e instanceof SVGElement) && !(PLAIN.has(e.tagName) && !e.classList.length && !e.hasAttribute('style'));
+// long lists draw only the rows on screen (content-visibility): a row is looked at when it comes near the screen, not all at once
+const LAZY = '.task, .hubitem, .gantt .gtr:not(.ghd), .grid .chunk, .tline.full > li';
+let io = null;
+const lazyIO = () => io || (io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); e.target.dataset.cvok = '1'; soon(e.target); } }, { rootMargin: '300px 0px' }));
+function collect(root, out, seen) {
+  const walk = el => { for (let c = el.firstElementChild; c; c = c.nextElementSibling) {
+    if (c instanceof SVGElement) continue;
+    if (!c.dataset.cvok && c.matches(LAZY)) { lazyIO().observe(c); continue; }
+    if (!c.dataset.cv && !seen.has(c) && worth(c)) { seen.add(c); out.push(c); }
+    walk(c);
+  } };
+  if (!seen.has(root) && worth(root)) { seen.add(root); out.push(root); }
+  walk(root);
+}
 function run() {
   timer = 0;
   const roots = [...queue]; queue = new Set();
-  const els = [];
-  for (const root of roots) if (root.isConnected && root.nodeType === 1) { els.push(root); root.querySelectorAll('*').forEach(e => els.push(e)); }
-  const todo = []; for (const el of new Set(els)) { const p = plan(el); if (p) todo.push(p); }
+  const seen = new Set(pending);
+  for (const root of roots) if (root.isConnected && root.nodeType === 1) {
+    if (root !== document.body && !root.dataset.cvok && root.matches(LAZY)) { lazyIO().observe(root); continue; }
+    collect(root, pending, seen);
+  }
+  slice();
+}
+// big pages are done a slice at a time (one frame each), so opening a long list never freezes the screen
+function slice() {
+  const t0 = performance.now(), todo = [];
+  while (pending.length && performance.now() - t0 < 8) { const batch = pending.splice(0, 120); for (const el of batch) { const p = plan(el); if (p) todo.push(p); } }
   todo.forEach(apply);
+  if (pending.length) requestAnimationFrame(slice);
 }
 function soon(node) { queue.add(node); if (!timer) timer = setTimeout(run, 120); }
 
