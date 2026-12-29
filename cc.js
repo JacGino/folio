@@ -629,7 +629,7 @@ function ltDefaults(row, info, w, res) {
   const c = E.customerOf(row), P = n => DB.propByName(DB.kpiDb(), n), pv = n => P(n) ? DB.value(row, P(n)) : '';
   const ecx = E.ecxOf(row.id)[0], tariff = c && g(c, 'tariff'), sub = c && g(c, 'subsidy');
   const d = new Date(NOW());
-  return { shortTitle: '', ref: DB.refParts(row).ecx || (ecx && g(ecx, 'number')) || '', projectRef: DB.refParts(row).wbs || (E.ecparOf(row) && g(E.ecparOf(row), 'ref')) || '', title: '', consultant: (c && g(c, 'pic')) || '', client: info.title, ic: '', contact: (c && g(c, 'phone')) || '',
+  return { shortTitle: '', ref: DB.refParts(row).ecx || (ecx && g(ecx, 'number')) || '', projectRef: DB.refParts(row).wbs || (E.ecparOf(row) && g(E.ecparOf(row), 'ref')) || '', title: '', consultant: (c && (g(c, 'subContractor') || g(c, 'pic'))) || '', client: info.title, ic: '', contact: (c && g(c, 'phone')) || '',
     appType: tariff || 'Domestic', load: w.inputs.applied || '', target: String(d.getFullYear()), cat: w.inputs.cat || '', use: '', scheme: '', // typed in by hand (not drafted from the charge items)
     ntkType: D.val(row, 'ntkType') || ntkTypeFor(info.title, tariff), // the NTK type shown with the category on the Overview
     // SST: 6% for everyone except Residential (0%); an SST relief letter makes it 0% — same for NTK, SAL100KW, UOS and TOS
@@ -657,6 +657,9 @@ function longTextSheet(row, info, w) {
   w.inputs.lt = { ...ltDefaults(row, info, w, res), ...(w.inputs.lt || {}) };
   const f = w.inputs.lt;
   if (f.cat !== w.inputs.cat && w.inputs.cat) f.cat = w.inputs.cat;
+  { // Consultant / contractor is the Overview's Submitting Contractor (Application Detail): one value, shown and changed in both places
+    const cu = E.customerOf(row), sc = cu ? String(g(cu, 'subContractor') || '').trim() : '';
+    if (sc) f.consultant = sc; else if (cu && String(f.consultant || '').trim()) E.setCustomer(cu, 'subContractor', String(f.consultant).trim()); }
   if (w.inputs.applied && !f.load) f.load = w.inputs.applied;
   { const u = upgradeLT(w.inputs); if (u.existing !== '') { f.existing = u.existing; f.existingLabel = u.existingLabel; } }
   if (!f.layout) f.layout = layoutFor(info.category || []);
@@ -725,7 +728,7 @@ function longTextSheet(row, info, w) {
     }
   };
   let atT = 0; // typing a Project title: written back to the Application Title once typing pauses
-  const set = (k, v) => { f[k] = v; if (k === 'appType') { clearTimeout(tarT); tarT = setTimeout(() => { const cu = E.customerOf(row), want = tariffOfType(f.appType); if (cu && want && String(g(cu, 'tariff') || '') !== want) E.setCustomer(cu, 'tariff', want); }, 400); } if (k === 'appType' && !f.sstExempt && f.layout !== 'ntk') { const want = sstForType(v); if (want != null && String(f.sst ?? '') !== want) { f.sst = want; setTimeout(syncPrefixInputs, 0); } } if (refProp[k]) { clearTimeout(refT); refT = setTimeout(() => { const P = refProp[k]; if (P && String(DB.value(D.live(row.id) || row, P) ?? '').trim() !== String(f[k] ?? '').trim()) D.update(row.id, { ['p:' + P.id]: String(f[k] ?? '').trim() || null }); }, 400); } if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
+  const set = (k, v) => { f[k] = v; if (k === 'consultant') { clearTimeout(conT); conT = setTimeout(() => { const cu = E.customerOf(row), want = String(f.consultant ?? '').trim(); if (cu && String(g(cu, 'subContractor') || '').trim() !== want) E.setCustomer(cu, 'subContractor', want || null); }, 400); } if (k === 'appType') { clearTimeout(tarT); tarT = setTimeout(() => { const cu = E.customerOf(row), want = tariffOfType(f.appType); if (cu && want && String(g(cu, 'tariff') || '') !== want) E.setCustomer(cu, 'tariff', want); }, 400); } if (k === 'appType' && !f.sstExempt && f.layout !== 'ntk') { const want = sstForType(v); if (want != null && String(f.sst ?? '') !== want) { f.sst = want; setTimeout(syncPrefixInputs, 0); } } if (refProp[k]) { clearTimeout(refT); refT = setTimeout(() => { const P = refProp[k]; if (P && String(DB.value(D.live(row.id) || row, P) ?? '').trim() !== String(f[k] ?? '').trim()) D.update(row.id, { ['p:' + P.id]: String(f[k] ?? '').trim() || null }); }, 400); } if (k === 'shortTitle') f.shortAuto = !String(v).replace(PREFIX_RE, '').trim(); if (k === 'title') { f.titleAuto = !String(v).replace(PREFIX_RE, '').trim(); clearTimeout(atT); atT = setTimeout(() => { if (!f.titleAuto) appTitleFromLt(f, row, res, f.title); }, 500); } // empty it to let Folio write it again
     if (['subsidyBV', 'cdpBV', 'submittedBy'].includes(k)) ltKeep(k, v); if (k === 'ic' && single && ltCust) E.setCustomerIc(ltCust, v); if (k === 'use' && ltCust) E.setCustomer(ltCust, 'use', v); if (k === 'scheme') D.update(E.work(row).id, { 'p:findings': v }); if (k === 'source' || k === 'feeder') D.update(E.work(row).id, { ['p:' + (k === 'source' ? 'tfSub' : 'tfFeeder')]: v }); touch(w); edited = false; drawSoon(); };
   const inp = (k, label, o = {}) => h('label', { class: 'ltf' + (o.wide ? ' wide' : ''), 'data-k': k }, h('span', {}, label),
     o.area ? h('textarea', { class: 'field ltgrow ltarea', rows: o.rows || 3, value: f[k] ?? '', oninput: e => { set(k, e.target.value); ltGrow(e.target); } }, f[k] ?? '')
@@ -755,7 +758,7 @@ function longTextSheet(row, info, w) {
   { const cu = E.customerOf(row), t = cu ? String(g(cu, 'tariff') || '') : '', at = tariffOfType(f.appType);
     if (t && at !== t) f.appType = t; // the Overview wins when they disagree (Industrial stays as typed: it is Commercial already)
     else if (!t && at && cu) E.setCustomer(cu, 'tariff', at); }
-  let tarT = 0;
+  let tarT = 0, conT = 0;
   // SST follows the type of application: Commercial / Industrial = 6%, Domestic = 0% (unless an SST relief letter is ticked)
   if (!f.sstExempt && f.layout !== 'ntk') { const want = sstForType(f.appType); if (want != null && String(f.sst ?? '') !== want) f.sst = want; }
   if ((f.autoV || 0) < 3) { f.titleAuto = true; f.shortAuto = true; f.autoV = 3; } // Project title back to Folio's once (it was front-only for a while) // every project (titles typed before the auto titles too) gets Folio's titles once; a title you type after that stays yours
