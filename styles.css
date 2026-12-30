@@ -3204,3 +3204,8 @@ body[data-duo="inner"][data-orient="portrait"]::before { content: none !importan
 /* the clock ticks every second: its box keeps one size, so a tick redraws only the digits, never the whole Home page */
 .clock .ctime.cfix { display: inline-block; contain: strict; height: 1.12em; overflow: hidden; vertical-align: bottom; white-space: nowrap; } /* width: measured once (the digits are all one width) */
 .clock { contain: layout paint; }
+/* file viewer: Rotate and Save beside ✓ in the title bar */
+.sheet header .fvhd { display: flex; align-items: center; gap: 8px; justify-self: end; }
+.sheet header .fvhd .fvb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--card, #fff); color: var(--text, #222); border: 1px solid rgba(0,0,0,.1); box-shadow: 0 1px 3px rgba(0,0,0,.12); cursor: pointer; flex: none; }
+.sheet header .fvhd .fvb:active { transform: scale(.94); }
+.sheet:has(.fview) header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

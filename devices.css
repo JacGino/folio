@@ -1413,3 +1413,6 @@ body:not(#z):not(#y):not(#x):not(#w):not(#v):not(#u):not(#t):not(#s):not(#r):not
 
 /* a card stretched over empty space beside it (drag its outer edge): nothing caps its width at its own column */
 body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe):not(#qf):not(#qg):not(#qh):not(#qi):not(#qj):not(#qk):not(#ql):not(#qm):not(#qn):not(#qo):not(#qp) #main .cl-ext { max-width: none !important; min-width: 0; }
+/* file viewer title bar: the name gets the room left of Rotate / Save / ✓ and is cut short with … (never under the buttons) */
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe):not(#qf):not(#qg):not(#qh):not(#qi):not(#qj):not(#qk):not(#ql):not(#qm):not(#qn):not(#qo):not(#qp):not(#qq) .sheet:has(.fview) > header { display: grid !important; grid-template-columns: 0 minmax(0, 1fr) auto !important; column-gap: 10px !important; align-items: center; }
+body:not(#qa):not(#qb):not(#qc):not(#qd):not(#qe):not(#qf):not(#qg):not(#qh):not(#qi):not(#qj):not(#qk):not(#ql):not(#qm):not(#qn):not(#qo):not(#qp):not(#qq) .sheet:has(.fview) > header > h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding-left: 6px; }

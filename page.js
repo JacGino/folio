@@ -162,10 +162,13 @@ export function fileViewer(f, u, blob) {
     : h('div', { class: 'fview-none' }, icon('clip', 28), h('p', {}, 'This file type cannot be shown here.'), h('p', { class: 'muted' }, isIOS() ? 'Tap Save to keep it in Files.' : 'Tap Download to open it with an app on this computer.'));
   // the viewer keeps just two actions, together at the bottom: Rotate (photos/PDFs) and Save
   const rots = [...view.querySelectorAll('.frot')], rotTop = rots[0]; rots.forEach(b => { b.hidden = true; b.style.display = 'none'; });
-  const rotB = rotTop ? h('button', { class: 'btn', type: 'button', 'aria-label': 'Rotate 90°', onclick: () => rotTop.click() }, icon('redo', 16), 'Rotate') : null;
-  sheet(name, h('div', { class: 'fview' }, view,
-    h('div', { class: 'fview-bar' }, rotB,
-      h('button', { class: 'btn', type: 'button', onclick: save }, icon('import', 16), isIOS() ? 'Save' : 'Download'))), { wide: true });
+  // Rotate and Save sit in the title bar beside ✓, so nothing covers the bottom of the pop-up (its drag handle stays free)
+  const rotB = rotTop ? h('button', { class: 'fvb', type: 'button', 'aria-label': 'Rotate 90°', title: 'Rotate 90°', onclick: () => rotTop.click() }, icon('redo', 18)) : null;
+  const saveB = h('button', { class: 'fvb', type: 'button', 'aria-label': isIOS() ? 'Save' : 'Download', title: isIOS() ? 'Save' : 'Download', onclick: save }, icon('import', 18));
+  const sh = sheet(name, h('div', { class: 'fview' }, view), { wide: true });
+  const hd = sh && sh.panel && sh.panel.querySelector('header'), dn = hd && hd.querySelector('.link');
+  if (dn) { const wrap = h('div', { class: 'fvhd' }); dn.replaceWith(wrap); wrap.append(...[rotB, saveB].filter(Boolean), dn); }
+  else if (sh && sh.panel) sh.panel.querySelector('.fview').append(h('div', { class: 'fview-bar' }, rotB, saveB));
 }async function addFile(file) {
   try { const ref = await Sync.addFile(null, file); Sync.soon(); warnSize(); return ref; }
   catch (e) { toast(e.message, 4000); throw e; }
